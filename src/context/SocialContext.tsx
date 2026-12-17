@@ -30,6 +30,7 @@ import {
   isValidTempleAffiliation,
 } from '../utils/templeAffiliation';
 import { getSacredSiteById } from '../data/sacredSites';
+import { stripInvisibleChars } from '../utils/leaderboardDisplay';
 import { useApp } from './AppContext';
 
 interface LeaderboardData {
@@ -119,28 +120,36 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState('');
   const [nickname, setNickname] = useState('');
   const [friends, setFriends] = useState<Friend[]>([]);
+  const [hydrated, setHydrated] = useState(false);
   const lastLeaderboardPublishRef = useRef('');
   const lastSharedStatsRef = useRef('');
+  const processedEncouragementIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    let active = true;
     (async () => {
-      const id = await getOrCreateUserId();
+      const [id, name, list] = await Promise.all([
+        getOrCreateUserId(),
+        getNickname(),
+        getFriendsList(),
+      ]);
+      if (!active) return;
       setUserId(id);
-
-      const name = await getNickname();
       setNickname(name);
-
-      const list = await getFriendsList();
       setFriends(list);
+      setHydrated(true);
     })();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Auto-connect when userId is loaded
+  // Auto-connect only after initial identity, nickname, and friends hydrate
   useEffect(() => {
-    if (userId) {
+    if (hydrated && userId) {
       partykit.connect(userId, nickname);
     }
-  }, [userId]);
+  }, [hydrated, userId]);
 
   useEffect(() => {
     if (partykit.isConnected && userId) {
@@ -205,47 +214,52 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   }, [userId, partykit]);
 
   const updateNickname = useCallback(async (name: string) => {
-    setNickname(name);
-    await storageSaveNickname(name);
+    const normalized = stripInvisibleChars(name)
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    setNickname(normalized);
+    await storageSaveNickname(normalized);
     if (userId) {
-      partykit.updateNickname(userId, name);
+      partykit.updateNickname(userId, normalized);
     }
   }, [userId, partykit]);
 
   const handleSendFriendRequest = useCallback((toUserId: string) => {
+    if (!userId || !toUserId || toUserId === userId) return;
     partykit.sendFriendRequest(userId, nickname, toUserId);
   }, [userId, nickname, partykit]);
 
   const handleRespondToFriendRequest = useCallback(async (requestId: string, fromUserId: string, accept: boolean) => {
+    if (!userId || !fromUserId) return;
     partykit.respondToFriendRequest(requestId, fromUserId, userId, accept);
 
     if (accept) {
-      const existing = friends.find((f) => f.userId === fromUserId);
-      if (!existing) {
-        const request = partykit.friendRequests.find((r) => r.id === requestId);
-        const newFriend: Friend = {
-          userId: fromUserId,
-          nickname: (request?.fromNickname || '').trim(),
-          addedAt: Date.now(),
-        };
-        const updated = [...friends, newFriend];
-        setFriends(updated);
-        await storageSaveFriend(newFriend);
-      }
+      const request = partykit.friendRequests.find((r) => r.id === requestId);
+      const newFriend: Friend = {
+        userId: fromUserId,
+        nickname: stripInvisibleChars(request?.fromNickname || '').trim(),
+        addedAt: Date.now(),
+      };
+      setFriends((prev) => {
+        if (prev.some((f) => f.userId === fromUserId)) return prev;
+        void storageSaveFriend(newFriend);
+        return [...prev, newFriend];
+      });
     }
-  }, [userId, friends, partykit]);
+  }, [userId, partykit]);
 
   const handleRemoveFriend = useCallback(async (friendUserId: string) => {
-    const updated = friends.filter((f) => f.userId !== friendUserId);
-    setFriends(updated);
+    setFriends((prev) => prev.filter((f) => f.userId !== friendUserId));
     await storageRemoveFriend(friendUserId);
-  }, [friends]);
+  }, []);
 
   const handleSendFriendEncouragement = useCallback(async (
     toUserId: string,
     toNickname: string,
     kind: FriendEncouragement['kind'] = 'cheer',
   ) => {
+    if (!userId || !toUserId || toUserId === userId) return;
     partykit.sendFriendEncouragement(
       userId,
       nickname,
@@ -424,9 +438,15 @@ export function SocialProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!userId || partykit.friendEncouragements.length === 0) return;
+    if (processedEncouragementIdsRef.current.size > 500) {
+      processedEncouragementIdsRef.current.clear();
+    }
     partykit.friendEncouragements
       .filter((item) => item.toUserId === userId)
       .forEach((item) => {
+        const key = item.id || `${item.fromUserId}_${item.timestamp}`;
+        if (processedEncouragementIdsRef.current.has(key)) return;
+        processedEncouragementIdsRef.current.add(key);
         void recordReceivedFriendEncouragement(item);
       });
   }, [userId, partykit.friendEncouragements, recordReceivedFriendEncouragement]);

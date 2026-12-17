@@ -11097,6 +11097,46 @@ async function main() {
     );
   });
 
+  await runSection('203. Sprint 111: Harden SocialContext, Tabs, JourneyScreen & QiZhengScreen', () => {
+    const repoRoot = process.cwd();
+
+    const socialSrc = fs.readFileSync(path.join(repoRoot, 'src/context/SocialContext.tsx'), 'utf8');
+    assert.ok(
+      socialSrc.includes('setHydrated(true)') &&
+      socialSrc.includes('Promise.all([') &&
+      socialSrc.includes('stripInvisibleChars(name)') &&
+      socialSrc.includes('processedEncouragementIdsRef') &&
+      socialSrc.includes('toUserId === userId') &&
+      socialSrc.includes('setFriends((prev) =>'),
+      'SocialContext.tsx missing hydrated gate, Promise.all, invisible-char normalization, self-guard, functional friends state, or encouragement dedup'
+    );
+
+    const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+    assert.ok(
+      tabsSrc.includes("'99+'") &&
+      tabsSrc.includes('void Haptics.selectionAsync().catch(() => {})') &&
+      tabsSrc.includes("'聖地行腳'"),
+      'Tabs.tsx missing 99+ badge cap, haptic catch guard, or zh-Hant stack screen titles'
+    );
+
+    const journeySrc = fs.readFileSync(path.join(repoRoot, 'src/screens/JourneyScreen.tsx'), 'utf8');
+    assert.ok(
+      journeySrc.includes("'雲行腳'") &&
+      journeySrc.includes('adjustsFontSizeToFit') &&
+      journeySrc.includes('Haptics.selectionAsync().catch'),
+      'JourneyScreen.tsx missing zh-Hant labels, single-line segment fitting, or haptic catch guard'
+    );
+
+    const qizhengSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'), 'utf8');
+    assert.ok(
+      qizhengSrc.includes('Math.max(220,') &&
+      qizhengSrc.includes("'子正零點 00:00 起算'") &&
+      qizhengSrc.includes('tx(language, selected.seasonLabelEn)') &&
+      qizhengSrc.includes("fontVariant: ['tabular-nums']"),
+      'QiZhengScreen.tsx missing min dialSize clamp, zh-Hant parity, localized season meta, or tabular-nums hour style'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

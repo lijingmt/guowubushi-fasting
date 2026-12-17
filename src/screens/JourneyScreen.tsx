@@ -19,11 +19,12 @@ export const JourneyScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const [activeTab, setActiveTab] = useState<JourneyTab>('pilgrimage');
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
 
   const tabs: { id: JourneyTab; label: string }[] = [
     {
       id: 'pilgrimage',
-      label: isZh ? '云行脚' : language === 'es' ? 'Ruta' : tx(language, "Pilgrimage"),
+      label: isHant ? '雲行腳' : isZh ? '云行脚' : language === 'es' ? 'Ruta' : tx(language, "Pilgrimage"),
     },
     {
       id: 'leaderboard',
@@ -31,7 +32,7 @@ export const JourneyScreen: React.FC = () => {
     },
     {
       id: 'buddies',
-      label: isZh ? '结伴搭子' : language === 'es' ? 'Compañeros' : tx(language, "Buddies"),
+      label: isHant ? '結伴搭子' : isZh ? '结伴搭子' : language === 'es' ? 'Compañeros' : tx(language, "Buddies"),
     },
   ];
 
@@ -76,12 +77,15 @@ export const JourneyScreen: React.FC = () => {
                   active && { backgroundColor: colors.primary },
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setActiveTab(tab.id);
                 }}
                 activeOpacity={0.8}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
                   style={[
                     styles.segmentText,
                     { color: active ? '#FFFFFF' : colors.textSecondary },

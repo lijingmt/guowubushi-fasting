@@ -104,7 +104,7 @@ const TabNavigator = () => {
     <Tab.Navigator
       screenListeners={{
         tabPress: () => {
-          void Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
         },
       }}
       screenOptions={{
@@ -185,7 +185,7 @@ const TabNavigator = () => {
         options={{
           tabBarLabel: tabLabels.explore,
           tabBarAccessibilityLabel: tabLabels.explore,
-          tabBarBadge: pendingFriendRequests > 0 ? pendingFriendRequests : undefined,
+          tabBarBadge: pendingFriendRequests > 0 ? (pendingFriendRequests > 99 ? '99+' : pendingFriendRequests) : undefined,
           tabBarBadgeStyle: {
             backgroundColor: colors.error || '#E53935',
             color: '#FFFFFF',
@@ -252,7 +252,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
               accessibilityRole="button"
               accessibilityLabel={backLabel}
               onPress={() => {
-                void Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 if (navigation.canGoBack()) {
                   navigation.goBack();
                 } else {
@@ -298,6 +298,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
 export const AppNavigator = () => {
   const { t, colors, language } = useApp();
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
 
   return (
     <NavigationContainer linking={TAB_LINKING}>
@@ -353,12 +354,12 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="TempleMapDetail"
           component={TempleMapScreen as any}
-          options={{ title: isZh ? '圣地行脚' : tx(language, "Pilgrimage Map") }}
+          options={{ title: isHant ? '聖地行腳' : isZh ? '圣地行脚' : tx(language, "Pilgrimage Map") }}
         />
         <Stack.Screen
           name="Fasting"
           component={FastingScreen}
-          options={{ title: isZh ? '单次轻断食' : language === 'es' ? 'Ayuno' : tx(language, "Fasting Timer") }}
+          options={{ title: isHant ? '單次輕斷食' : isZh ? '单次轻断食' : language === 'es' ? 'Ayuno' : tx(language, "Fasting Timer") }}
         />
         <Stack.Screen
           name="QiZheng"
@@ -368,7 +369,7 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="CantongqiDetail"
           component={CantongqiScreen}
-          options={{ title: isZh ? '周易参同契' : tx(language, "Cantongqi Alchemy") }}
+          options={{ title: isHant ? '周易參同契' : isZh ? '周易参同契' : tx(language, "Cantongqi Alchemy") }}
         />
         <Stack.Screen
           name="BedtimeListening"

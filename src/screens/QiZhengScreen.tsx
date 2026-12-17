@@ -26,6 +26,7 @@ export const QiZhengScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
 
   const [now, setNow] = useState(() => new Date());
@@ -38,7 +39,7 @@ export const QiZhengScreen: React.FC = () => {
   const schedule = useMemo(() => getQiZheng24HourSchedule(now, origin), [now, origin]);
   const selected = schedule[selectedHour] || schedule[0];
 
-  const dialSize = Math.min(rl.isDualColumn ? rl.columnWidth - 20 : rl.effectiveContentWidth - 20, 320);
+  const dialSize = Math.max(220, Math.min(rl.isDualColumn ? rl.columnWidth - 20 : rl.effectiveContentWidth - 20, 320));
   const cx = dialSize / 2;
   const cy = dialSize / 2;
   const outerR = dialSize * 0.41;
@@ -71,7 +72,7 @@ export const QiZhengScreen: React.FC = () => {
           accessibilityLabel={isZh ? '卯正日出 06:00 起算' : isEs ? 'Amanecer · 06:00' : tx(language, "Sunrise · 6:00 AM")}
           style={[styles.originBtn, origin === 'sunrise_6' && { backgroundColor: colors.primary }]}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setOrigin('sunrise_6');
           }}
         >
@@ -82,15 +83,15 @@ export const QiZhengScreen: React.FC = () => {
         <TouchableOpacity
           accessibilityRole="tab"
           accessibilityState={{ selected: origin === 'midnight_0' }}
-          accessibilityLabel={isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
+          accessibilityLabel={isHant ? '子正零點 00:00 起算' : isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
           style={[styles.originBtn, origin === 'midnight_0' && { backgroundColor: colors.primary }]}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setOrigin('midnight_0');
           }}
         >
           <Text style={[styles.originBtnText, { color: origin === 'midnight_0' ? '#FFF' : colors.textSecondary }]}>
-            {isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
+            {isHant ? '子正零點 00:00 起算' : isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -103,7 +104,7 @@ export const QiZhengScreen: React.FC = () => {
               ? `${selected.seasonLabelZh} · 今日主曜：${selected.dayRuler.shortZh}`
               : isEs
               ? `${selected.seasonLabelEn} · Regente: ${selected.dayRuler.shortEn}`
-              : txf(language, "{0} · Day Ruler: {1}", selected.seasonLabelEn, selected.dayRuler.shortEn)}
+              : txf(language, "{0} · Day Ruler: {1}", tx(language, selected.seasonLabelEn), tx(language, selected.dayRuler.shortEn))}
           </Text>
         </View>
         {selectedHour !== currentHour && (
@@ -113,7 +114,7 @@ export const QiZhengScreen: React.FC = () => {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[styles.nowBtn, { borderColor: colors.primary }]}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setSelectedHour(currentHour);
             }}
           >
@@ -225,7 +226,7 @@ export const QiZhengScreen: React.FC = () => {
               accessibilityState={{ selected: slot.hour === selectedHour }}
               accessibilityLabel={`${slot.hour}:00`}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setSelectedHour(slot.hour);
               }}
               style={{
@@ -242,7 +243,9 @@ export const QiZhengScreen: React.FC = () => {
       </View>
 
       <Text style={[styles.dialHint, { color: colors.textLight }]}>
-        {isZh
+        {isHant
+          ? '點擊外環任一星曜（日/月/木/火/土/金/水）查看該小時值班與內臟真氣'
+          : isZh
           ? '点击外环任一星曜（日/月/木/火/土/金/水）查看该小时值班与内脏真气'
           : isEs
           ? 'Toca cualquier sello exterior para ver el flujo de Qi y meridianos de cada hora'
@@ -293,19 +296,19 @@ export const QiZhengScreen: React.FC = () => {
 
         <View style={[styles.box, { backgroundColor: colors.backgroundSecondary }]}>
           <Text style={[styles.boxTitle, { color: colors.primary }]}>
-            {isZh ? `🫀 通内脏真气：${selected.luminary.organZh} × ${selected.meridian.organShortZh}` : isEs ? '🫀 Resonancia Qi y Órganos' : tx(language, "🫀 Qi & Organ Resonance")}
+            {isHant ? `🫀 通內臟真氣：${selected.luminary.organZh} × ${selected.meridian.organShortZh}` : isZh ? `🫀 通内脏真气：${selected.luminary.organZh} × ${selected.meridian.organShortZh}` : isEs ? '🫀 Resonancia Qi y Órganos' : tx(language, "🫀 Qi & Organ Resonance")}
           </Text>
           <Text style={[styles.boxBody, { color: colors.text }]}>
             {isZh ? selected.resonanceZh : tx(language, selected.resonanceEn)}
           </Text>
           <Text style={[styles.boxBody, { color: colors.textSecondary, marginTop: vs(4) }]}>
-            {isZh ? `经络当令：${selected.meridian.qiFlowZh}` : tx(language, selected.meridian.qiFlowEn)}
+            {isHant ? `經絡當令：${selected.meridian.qiFlowZh}` : isZh ? `经络当令：${selected.meridian.qiFlowZh}` : tx(language, selected.meridian.qiFlowEn)}
           </Text>
         </View>
 
         <View style={[styles.box, { backgroundColor: colors.primary + '12', borderColor: colors.primary + '30', borderWidth: 1 }]}>
           <Text style={[styles.boxTitle, { color: colors.primary }]}>
-            {isZh ? '🪷 此时顺时吐纳与过午调养' : isEs ? '🪷 Respiración y Ritmo de Ayuno' : tx(language, "🪷 Breath & Fasting Guidance")}
+            {isHant ? '🪷 此時順時吐納與過午調養' : isZh ? '🪷 此时顺时吐纳与过午调养' : isEs ? '🪷 Respiración y Ritmo de Ayuno' : tx(language, "🪷 Breath & Fasting Guidance")}
           </Text>
           <Text style={[styles.boxBody, { color: colors.text }]}>
             • {isZh ? selected.luminary.breathCueZh : tx(language, selected.luminary.breathCueEn)}
@@ -318,7 +321,7 @@ export const QiZhengScreen: React.FC = () => {
 
       <Card style={styles.timelineCard}>
         <Text style={[styles.timelineTitle, { color: colors.text }]}>
-          {isZh ? '⏳ 今日 24 小时值班与脏腑循环表' : isEs ? '⏳ Ciclo 24h · Siete Luminarias y Meridianos' : tx(language, "⏳ 24-Hour Seven Luminaries & Meridians")}
+          {isHant ? '⏳ 今日 24 小時值班與臟腑循環表' : isZh ? '⏳ 今日 24 小时值班与脏腑循环表' : isEs ? '⏳ Ciclo 24h · Siete Luminarias y Meridianos' : tx(language, "⏳ 24-Hour Seven Luminaries & Meridians")}
         </Text>
         {schedule.map((slot) => {
           const isSel = slot.hour === selectedHour;
@@ -337,7 +340,7 @@ export const QiZhengScreen: React.FC = () => {
                 },
               ]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setSelectedHour(slot.hour);
               }}
             >
@@ -368,7 +371,9 @@ export const QiZhengScreen: React.FC = () => {
       </Card>
 
       <Text style={[styles.disclaimer, { color: colors.textLight }]}>
-        {isZh
+        {isHant
+          ? '說明：本頁面融合傳統七政值時天文週期與中醫子午流注經絡節律，僅作起居、飲水與呼吸引導參考，非占卜或醫療診療建議。'
+          : isZh
           ? '说明：本页面融合传统七政值时天文周期与中医子午流注经络节律，仅作起居、饮水与呼吸引导参考，非占卜或医疗诊疗建议。'
           : isEs
           ? 'Nota: Guía cultural de bienestar que combina el Reloj Corporal de la MTC y los Cinco Elementos para hidratación, respiración y ritmo circadiano. No es consejo médico.'
@@ -568,6 +573,7 @@ const styles = StyleSheet.create({
   timelineHour: {
     fontSize: fs(12.5),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   nowDot: {
     fontSize: fs(9.5),
