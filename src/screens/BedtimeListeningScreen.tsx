@@ -78,9 +78,18 @@ import {
 import { syncListeningLiveActivity } from '../services/widgetBridge';
 import {
   getActiveTimedLineIndex,
+  getDefaultAcousticMargins,
+  getTimedLineSeekPositionMs,
   splitClassicIntoTimedLines,
   type TimedClassicLine,
 } from '../utils/syncedClassicReader';
+import {
+  MOKUGYO_TEMPO_OPTIONS,
+  getMokugyoTempoLabel,
+  getScriptureUiStrings,
+  type MokugyoTempoId,
+} from '../utils/meditationScriptures';
+import { getBundledMokugyoTempoAsset } from '../utils/meditationScriptureAssets';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { ZenIcon } from '../components/ZenIcon';
@@ -109,6 +118,14 @@ const FAVORITES_KEY = 'guowu_classics_favorites_v1';
 const RECENT_KEY = 'guowu_classics_recent_v1';
 const AMBIENT_MODE_KEY = 'guowu_classics_ambient_mode_v1';
 const WOODEN_FISH_KEY = '@guowu_listening_wooden_fish_v1';
+const WOODEN_FISH_TEMPO_KEY = '@guowu_listening_wooden_fish_tempo_v1';
+const SINGLE_LOOP_KEY = '@guowu_listening_single_loop_v1';
+const SYNC_OFFSET_MAP_KEY = '@guowu_listening_sync_offset_v1';
+
+type ListeningMokugyoTempo = Exclude<MokugyoTempoId, 'off'>;
+const LISTENING_MOKUGYO_TEMPOS = MOKUGYO_TEMPO_OPTIONS.filter(
+  (o): o is (typeof MOKUGYO_TEMPO_OPTIONS)[number] & { id: ListeningMokugyoTempo } => o.id !== 'off'
+);
 
 const ZEN_AMBIENT_ASSETS: Record<Exclude<ZenAmbientMode, 'none'>, any> = {
   rain: require('../../assets/sounds/rain.mp3'),
@@ -316,6 +333,9 @@ export const BedtimeListeningScreen: React.FC = () => {
   const [sleepRemSec, setSleepRemSec] = useState<number | null>(null);
   const [ambientMode, setAmbientMode] = useState<ZenAmbientMode>('none');
   const [woodenFishOn, setWoodenFishOn] = useState(false);
+  const [woodenFishTempo, setWoodenFishTempo] = useState<ListeningMokugyoTempo>('normal');
+  const [singleLoop, setSingleLoop] = useState<boolean>(true);
+  const [syncOffsetMap, setSyncOffsetMap] = useState<Record<string, number>>(() => Object.create(null));
   const [positionMs, setPositionMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
   const [showSyncPanel, setShowSyncPanel] = useState(false);
@@ -352,6 +372,12 @@ export const BedtimeListeningScreen: React.FC = () => {
   const ambientModeRef = useRef<ZenAmbientMode>('none');
   const woodenFishOnRef = useRef(false);
   woodenFishOnRef.current = woodenFishOn;
+  const woodenFishTempoRef = useRef<ListeningMokugyoTempo>('normal');
+  woodenFishTempoRef.current = woodenFishTempo;
+  const singleLoopRef = useRef<boolean>(true);
+  singleLoopRef.current = singleLoop;
+  const syncOffsetMapRef = useRef<Record<string, number>>(Object.create(null));
+  syncOffsetMapRef.current = syncOffsetMap;
   const woodenFishSoundRef = useRef<Audio.Sound | null>(null);
   const woodenFishIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const woodenFishGenRef = useRef(0);
@@ -448,14 +474,25 @@ export const BedtimeListeningScreen: React.FC = () => {
     return splitClassicIntoTimedLines(raw);
   }, [intlTexts, isZh, remoteTexts, selectedItem.id, selectedItem.subtitleZh]);
 
-  const activeLineIndex = useMemo(
-    () => getActiveTimedLineIndex(timedLines, positionMs, durationMs),
-    [timedLines, positionMs, durationMs]
-  );
+  const currentSyncOffsetMs = Object.prototype.hasOwnProperty.call(syncOffsetMap, selectedItem.id)
+    ? syncOffsetMap[selectedItem.id]
+    : 0;
+
+  const activeLineIndex = useMemo(() => {
+    const dur = durationMs > 0 ? durationMs : selectedItem.durationSec * 1000;
+    const margins = getDefaultAcousticMargins(dur);
+    return getActiveTimedLineIndex(timedLines, positionMs, dur, {
+      ...margins,
+      syncOffsetMs: currentSyncOffsetMs,
+    });
+  }, [timedLines, positionMs, durationMs, selectedItem.durationSec, currentSyncOffsetMs]);
 
   // Smooth auto-scroll synced reader to keep spoken sentence centered inside the modal
   useEffect(() => {
-    if (!readerModalVisible) return;
+    if (!readerModalVisible) {
+      lastScrolledLineRef.current = -1;
+      return;
+    }
     if (!isPlaying && lastScrolledLineRef.current === activeLineIndex) return;
     lastScrolledLineRef.current = activeLineIndex;
     const y = lineYMapRef.current[activeLineIndex];
@@ -712,7 +749,17 @@ export const BedtimeListeningScreen: React.FC = () => {
         })
         .catch(() => {});
     }
-    AsyncStorage.multiGet([ALLOW_CELLULAR_KEY, RESUME_MAP_KEY, FAVORITES_KEY, RECENT_KEY, AMBIENT_MODE_KEY, WOODEN_FISH_KEY])
+    AsyncStorage.multiGet([
+      ALLOW_CELLULAR_KEY,
+      RESUME_MAP_KEY,
+      FAVORITES_KEY,
+      RECENT_KEY,
+      AMBIENT_MODE_KEY,
+      WOODEN_FISH_KEY,
+      WOODEN_FISH_TEMPO_KEY,
+      SINGLE_LOOP_KEY,
+      SYNC_OFFSET_MAP_KEY,
+    ])
       .then((entries) => {
         if (!mounted) return;
         const map = new Map(entries);
@@ -762,6 +809,37 @@ export const BedtimeListeningScreen: React.FC = () => {
 
         const savedAmb = map.get(AMBIENT_MODE_KEY) as ZenAmbientMode | null;
         const savedWf = map.get(WOODEN_FISH_KEY) === '1';
+        const savedTempo = map.get(WOODEN_FISH_TEMPO_KEY) as ListeningMokugyoTempo | null;
+        if (savedTempo && LISTENING_MOKUGYO_TEMPOS.some((o) => o.id === savedTempo)) {
+          setWoodenFishTempo(savedTempo);
+          woodenFishTempoRef.current = savedTempo;
+        }
+        const savedLoop = map.get(SINGLE_LOOP_KEY);
+        if (savedLoop === '0') {
+          setSingleLoop(false);
+          singleLoopRef.current = false;
+        } else if (savedLoop === '1') {
+          setSingleLoop(true);
+          singleLoopRef.current = true;
+        }
+        const rawSyncMap = map.get(SYNC_OFFSET_MAP_KEY);
+        if (rawSyncMap) {
+          try {
+            const parsed = JSON.parse(rawSyncMap) as Record<string, unknown>;
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              const cleaned: Record<string, number> = Object.create(null);
+              for (const [k, v] of Object.entries(parsed)) {
+                if (typeof v === 'number' && Number.isFinite(v)) {
+                  cleaned[k] = Math.max(-15000, Math.min(15000, Math.round(v)));
+                }
+              }
+              syncOffsetMapRef.current = cleaned;
+              setSyncOffsetMap(cleaned);
+            }
+          } catch {
+            // Ignore corrupt cache
+          }
+        }
         if (savedAmb === 'wooden_fish') {
           setAmbientMode('none');
           ambientModeRef.current = 'none';
@@ -888,37 +966,106 @@ export const BedtimeListeningScreen: React.FC = () => {
     const myGen = await stopWoodenFish();
     if (woodenFishGenRef.current !== myGen) return;
     if (!isPlayingRef.current || !woodenFishOnRef.current) return;
+    const tempoOpt =
+      LISTENING_MOKUGYO_TEMPOS.find((o) => o.id === woodenFishTempoRef.current) ||
+      LISTENING_MOKUGYO_TEMPOS[2];
+    const bundledLoop = getBundledMokugyoTempoAsset(tempoOpt.id);
     try {
       await Audio.setAudioModeAsync({
         playsInSilentModeIOS: true,
         staysActiveInBackground: true,
         shouldDuckAndroid: true,
       });
-      const { sound } = await Audio.Sound.createAsync(ZEN_AMBIENT_ASSETS.wooden_fish, {
-        isLooping: false,
-        volume: 0.18 * ambientVolumeScaleRef.current,
-        shouldPlay: true,
-      });
-      if (woodenFishGenRef.current !== myGen || !isPlayingRef.current || !woodenFishOnRef.current || !mountedRef.current) {
-        await sound.stopAsync().catch(() => {});
-        await sound.unloadAsync().catch(() => {});
-        return;
+      if (bundledLoop != null) {
+        const { sound } = await Audio.Sound.createAsync(bundledLoop, {
+          isLooping: true,
+          volume: 0.22 * ambientVolumeScaleRef.current,
+          shouldPlay: true,
+        });
+        if (woodenFishGenRef.current !== myGen || !isPlayingRef.current || !woodenFishOnRef.current || !mountedRef.current) {
+          await sound.stopAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => {});
+          return;
+        }
+        woodenFishSoundRef.current = sound;
+      } else {
+        const { sound } = await Audio.Sound.createAsync(ZEN_AMBIENT_ASSETS.wooden_fish, {
+          isLooping: false,
+          volume: 0.18 * ambientVolumeScaleRef.current,
+          shouldPlay: true,
+        });
+        if (woodenFishGenRef.current !== myGen || !isPlayingRef.current || !woodenFishOnRef.current || !mountedRef.current) {
+          await sound.stopAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => {});
+          return;
+        }
+        woodenFishSoundRef.current = sound;
+        const beatMs = Math.max(350, Math.round(60000 / Math.max(30, tempoOpt.bpm || 100)));
+        woodenFishIntervalRef.current = setInterval(() => {
+          const s = woodenFishSoundRef.current;
+          if (!s || !isPlayingRef.current || !woodenFishOnRef.current) return;
+          void s
+            .setVolumeAsync(0.18 * ambientVolumeScaleRef.current)
+            .then(() => s.replayAsync())
+            .catch(() => {});
+        }, beatMs);
       }
-      woodenFishSoundRef.current = sound;
-      woodenFishIntervalRef.current = setInterval(() => {
-        const s = woodenFishSoundRef.current;
-        if (!s || !isPlayingRef.current || !woodenFishOnRef.current) return;
-        void s
-          .setVolumeAsync(0.18 * ambientVolumeScaleRef.current)
-          .then(() => s.replayAsync())
-          .catch(() => {});
-      }, 2200);
     } catch {
       if (mountedRef.current) {
         setWoodenFishOn(false);
       }
       woodenFishOnRef.current = false;
     }
+  };
+
+  const selectWoodenFishTempo = async (nextTempo: MokugyoTempoId) => {
+    void Haptics.selectionAsync().catch(() => {});
+    if (nextTempo === 'off') {
+      woodenFishOnRef.current = false;
+      setWoodenFishOn(false);
+      void AsyncStorage.setItem(WOODEN_FISH_KEY, '0').catch(() => {});
+      await stopWoodenFish();
+      return;
+    }
+    woodenFishTempoRef.current = nextTempo;
+    setWoodenFishTempo(nextTempo);
+    woodenFishOnRef.current = true;
+    setWoodenFishOn(true);
+    void AsyncStorage.setItem(WOODEN_FISH_TEMPO_KEY, nextTempo).catch(() => {});
+    void AsyncStorage.setItem(WOODEN_FISH_KEY, '1').catch(() => {});
+    if (isPlayingRef.current && getActiveAudioChannel() === 'listening') {
+      ambientVolumeScaleRef.current = 1;
+      await startWoodenFish();
+    }
+  };
+
+  const toggleSingleLoop = async () => {
+    void Haptics.selectionAsync().catch(() => {});
+    const next = !singleLoopRef.current;
+    singleLoopRef.current = next;
+    setSingleLoop(next);
+    void AsyncStorage.setItem(SINGLE_LOOP_KEY, next ? '1' : '0').catch(() => {});
+    if (mainSoundRef.current) {
+      await mainSoundRef.current.setIsLoopingAsync(next).catch(() => {});
+    }
+  };
+
+  const adjustSyncOffset = (deltaMs: number | 'reset') => {
+    void Haptics.selectionAsync().catch(() => {});
+    const trackId = selectedItem.id;
+    const prevMap = syncOffsetMapRef.current;
+    const prevVal = Object.prototype.hasOwnProperty.call(prevMap, trackId) ? prevMap[trackId] : 0;
+    const nextVal =
+      deltaMs === 'reset' ? 0 : Math.max(-15000, Math.min(15000, prevVal + deltaMs));
+    const nextMap: Record<string, number> = Object.assign(Object.create(null), prevMap);
+    if (nextVal === 0) {
+      delete nextMap[trackId];
+    } else {
+      nextMap[trackId] = nextVal;
+    }
+    syncOffsetMapRef.current = nextMap;
+    setSyncOffsetMap(nextMap);
+    void AsyncStorage.setItem(SYNC_OFFSET_MAP_KEY, JSON.stringify(nextMap)).catch(() => {});
   };
 
   const toggleWoodenFish = async () => {
@@ -1379,10 +1526,22 @@ export const BedtimeListeningScreen: React.FC = () => {
         return;
       }
 
+      const estDurMs = item.durationSec > 0 ? item.durationSec * 1000 : 0;
+      const seekMargins = getDefaultAcousticMargins(estDurMs);
+      const trackSyncOffsetMs = Object.prototype.hasOwnProperty.call(
+        syncOffsetMapRef.current,
+        item.id
+      )
+        ? syncOffsetMapRef.current[item.id]
+        : 0;
       const savedResume = !fromStart ? resumeMapRef.current[item.id] : undefined;
       const initialPosMs =
-        typeof seekRatio === 'number' && seekRatio > 0 && item.durationSec > 0
-          ? Math.floor(seekRatio * item.durationSec * 1000)
+        typeof seekRatio === 'number' && seekRatio > 0 && estDurMs > 0
+          ? getTimedLineSeekPositionMs(
+              { index: 0, text: '', startRatio: seekRatio, endRatio: seekRatio },
+              estDurMs,
+              { ...seekMargins, syncOffsetMs: trackSyncOffsetMs }
+            )
           : savedResume && savedResume.positionMs >= 5000
           ? savedResume.positionMs
           : 0;
@@ -1393,7 +1552,8 @@ export const BedtimeListeningScreen: React.FC = () => {
         rate: rateRef.current,
         shouldCorrectPitch: true,
         volume: 1.0,
-        isLooping: item.subType === 'scripture',
+        isLooping: singleLoopRef.current,
+        progressUpdateIntervalMillis: 150,
       });
       if (
         reqId !== playRequestIdRef.current || !mountedRef.current ||
@@ -1439,7 +1599,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         const dur = status.durationMillis || item.durationSec * 1000;
         const now = Date.now();
         if (
-          Math.abs(pos - lastUiPosUpdateRef.current) >= 400 ||
+          Math.abs(pos - lastUiPosUpdateRef.current) >= 150 ||
           status.didJustFinish ||
           !status.isPlaying
         ) {
@@ -1463,7 +1623,14 @@ export const BedtimeListeningScreen: React.FC = () => {
         if (status.isPlaying) {
           persistResumePosition(item.id, pos, dur, false);
         }
-        const curLineIdx = getActiveTimedLineIndex(itemLines, pos, dur);
+        const liveMargins = getDefaultAcousticMargins(dur);
+        const liveOffset = Object.prototype.hasOwnProperty.call(syncOffsetMapRef.current, item.id)
+          ? syncOffsetMapRef.current[item.id]
+          : 0;
+        const curLineIdx = getActiveTimedLineIndex(itemLines, pos, dur, {
+          ...liveMargins,
+          syncOffsetMs: liveOffset,
+        });
         const currentLine = (
           itemLines[curLineIdx]?.text ||
           (isZhRef.current ? item.subtitleZh : item.subtitleEn) ||
@@ -1502,7 +1669,14 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
         if (status.didJustFinish) {
           persistResumePosition(item.id, 0, dur, true);
-          if (item.subType !== 'scripture') {
+          if (singleLoopRef.current) {
+            if (status.isLoaded && !status.isPlaying) {
+              void sound
+                .setPositionAsync(0)
+                .then(() => sound.playAsync())
+                .catch(() => {});
+            }
+          } else {
             const curList = filteredItemsRef.current.length > 0 ? filteredItemsRef.current : allClassicsRef.current;
             const curIdx = curList.findIndex((i) => i.id === item.id);
             const next = curList.length > 0 ? curList[(curIdx + 1 + curList.length) % curList.length] : undefined;
@@ -1535,6 +1709,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const handleTapSentenceLine = async (line: TimedClassicLine) => {
+    if (line.isEditorial) return;
     void Haptics.selectionAsync().catch(() => {});
     if (!mainSoundRef.current) {
       await playItem(selectedItem, line.startRatio);
@@ -1548,10 +1723,11 @@ export const BedtimeListeningScreen: React.FC = () => {
         return;
       }
       const totalMs = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
-      const targetMs =
-        Number.isFinite(totalMs) && totalMs > 0
-          ? Math.max(0, Math.floor(line.startRatio * totalMs))
-          : 0;
+      const seekMargins = getDefaultAcousticMargins(totalMs);
+      const targetMs = getTimedLineSeekPositionMs(line, totalMs, {
+        ...seekMargins,
+        syncOffsetMs: currentSyncOffsetMs,
+      });
       await mainSoundRef.current.setPositionAsync(targetMs);
       if (!mountedRef.current) return;
       setPositionMs(targetMs);
@@ -2784,9 +2960,14 @@ export const BedtimeListeningScreen: React.FC = () => {
           >
             <Text
               numberOfLines={1}
-              style={{ fontSize: fs(11), fontWeight: '800', color: woodenFishOn ? '#B45309' : colors.textSecondary }}
+              style={{ fontSize: fs(11), fontWeight: '800', color: woodenFishOn ? '#B45309' : colors.textSecondary, fontVariant: ['tabular-nums'] }}
             >
-              {isHant ? (woodenFishOn ? '🪵 木魚 開' : '🪵 木魚') : isZh ? (woodenFishOn ? '🪵 木鱼 开' : '🪵 木鱼') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
+              {(() => {
+                const activeBpm = LISTENING_MOKUGYO_TEMPOS.find((o) => o.id === woodenFishTempo)?.bpm ?? 100;
+                if (isHant) return woodenFishOn ? `🪵 ${activeBpm}拍` : '🪵 木魚';
+                if (isZh) return woodenFishOn ? `🪵 ${activeBpm}拍` : '🪵 木鱼';
+                return woodenFishOn ? `🪵 ${activeBpm} BPM` : intlUi.woodenFishOffLabel;
+              })()}
             </Text>
           </TouchableOpacity>
 
@@ -2813,6 +2994,100 @@ export const BedtimeListeningScreen: React.FC = () => {
             </Text>
           </TouchableOpacity>
         </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ maxWidth: rl.singleColumnMaxWidth, width: '100%', alignSelf: 'center' }}
+          contentContainerStyle={{
+            paddingHorizontal: rl.horizontalPadding,
+            paddingBottom: vs(7),
+            gap: rs(6),
+            alignItems: 'center',
+          }}
+        >
+          <TouchableOpacity
+            accessibilityRole="switch"
+            accessibilityState={{ checked: singleLoop }}
+            accessibilityLabel={
+              singleLoop
+                ? isHant
+                  ? '單曲無限循環'
+                  : isZh
+                  ? '单曲无限循环'
+                  : getScriptureUiStrings(language).playingLabel
+                : isHant
+                ? '順序連播全部經典'
+                : isZh
+                ? '顺序连播全部经典'
+                : tx(language, 'All')
+            }
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            onPress={() => void toggleSingleLoop()}
+            style={{
+              paddingHorizontal: rs(8),
+              paddingVertical: vs(3),
+              borderRadius: rs(8),
+              borderWidth: 1,
+              borderColor: singleLoop ? colors.primary : colors.border,
+              backgroundColor: singleLoop ? safeHexAlpha(colors.primary, '1A') : colors.backgroundSecondary,
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                fontSize: fs(10.5),
+                fontWeight: '800',
+                color: singleLoop ? colors.primary : colors.textSecondary,
+              }}
+            >
+              {singleLoop
+                ? isHant
+                  ? '🔂 單曲循環 ∞'
+                  : isZh
+                  ? '🔂 单曲循环 ∞'
+                  : `🔂 1 · ${getScriptureUiStrings(language).playingLabel}`
+                : isHant
+                ? '🔁 順序連播'
+                : isZh
+                ? '🔁 顺序连播'
+                : `🔁 ${tx(language, 'All')}`}
+            </Text>
+          </TouchableOpacity>
+          {LISTENING_MOKUGYO_TEMPOS.map((opt) => {
+            const activeTempo = woodenFishOn && woodenFishTempo === opt.id;
+            const tempoLabel = getMokugyoTempoLabel(opt, language);
+            return (
+              <TouchableOpacity
+                key={`mini_wf_${opt.id}`}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeTempo }}
+                accessibilityLabel={tempoLabel}
+                hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+                onPress={() => void selectWoodenFishTempo(opt.id)}
+                style={{
+                  paddingHorizontal: rs(7),
+                  paddingVertical: vs(3),
+                  borderRadius: rs(8),
+                  borderWidth: 1,
+                  borderColor: activeTempo ? '#D97706' : colors.border,
+                  backgroundColor: activeTempo ? '#D9770620' : colors.backgroundSecondary,
+                }}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontSize: fs(10.5),
+                    fontWeight: activeTempo ? '800' : '600',
+                    color: activeTempo ? '#B45309' : colors.textSecondary,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {tempoLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {/* FULL-SCREEN IMMERSIVE SYNCED HIGHLIGHTING READER MODAL */}
@@ -2981,7 +3256,35 @@ export const BedtimeListeningScreen: React.FC = () => {
               </View>
             )}
             {timedLines.map((line) => {
-              const isActive = line.index === activeLineIndex;
+              const isEditorial = Boolean(line.isEditorial);
+              const isActive = !isEditorial && line.index === activeLineIndex;
+              if (isEditorial) {
+                return (
+                  <View
+                    key={`${selectedItem.id}_ed_${line.index}`}
+                    onLayout={(ev) => {
+                      lineYMapRef.current[line.index] = ev.nativeEvent.layout.y;
+                    }}
+                    style={{
+                      paddingVertical: vs(4),
+                      paddingHorizontal: rs(11),
+                      borderRadius: rs(8),
+                      backgroundColor: colors.backgroundSecondary,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(12.5),
+                        lineHeight: fs(18),
+                        fontWeight: '500',
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      {line.text}
+                    </Text>
+                  </View>
+                );
+              }
               return (
                 <TouchableOpacity
                   key={`${selectedItem.id}_m_${line.index}`}
@@ -2989,7 +3292,20 @@ export const BedtimeListeningScreen: React.FC = () => {
                   accessibilityState={{ selected: isActive }}
                   accessibilityLabel={line.text}
                   onLayout={(ev) => {
-                    lineYMapRef.current[line.index] = ev.nativeEvent.layout.y;
+                    const y = ev.nativeEvent.layout.y;
+                    lineYMapRef.current[line.index] = y;
+                    if (
+                      readerModalVisible &&
+                      line.index === activeLineIndex &&
+                      lastScrolledLineRef.current !== activeLineIndex &&
+                      readerScrollRef.current
+                    ) {
+                      lastScrolledLineRef.current = activeLineIndex;
+                      readerScrollRef.current.scrollTo({
+                        y: Math.max(0, y - 120),
+                        animated: false,
+                      });
+                    }
                   }}
                   onPress={() => void handleTapSentenceLine(line)}
                   activeOpacity={0.78}
@@ -3103,7 +3419,130 @@ export const BedtimeListeningScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* Standalone Wooden Fish Toggle + Zen Ambient Soundscape Selector */}
+            {/* Live Text-Audio Sync Calibration + Single-Track Infinite Loop Row */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: rs(6), alignItems: 'center' }}
+            >
+              <TouchableOpacity
+                accessibilityRole="switch"
+                accessibilityState={{ checked: singleLoop }}
+                accessibilityLabel={
+                  singleLoop
+                    ? isHant
+                      ? '單曲無限循環'
+                      : isZh
+                      ? '单曲无限循环'
+                      : getScriptureUiStrings(language).playingLabel
+                    : isHant
+                    ? '順序連播全部經典'
+                    : isZh
+                    ? '顺序连播全部经典'
+                    : tx(language, 'All')
+                }
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => void toggleSingleLoop()}
+                style={{
+                  paddingHorizontal: rs(9),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  borderWidth: 1,
+                  borderColor: singleLoop ? colors.primary : colors.border,
+                  backgroundColor: singleLoop ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: fs(10.5),
+                    fontWeight: '800',
+                    color: singleLoop ? colors.primary : colors.textSecondary,
+                  }}
+                >
+                  {singleLoop
+                    ? isHant
+                      ? '🔂 單曲無限循環'
+                      : isZh
+                      ? '🔂 单曲无限循环'
+                      : `🔂 1 · ${getScriptureUiStrings(language).playingLabel}`
+                    : isHant
+                    ? '🔁 順序連播全部'
+                    : isZh
+                    ? '🔁 顺序连播全部'
+                    : `🔁 ${tx(language, 'All')}`}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isHant ? '文稿同步提前 1 秒' : isZh ? '文稿同步提前 1 秒' : '-1s'}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => adjustSyncOffset(-1000)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
+                  {'−1s'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isHant ? '重設文稿同步偏移' : isZh ? '重置文稿同步偏移' : tx(language, 'Sync Now')
+                }
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => adjustSyncOffset('reset')}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  borderWidth: 1,
+                  borderColor: currentSyncOffsetMs !== 0 ? safeHexAlpha(colors.primary, '66') : colors.border,
+                  backgroundColor: currentSyncOffsetMs !== 0 ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: fs(10.5),
+                    fontWeight: '700',
+                    color: currentSyncOffsetMs !== 0 ? colors.primary : colors.textSecondary,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {(() => {
+                    const sec = Math.round(currentSyncOffsetMs / 100) / 10;
+                    const sign = sec > 0 ? `+${sec}` : `${sec}`;
+                    if (isHant) return `⏱ 校準 ${sign}s`;
+                    if (isZh) return `⏱ 校准 ${sign}s`;
+                    return `⏱ ${sign}s`;
+                  })()}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isHant ? '文稿同步延後 1 秒' : isZh ? '文稿同步延后 1 秒' : '+1s'}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => adjustSyncOffset(1000)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
+                  {'+1s'}
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+
+            {/* Standalone Wooden Fish Toggle + Adjustable Tempo Pills + Zen Ambient Soundscape Selector */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -3156,6 +3595,39 @@ export const BedtimeListeningScreen: React.FC = () => {
                     : intlUi.woodenFishOffLabel}
                 </Text>
               </TouchableOpacity>
+              {LISTENING_MOKUGYO_TEMPOS.map((opt) => {
+                const selectedTempo = woodenFishOn && woodenFishTempo === opt.id;
+                const tempoLabel = getMokugyoTempoLabel(opt, language);
+                return (
+                  <TouchableOpacity
+                    key={`reader_wf_${opt.id}`}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: selectedTempo }}
+                    accessibilityLabel={tempoLabel}
+                    hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+                    onPress={() => void selectWoodenFishTempo(opt.id)}
+                    style={{
+                      paddingHorizontal: rs(8),
+                      paddingVertical: vs(3.5),
+                      borderRadius: rs(8),
+                      backgroundColor: selectedTempo ? '#D9770622' : colors.backgroundSecondary,
+                      borderWidth: 1,
+                      borderColor: selectedTempo ? '#D97706' : colors.border,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(10.5),
+                        fontWeight: selectedTempo ? '800' : '600',
+                        color: selectedTempo ? '#B45309' : colors.textSecondary,
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {tempoLabel}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
               <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
                 {isZh ? '🎧 伴音：' : tx(language, "🎧 Ambient:")}
               </Text>

@@ -3,6 +3,13 @@ export interface TimedClassicLine {
   text: string;
   startRatio: number;
   endRatio: number;
+  isEditorial?: boolean;
+}
+
+export interface SyncedTimingOptions {
+  leadSilenceMs?: number;
+  tailSilenceMs?: number;
+  syncOffsetMs?: number;
 }
 
 function cleanClassicText(input: string): string {
@@ -14,15 +21,40 @@ function cleanClassicText(input: string): string {
     .trim();
 }
 
-function estimateSpokenUnits(line: string, endsParagraph: boolean): number {
-  const hasCjk = /[\u4e00-\u9fff\u3040-\u30ff]/.test(line);
+function detectEditorialLine(
+  text: string,
+  inEditorialBlock: boolean
+): { isEditorial: boolean; nextInBlock: boolean } {
+  const trimmed = text.trim();
+  if (/^持[诵誦]要[点點][：:]/.test(trimmed)) {
+    return { isEditorial: true, nextInBlock: true };
+  }
+  if (
+    inEditorialBlock &&
+    /读作|讀作|意为|意為|开口第一声|開口第一聲|平缓念完|平緩念完|一念诚敬|一念誠敬|耳根返闻|耳根返聞/.test(
+      trimmed
+    )
+  ) {
+    return { isEditorial: true, nextInBlock: true };
+  }
+  return { isEditorial: false, nextInBlock: false };
+}
+
+function estimateSpokenUnits(line: string, endsParagraph: boolean, isEditorial = false): number {
+  if (isEditorial) return 0;
+  const hasCjk = /[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff]/.test(line);
   if (hasCjk) {
-    let w = Math.max(4, line.length);
+    const spokenChars = (
+      line.match(/[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7afA-Za-z0-9]/g) || []
+    ).length;
+    let w = Math.max(2, spokenChars);
     for (const ch of line) {
-      if (ch === '。' || ch === '！' || ch === '？' || ch === '\n') w += 3.2;
-      else if (ch === '，' || ch === '；' || ch === '：' || ch === '、') w += 1.4;
+      if (ch === '。' || ch === '！' || ch === '？' || ch === '\n') w += 2.2;
+      else if (ch === '；' || ch === '：') w += 1.6;
+      else if (ch === '，' || ch === '、') w += 0.95;
     }
-    if (endsParagraph) w += 4.2;
+    if (endsParagraph) w += 2.0;
+    if (spokenChars > 0 && spokenChars <= 12 && endsParagraph) w += 1.4;
     return w;
   }
 
@@ -59,9 +91,26 @@ function estimateSpokenUnits(line: string, endsParagraph: boolean): number {
 }
 
 /**
+ * Estimates standard TTS/studio leading intro breath and trailing room-tail silence
+ * measured across bundled classics (`heart_sutra`, `diamond_sutra`, `qingjing_jing`, `daode_jing`).
+ */
+export function getDefaultAcousticMargins(durationMs: number): {
+  leadSilenceMs: number;
+  tailSilenceMs: number;
+} {
+  if (!Number.isFinite(durationMs) || durationMs <= 5000) {
+    return { leadSilenceMs: 0, tailSilenceMs: 0 };
+  }
+  return {
+    leadSilenceMs: Math.round(Math.min(1200, durationMs * 0.05)),
+    tailSilenceMs: Math.round(Math.min(2200, durationMs * 0.07)),
+  };
+}
+
+/**
  * Splits a full classic text into readable lines/sentences with pause- and
  * syllable-weighted cumulative `[startRatio, endRatio]` intervals in `[0, 1]`
- * aligned with pure Gemini narration (zero spoken style-prompt offset).
+ * while assigning zero acoustic span to silent editorial pronunciation notes.
  */
 export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] {
   const cleaned = cleanClassicText(rawText);
@@ -72,7 +121,8 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
     .map((p) => p.trim())
     .filter((p) => p.length > 0);
 
-  const merged: Array<{ text: string; endsParagraph: boolean }> = [];
+  const merged: Array<{ text: string; endsParagraph: boolean; isEditorial: boolean }> = [];
+  let inEditorialBlock = false;
   for (const para of paragraphs) {
     const rawSentences = para
       .split(/(?<=[。！？；])|(?<=[.!?;؟।])(?=\s|$)/)
@@ -97,14 +147,19 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
     }
 
     for (let i = 0; i < paraLines.length; i++) {
+      const det = detectEditorialLine(paraLines[i], inEditorialBlock);
+      inEditorialBlock = det.nextInBlock;
       merged.push({
         text: paraLines[i],
         endsParagraph: i === paraLines.length - 1,
+        isEditorial: det.isEditorial,
       });
     }
   }
 
-  const weights = merged.map((entry) => estimateSpokenUnits(entry.text, entry.endsParagraph));
+  const weights = merged.map((entry) =>
+    estimateSpokenUnits(entry.text, entry.endsParagraph, entry.isEditorial)
+  );
 
   const totalWeight = weights.reduce((acc, w) => acc + w, 0) || 1;
   let cursor = 0;
@@ -112,31 +167,67 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
   return merged.map((entry, index) => {
     const span = weights[index] / totalWeight;
     const startRatio = cursor;
-    cursor = index === merged.length - 1 ? 1 : Math.min(1, cursor + span);
+    cursor = entry.isEditorial
+      ? cursor
+      : index === merged.length - 1
+      ? 1
+      : Math.min(1, cursor + span);
     return {
       index,
       text: entry.text,
       startRatio,
       endRatio: cursor,
+      ...(entry.isEditorial ? { isEditorial: true } : {}),
     };
   });
+}
+
+function resolveFirstSpokenIndex(lines: readonly TimedClassicLine[], startFrom = 0): number {
+  for (let i = Math.max(0, startFrom); i < lines.length; i += 1) {
+    if (!lines[i]?.isEditorial) return i;
+  }
+  for (let i = Math.min(lines.length - 1, startFrom); i >= 0; i -= 1) {
+    if (!lines[i]?.isEditorial) return i;
+  }
+  return 0;
 }
 
 export function getActiveTimedLineIndex(
   lines: readonly TimedClassicLine[],
   positionMs: number,
-  durationMs: number
+  durationMs: number,
+  options?: SyncedTimingOptions
 ): number {
   if (!Array.isArray(lines) || !lines.length) return 0;
   if (
     !Number.isFinite(durationMs) ||
     !Number.isFinite(positionMs) ||
-    durationMs <= 0 ||
-    positionMs <= 0
+    durationMs <= 0
   ) {
     return 0;
   }
-  const ratio = Math.max(0, Math.min(0.99999, positionMs / durationMs));
+  const hasOpts = options !== undefined;
+  const lead =
+    hasOpts && typeof options.leadSilenceMs === 'number' && Number.isFinite(options.leadSilenceMs) && options.leadSilenceMs > 0
+      ? options.leadSilenceMs
+      : 0;
+  const tail =
+    hasOpts && typeof options.tailSilenceMs === 'number' && Number.isFinite(options.tailSilenceMs) && options.tailSilenceMs > 0
+      ? options.tailSilenceMs
+      : 0;
+  const offset =
+    hasOpts && typeof options.syncOffsetMs === 'number' && Number.isFinite(options.syncOffsetMs)
+      ? options.syncOffsetMs
+      : 0;
+  const effectivePos = positionMs + offset;
+  if (!hasOpts && effectivePos <= 0) {
+    return 0;
+  }
+  if (hasOpts && effectivePos <= lead) {
+    return resolveFirstSpokenIndex(lines, 0);
+  }
+  const speechSpan = Math.max(1, durationMs - lead - tail);
+  const ratio = Math.max(0, Math.min(0.99999, (effectivePos - lead) / speechSpan));
   let lo = 0;
   let hi = lines.length - 1;
   while (lo <= hi) {
@@ -148,8 +239,33 @@ export function getActiveTimedLineIndex(
     } else if (ratio >= line.endRatio) {
       lo = mid + 1;
     } else {
-      return mid;
+      return line.isEditorial ? resolveFirstSpokenIndex(lines, mid) : mid;
     }
   }
-  return Math.max(0, Math.min(lines.length - 1, lo));
+  const clamped = Math.max(0, Math.min(lines.length - 1, lo));
+  return lines[clamped]?.isEditorial ? resolveFirstSpokenIndex(lines, clamped) : clamped;
+}
+
+export function getTimedLineSeekPositionMs(
+  line: TimedClassicLine,
+  durationMs: number,
+  options?: SyncedTimingOptions
+): number {
+  if (!line || !Number.isFinite(durationMs) || durationMs <= 0) return 0;
+  const lead =
+    options && typeof options.leadSilenceMs === 'number' && Number.isFinite(options.leadSilenceMs) && options.leadSilenceMs > 0
+      ? options.leadSilenceMs
+      : 0;
+  const tail =
+    options && typeof options.tailSilenceMs === 'number' && Number.isFinite(options.tailSilenceMs) && options.tailSilenceMs > 0
+      ? options.tailSilenceMs
+      : 0;
+  const offset =
+    options && typeof options.syncOffsetMs === 'number' && Number.isFinite(options.syncOffsetMs)
+      ? options.syncOffsetMs
+      : 0;
+  const speechSpan = Math.max(1, durationMs - lead - tail);
+  const ratio = Number.isFinite(line.startRatio) ? Math.max(0, Math.min(1, line.startRatio)) : 0;
+  const rawMs = Math.round(lead + ratio * speechSpan - offset);
+  return Math.max(0, Math.min(Math.max(0, durationMs - 300), rawMs));
 }

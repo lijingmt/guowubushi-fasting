@@ -20076,6 +20076,92 @@ async function main() {
     }
   );
 
+  await runSection(
+    '369. Sprint 277 — BedtimeListening Adjustable Mokugyo Tempo, Acoustic Text-Audio Sync Calibration & Single-Track Infinite Loop',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const {
+        getActiveTimedLineIndex: timedLineIdx,
+        getDefaultAcousticMargins,
+        getTimedLineSeekPositionMs,
+        splitClassicIntoTimedLines: splitTimedLines,
+      } = require('../src/utils/syncedClassicReader');
+      const textsJson = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'src/data/classics1200Texts.json'), 'utf8')
+      ) as Record<string, string>;
+
+      // 1) Editorial pronunciation notes in amitabha_chant / guanyin_chant get 0 spoken span
+      for (const chantId of ['amitabha_chant', 'guanyin_chant']) {
+        const chantLines = splitTimedLines(textsJson[chantId]);
+        const editorialLines = chantLines.filter((l: any) => l.isEditorial);
+        assert.ok(editorialLines.length >= 2, `${chantId} should mark editorial tip lines`);
+        for (const ed of editorialLines) {
+          assert.equal(ed.endRatio, ed.startRatio, `${chantId} editorial line must consume 0 spoken span`);
+        }
+        const margins = getDefaultAcousticMargins(68820);
+        const idxAtStart = timedLineIdx(chantLines, 1500, 68820, margins);
+        assert.equal(
+          chantLines[idxAtStart].isEditorial,
+          undefined,
+          `${chantId} initial spoken line must skip editorial notes`
+        );
+      }
+
+      // 2) Heart Sutra acoustic calibration aligns within real ffmpeg silence/speech windows
+      const heartLines = splitTimedLines(textsJson.heart_sutra);
+      const heartMargins = getDefaultAcousticMargins(97280);
+      assert.equal(heartMargins.leadSilenceMs, 1200);
+      assert.equal(heartMargins.tailSilenceMs, 2200);
+      assert.equal(timedLineIdx(heartLines, 500, 97280, heartMargins), 0);
+      assert.equal(timedLineIdx(heartLines, 2500, 97280, heartMargins), 0);
+      assert.equal(timedLineIdx(heartLines, 5000, 97280, heartMargins), 1);
+      assert.ok(timedLineIdx(heartLines, 90000, 97280, heartMargins) >= heartLines.length - 1);
+
+      // 3) Live sync offset (+ / -) & seek round-trip across Diamond Sutra (340 lines)
+      const diamondLines = splitTimedLines(textsJson.diamond_sutra);
+      const diamondMargins = getDefaultAcousticMargins(1921070);
+      for (let i = 0; i < diamondLines.length; i += 17) {
+        const line = diamondLines[i];
+        if (line.isEditorial) continue;
+        const seekMs = getTimedLineSeekPositionMs(line, 1921070, {
+          ...diamondMargins,
+          syncOffsetMs: 1000,
+        });
+        const resolved = timedLineIdx(diamondLines, seekMs + 50, 1921070, {
+          ...diamondMargins,
+          syncOffsetMs: 1000,
+        });
+        assert.equal(
+          resolved,
+          i,
+          `Diamond Sutra line ${i} failed seek round-trip (${seekMs}ms -> ${resolved})`
+        );
+      }
+
+      // 4) BedtimeListeningScreen wiring assertions
+      const bedSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedSrc.includes('WOODEN_FISH_TEMPO_KEY') &&
+          bedSrc.includes('SINGLE_LOOP_KEY') &&
+          bedSrc.includes('SYNC_OFFSET_MAP_KEY') &&
+          bedSrc.includes('getBundledMokugyoTempoAsset') &&
+          bedSrc.includes('MOKUGYO_TEMPO_OPTIONS') &&
+          bedSrc.includes('selectWoodenFishTempo') &&
+          bedSrc.includes('toggleSingleLoop') &&
+          bedSrc.includes('setIsLoopingAsync') &&
+          bedSrc.includes('progressUpdateIntervalMillis: 150') &&
+          bedSrc.includes('getDefaultAcousticMargins') &&
+          bedSrc.includes('getTimedLineSeekPositionMs') &&
+          bedSrc.includes('adjustSyncOffset') &&
+          bedSrc.includes('isLooping: singleLoopRef.current'),
+        'BedtimeListeningScreen.tsx missing mokugyo tempo selector, acoustic sync calibration, or single-track infinite loop wiring'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
