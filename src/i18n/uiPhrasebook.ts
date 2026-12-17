@@ -4,6 +4,9 @@ import rawPhrasebook from './uiPhrasebook.json';
 type PhrasebookDict = Record<string, Record<string, string>>;
 const PHRASEBOOK = rawPhrasebook as PhrasebookDict;
 
+const hasOwn = (obj: Record<string, unknown>, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 const TIME_UNIT_MAP: Record<string, { h: string; m: string; d: string; s: string; until: (t: string) => string }> = {
   ja: { h: '時間', m: '分', d: '日', s: '秒', until: (t) => `${t}まで` },
   ko: { h: '시간 ', m: '분', d: '일', s: '초', until: (t) => `${t}까지` },
@@ -40,15 +43,20 @@ function applyDynamicPatterns(lang: string, input: string): string {
  * Falls back cleanly to English if an entry is unavailable.
  */
 export function tx(language: Language | string, enText: string): string {
-  if (!enText || language === 'en' || language === 'zh' || language === 'zh-Hant') {
+  if (typeof enText !== 'string' || !enText) {
+    return typeof enText === 'string' ? enText : '';
+  }
+  if (language === 'en' || language === 'zh' || language === 'zh-Hant') {
     return enText;
   }
-  const dict = PHRASEBOOK[language];
+  const dict =
+    typeof language === 'string' && hasOwn(PHRASEBOOK, language) ? PHRASEBOOK[language] : undefined;
   if (dict) {
-    const exact = dict[enText];
-    if (exact) return exact;
+    if (hasOwn(dict, enText) && typeof dict[enText] === 'string' && dict[enText]) {
+      return dict[enText];
+    }
     const trimmed = enText.trim();
-    if (trimmed !== enText && dict[trimmed]) {
+    if (trimmed !== enText && hasOwn(dict, trimmed) && typeof dict[trimmed] === 'string' && dict[trimmed]) {
       return enText.replace(trimmed, dict[trimmed]);
     }
     // Composite segment lookup (e.g., "Stomach (Chen) · Minor Snow")
@@ -56,8 +64,13 @@ export function tx(language: Language | string, enText: string): string {
       if (enText.includes(sep)) {
         const parts = enText.split(sep);
         const mapped = parts.map((p) => {
-          const hit = dict[p] || dict[p.trim()];
-          if (hit) return hit;
+          const trimmedPart = p.trim();
+          const hit = hasOwn(dict, p)
+            ? dict[p]
+            : hasOwn(dict, trimmedPart)
+            ? dict[trimmedPart]
+            : undefined;
+          if (typeof hit === 'string' && hit) return hit;
           return applyDynamicPatterns(language, p);
         });
         if (mapped.some((m, idx) => m !== parts[idx])) {
@@ -77,6 +90,7 @@ export function txf(
   template: string,
   ...args: Array<string | number | undefined>
 ): string {
+  if (typeof template !== 'string') return '';
   const translated = tx(language, template);
   return translated.replace(/\{(\d+)\}/g, (_match, idxStr) => {
     const idx = Number(idxStr);

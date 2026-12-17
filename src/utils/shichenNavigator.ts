@@ -340,7 +340,8 @@ function pickLang(language: Language, zh: string, en: string, es: string): strin
 }
 
 export function resolveCurrentShichenSlotId(hour: number): ShichenSlotId {
-  const h = ((hour % 24) + 24) % 24;
+  const safeHour = Number.isFinite(hour) ? Math.floor(hour) : 12;
+  const h = ((safeHour % 24) + 24) % 24;
   if (h < 11) return 'mao_chen';
   if (h < 14) return 'wu_noon';
   if (h < 17) return 'shen_water';
@@ -367,9 +368,10 @@ export function buildShichenNavigationPlan({
   language = 'zh',
 }: BuildShichenNavigationInput): ShichenNavigationPlan {
   const currentSlotId = resolveCurrentShichenSlotId(nowHour);
+  const safeStatuses = statuses && typeof statuses === 'object' ? statuses : {};
 
   const missedSet = new Set<ShichenSlotId>(
-    SHICHEN_TODO_SLOTS.filter((s) => statuses[s.id] === 'missed').map((s) => s.id)
+    SHICHEN_TODO_SLOTS.filter((s) => safeStatuses[s.id] === 'missed').map((s) => s.id)
   );
 
   let reroutedCount = 0;
@@ -379,7 +381,7 @@ export function buildShichenNavigationPlan({
 
   const items: ShichenTodoItem[] = SHICHEN_TODO_SLOTS.map((slot) => {
     const cfg = mode === 'office' ? slot.office : slot.leisure;
-    const status: ShichenTodoStatus = statuses[slot.id] || 'pending';
+    const status: ShichenTodoStatus = safeStatuses[slot.id] || 'pending';
     if (status === 'done') {
       completedCount += 1;
       calmMinutesEarned += cfg.calmMinutes;

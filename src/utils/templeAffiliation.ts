@@ -133,16 +133,18 @@ export const CUSTOM_STATUS_PRESETS: readonly CustomStatusPreset[] = [
   { id: 'vow', zh: '持午精进', zhHant: '持午精進', en: 'Noon-Fast Vow', es: 'Ayuno Mediodía' },
 ] as const;
 
+const INVISIBLE_STRIP_REGEX = /[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g;
+
 export function normalizeDharmaTitle(raw?: string): string | undefined {
   if (typeof raw !== 'string') return undefined;
-  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  const cleaned = raw.replace(INVISIBLE_STRIP_REGEX, '').trim().replace(/\s+/g, ' ');
   if (!cleaned) return undefined;
   return cleaned.slice(0, 24);
 }
 
 export function normalizeCustomStatus(raw?: string): string | undefined {
   if (typeof raw !== 'string') return undefined;
-  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  const cleaned = raw.replace(INVISIBLE_STRIP_REGEX, '').trim().replace(/\s+/g, ' ');
   if (!cleaned) return undefined;
   return cleaned.slice(0, 28);
 }

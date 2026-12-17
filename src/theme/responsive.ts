@@ -9,7 +9,9 @@ import {
 export { computeResponsiveLayout, type LayoutFormFactor, type ResponsiveLayoutMetrics };
 
 // 获取设备尺寸
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: RAW_SCREEN_WIDTH, height: RAW_SCREEN_HEIGHT } = Dimensions.get('window');
+const SCREEN_WIDTH = Number.isFinite(RAW_SCREEN_WIDTH) && RAW_SCREEN_WIDTH > 0 ? RAW_SCREEN_WIDTH : 390;
+const SCREEN_HEIGHT = Number.isFinite(RAW_SCREEN_HEIGHT) && RAW_SCREEN_HEIGHT > 0 ? RAW_SCREEN_HEIGHT : 844;
 
 // 标准设备尺寸 (iPhone 13/14 - 基准)
 const BASE_WIDTH = 390;
@@ -77,15 +79,18 @@ const getScaleFactor = (): number => {
 };
 
 const horizontalScale = (size: number): number => {
+  if (!Number.isFinite(size)) return 0;
   return PixelRatio.roundToNearestPixel(size * getScaleFactor());
 };
 
 const verticalScale = (size: number): number => {
+  if (!Number.isFinite(size)) return 0;
   const heightFactor = Math.max(0.82, Math.min(SCREEN_HEIGHT / BASE_HEIGHT, 1.15));
   return PixelRatio.roundToNearestPixel(size * heightFactor);
 };
 
 const fontScale = (size: number): number => {
+  if (!Number.isFinite(size)) return 0;
   // 字体使用更温和的缩放
   const factor = deviceType === DeviceType.Watch ? 0.7 :
                  deviceType === DeviceType.Tablet ? 1.1 :
@@ -220,6 +225,7 @@ export const layout = {
 
 // 获取响应式宽度 (用于Grid布局)
 export const getResponsiveColumns = (minWidth: number): number => {
+  if (!Number.isFinite(minWidth) || minWidth <= 0) return 1;
   const availableWidth = layout.maxWidth - layout.contentPadding * 2;
   const columns = Math.floor(availableWidth / minWidth);
   return Math.max(1, columns);
@@ -247,7 +253,10 @@ export const useResponsiveLayout = (): ResponsiveLayoutMetrics => {
 
 // 监听尺寸变化
 Dimensions.addEventListener('change', ({ window }) => {
-  layout.screenWidth = window.width;
-  layout.screenHeight = window.height;
-  layout.isLandscape = window.width > window.height;
+  if (Number.isFinite(window.width) && window.width > 0 && Number.isFinite(window.height) && window.height > 0) {
+    layout.screenWidth = window.width;
+    layout.screenHeight = window.height;
+    layout.isLandscape = window.width > window.height;
+    layout.maxWidth = deviceType === DeviceType.Tablet ? 600 : window.width;
+  }
 });

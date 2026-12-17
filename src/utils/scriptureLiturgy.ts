@@ -62,7 +62,7 @@ export const PRESET_LITURGIES: readonly LiturgyPlaylist[] = [
     id: 'noon_rescue_calm',
     nameZh: '过午定心短修',
     nameEn: 'Midday Fast Reset',
-    subtitleZh: '《观世音圣号》1遍 → 《心信心铭》1遍 → 《金刚经》1遍',
+    subtitleZh: '《观世音圣号》1遍 → 《信心铭》1遍 → 《金刚经》1遍',
     subtitleEn: 'Guanyin Chant x1 -> Xinxin Ming x1 -> Diamond Sutra x1',
     items: [
       { trackId: 'guanyin_chant', targetPasses: 1 },
@@ -78,13 +78,16 @@ export function createScriptureVow(
   statsMap: ScriptureListeningStatsMap | null | undefined,
   nowMs: number = Date.now()
 ): ScriptureVow {
-  const baselineCount = statsMap?.[trackId]?.completedCount ?? 0;
+  const rawBase = statsMap?.[trackId]?.completedCount;
+  const baselineCount =
+    typeof rawBase === 'number' && Number.isFinite(rawBase) && rawBase >= 0 ? Math.floor(rawBase) : 0;
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
   return {
-    id: `vow_${trackId}_${targetPasses}_${nowMs}`,
+    id: `vow_${trackId}_${targetPasses}_${safeNow}`,
     trackId,
     targetPasses,
     baselineCount,
-    createdAt: nowMs,
+    createdAt: safeNow,
   };
 }
 
@@ -92,32 +95,62 @@ export function computeVowProgress(
   vow: ScriptureVow,
   statsMap: ScriptureListeningStatsMap | null | undefined
 ): VowProgressSnapshot {
-  const currentTotal = statsMap?.[vow.trackId]?.completedCount ?? 0;
-  const completed = Math.max(0, currentTotal - vow.baselineCount);
-  const pct = Math.min(100, Math.round((completed / Math.max(1, vow.targetPasses)) * 100));
+  const rawTotal = vow?.trackId ? statsMap?.[vow.trackId]?.completedCount : 0;
+  const currentTotal =
+    typeof rawTotal === 'number' && Number.isFinite(rawTotal) && rawTotal >= 0 ? Math.floor(rawTotal) : 0;
+  const baselineCount =
+    typeof vow?.baselineCount === 'number' && Number.isFinite(vow.baselineCount) && vow.baselineCount >= 0
+      ? Math.floor(vow.baselineCount)
+      : 0;
+  const safeTarget =
+    typeof vow?.targetPasses === 'number' && Number.isFinite(vow.targetPasses) && vow.targetPasses > 0
+      ? Math.floor(vow.targetPasses)
+      : 7;
+  const completed = Math.max(0, currentTotal - baselineCount);
+  const pct = Math.min(100, Math.round((completed / safeTarget) * 100));
   return {
     completed,
-    target: vow.targetPasses,
+    target: safeTarget,
     pct,
-    fulfilled: completed >= vow.targetPasses,
+    fulfilled: completed >= safeTarget,
   };
 }
+
+let scriptureVowsWriteQueue: Promise<void> = Promise.resolve();
 
 export async function loadScriptureVows(): Promise<ScriptureVow[]> {
   try {
     const raw = await AsyncStorage.getItem(SCRIPTURE_VOWS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ScriptureVow[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (v): v is ScriptureVow =>
+        Boolean(
+          v &&
+            typeof v === 'object' &&
+            typeof v.id === 'string' &&
+            typeof v.trackId === 'string' &&
+            typeof v.targetPasses === 'number' &&
+            Number.isFinite(v.targetPasses) &&
+            v.targetPasses > 0 &&
+            typeof v.baselineCount === 'number' &&
+            Number.isFinite(v.baselineCount)
+        )
+    );
   } catch {
     return [];
   }
 }
 
-export async function saveScriptureVows(vows: readonly ScriptureVow[]): Promise<void> {
-  try {
-    await AsyncStorage.setItem(SCRIPTURE_VOWS_STORAGE_KEY, JSON.stringify(vows));
-  } catch {
-    // Non-fatal
-  }
+export function saveScriptureVows(vows: readonly ScriptureVow[]): Promise<void> {
+  const op = scriptureVowsWriteQueue.then(async () => {
+    try {
+      await AsyncStorage.setItem(SCRIPTURE_VOWS_STORAGE_KEY, JSON.stringify(vows));
+    } catch {
+      // Non-fatal
+    }
+  });
+  scriptureVowsWriteQueue = op.catch(() => {});
+  return op;
 }

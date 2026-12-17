@@ -12930,6 +12930,104 @@ async function main() {
     assert.ok(Boolean(phaseMeta && phaseMeta.labelZh));
   });
 
+  await runSection('235. Sprint 143 — Phrasebook Prototype Guard, Stats Early-Exit, Storage Queues, URL Security & Responsive Bounds', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. uiPhrasebook prototype-property lookup guard
+    assert.strictEqual(tx('ja', 'constructor'), 'constructor');
+    assert.strictEqual(tx('ja', 'toString'), 'toString');
+    assert.strictEqual(tx('__proto__', 'Home'), 'Home');
+    assert.strictEqual(txf('ja', null as any), '');
+
+    // 2. stats null/non-array & O(1) gap early-exit guard
+    const safeStats = computeUserStats({
+      checkInRecords: null as any,
+      weightRecords: null as any,
+      practiceRecords: null as any,
+      fastingStats: null as any,
+      today: 'invalid-date',
+    });
+    assert.strictEqual(safeStats.currentStreak, 0);
+    assert.strictEqual(build30DayHeatmap([], [], 'invalid').cells.length, 30);
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/stats.ts'), 'utf8');
+    assert.ok(statsSrc.includes('stopAfter?: number'), 'stats.ts missing stopAfter early-exit');
+
+    // 3. shichenNavigator NaN hour / null statuses
+    const navPlan = buildShichenNavigationPlan({
+      mode: 'office',
+      statuses: null as any,
+      nowHour: Number.NaN,
+      language: 'en',
+    });
+    assert.strictEqual(navPlan.currentSlotId, 'wu_noon');
+
+    // 4. scriptureInsights NaN seek ratio & serialized write queue
+    assert.strictEqual(estimateParagraphSeekRatio(Number.NaN, ['a', 'b']), 0);
+    const bookmarked = toggleVerseBookmark(null as any, 'heart_sutra', Number.NaN, 'abc', Number.NaN);
+    assert.strictEqual(bookmarked.length, 1);
+    assert.strictEqual(bookmarked[0].paragraphIndex, 0);
+    const insSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/scriptureInsights.ts'), 'utf8');
+    assert.ok(insSrc.includes('verseNotesWriteQueue'), 'scriptureInsights.ts missing verseNotesWriteQueue');
+
+    // 5. scriptureLiturgy NaN vow fields, typo fix & serialized write queue
+    const vowProg = computeVowProgress(
+      { id: 'v1', trackId: 'heart_sutra', targetPasses: Number.NaN as any, baselineCount: Number.NaN, createdAt: 0 },
+      null
+    );
+    assert.strictEqual(vowProg.completed, 0);
+    assert.strictEqual(vowProg.pct, 0);
+    assert.ok(PRESET_LITURGIES[2].subtitleZh.includes('《信心铭》'));
+    const litSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/scriptureLiturgy.ts'), 'utf8');
+    assert.ok(litSrc.includes('scriptureVowsWriteQueue'), 'scriptureLiturgy.ts missing scriptureVowsWriteQueue');
+
+    // 6. backup window & payload size cap
+    assert.strictEqual(computeWellnessSummary([], [], 'invalid', 999 as any).windowDays, 7);
+    const backupSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/backup.ts'), 'utf8');
+    assert.ok(backupSrc.includes('25_000_000'), 'backup.ts missing 25MB size cap');
+
+    // 7. leaderboardStats invalid Date fallback
+    const lbEntry = calculatePeriodStats('u1', 'n1', [], [], 3, new Date('invalid'));
+    assert.strictEqual(lbEntry.currentStreak, 3);
+
+    // 8. modalTransition safeDelay clamp
+    const modalSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/modalTransition.ts'), 'utf8');
+    assert.ok(modalSrc.includes('safeDelay'), 'modalTransition.ts missing safeDelay clamp');
+
+    // 9. remoteClassicsValidator embedded credentials, non-443 port & percent filename rejection
+    assert.strictEqual(isTrustedArchiveUrl('https://evil.com@github.com/a.m4a'), false);
+    assert.strictEqual(isTrustedArchiveUrl('https://github.com:8443/a.m4a'), false);
+    assert.strictEqual(
+      sanitizeRemoteTrack(
+        {
+          id: 'test_track_1',
+          pillar: 'core',
+          titleZh: '测试',
+          filename: 'bad%2e%2e.m4a',
+          releaseTag: 'v1',
+          bytes: 20480,
+          durationSec: 30,
+        },
+        'v1'
+      ),
+      null
+    );
+
+    // 10. responsive theme finite size & minWidth guards
+    const respSrc = fs.readFileSync(path.join(repoRoot, 'src/theme/responsive.ts'), 'utf8');
+    assert.ok(
+      respSrc.includes('if (!Number.isFinite(size)) return 0;') &&
+      respSrc.includes('if (!Number.isFinite(minWidth) || minWidth <= 0) return 1;'),
+      'responsive.ts missing finite size or minWidth guards'
+    );
+
+    // 11. templeAffiliation invisible/bidi char rejection
+    assert.strictEqual(normalizeCustomStatus('\u200B\u202E   '), undefined);
+    assert.strictEqual(
+      isValidTempleAffiliation({ role: 'custom', customStatus: '\u200B\uFEFF', updatedAt: Date.now() }),
+      false
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

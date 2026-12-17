@@ -15,10 +15,14 @@ export function scheduleModalSwap(
     clearTimeout(timerRef.current);
     timerRef.current = null;
   }
+  const safeDelay =
+    Number.isFinite(delayMs) && delayMs >= 0
+      ? Math.min(5000, delayMs)
+      : IOS_MODAL_SWAP_DELAY_MS;
   timerRef.current = setTimeout(() => {
     timerRef.current = null;
     action();
-  }, delayMs);
+  }, safeDelay);
 }
 
 export function clearModalSwapTimer(

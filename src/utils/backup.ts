@@ -46,6 +46,9 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
   if (!rawJson || typeof rawJson !== 'string' || !rawJson.trim()) {
     return { ok: false, error: 'Backup JSON is empty.' };
   }
+  if (rawJson.length > 25_000_000) {
+    return { ok: false, error: 'Backup JSON exceeds maximum supported size.' };
+  }
 
   let parsed: unknown;
   try {
@@ -94,7 +97,10 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
 
   const payload: BackupPayload = {
     schemaVersion: 1,
-    exportedAt: typeof candidate.exportedAt === 'number' && Number.isFinite(candidate.exportedAt) ? candidate.exportedAt : Date.now(),
+    exportedAt:
+      typeof candidate.exportedAt === 'number' && Number.isFinite(candidate.exportedAt) && candidate.exportedAt > 0
+        ? candidate.exportedAt
+        : Date.now(),
     appVersion: typeof candidate.appVersion === 'string' ? candidate.appVersion.slice(0, 32) : '1.0.78',
     data: {
       settings: d.settings,
@@ -164,6 +170,8 @@ export function computeWellnessSummary(
   today: string = getLocalDateString(),
   windowDays: 7 | 30 | 90 = 7
 ): WellnessSummary {
+  const safeToday = /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : getLocalDateString();
+  const safeWindowDays: 7 | 30 | 90 = windowDays === 30 || windowDays === 90 ? windowDays : 7;
   const safeRecords = Array.isArray(records)
     ? records.filter((r) => Boolean(r) && typeof r === 'object' && typeof r.date === 'string' && r.date.length >= 8)
     : [];
@@ -175,7 +183,7 @@ export function computeWellnessSummary(
     return {
       totalRecords: 0,
       recent7DaysCount: 0,
-      windowDays,
+      windowDays: safeWindowDays,
       windowCount: 0,
       avgEnergy: 0,
       avgHunger: 0,
@@ -191,10 +199,10 @@ export function computeWellnessSummary(
     };
   }
 
-  const cutoff7d = addLocalDays(today, -6);
-  const recent7 = safeRecords.filter((r) => r.date >= cutoff7d && r.date <= today);
-  const cutoffWindow = addLocalDays(today, -(windowDays - 1));
-  const inWindow = safeRecords.filter((r) => r.date >= cutoffWindow && r.date <= today);
+  const cutoff7d = addLocalDays(safeToday, -6);
+  const recent7 = safeRecords.filter((r) => r.date >= cutoff7d && r.date <= safeToday);
+  const cutoffWindow = addLocalDays(safeToday, -(safeWindowDays - 1));
+  const inWindow = safeRecords.filter((r) => r.date >= cutoffWindow && r.date <= safeToday);
   const sample = inWindow.length > 0 ? inWindow : safeRecords;
 
   const allWaistRecords = [...safeRecords]
@@ -221,7 +229,7 @@ export function computeWellnessSummary(
   return {
     totalRecords: safeRecords.length,
     recent7DaysCount: recent7.length,
-    windowDays,
+    windowDays: safeWindowDays,
     windowCount: inWindow.length,
     avgEnergy: avg(sample.map((r) => r.energy)),
     avgHunger: avg(sample.map((r) => r.hunger)),

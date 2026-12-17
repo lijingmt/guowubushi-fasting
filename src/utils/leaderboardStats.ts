@@ -15,7 +15,10 @@ export function calculatePeriodStats(
   currentStreak: number,
   now: Date = new Date(),
 ): LeaderboardEntry {
-  const today = getLocalDateString(now);
+  const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
+  const safeUserId = typeof userId === 'string' ? userId : '';
+  const safeNickname = typeof nickname === 'string' ? nickname : '';
+  const today = getLocalDateString(safeNow);
   const safeCheckIns = Array.isArray(checkInRecords)
     ? checkInRecords.filter((r) => Boolean(r) && typeof r === 'object' && isValidDateStr(r.date))
     : [];
@@ -81,8 +84,8 @@ export function calculatePeriodStats(
   const sessionCountThisWeek = weekMeditation.length;
 
   return {
-    userId,
-    nickname,
+    userId: safeUserId,
+    nickname: safeNickname,
     lastUpdate: Date.now(),
     currentStreak: Number.isFinite(currentStreak) && currentStreak > 0 ? Math.floor(currentStreak) : 0,
     fastingDaysThisWeek,

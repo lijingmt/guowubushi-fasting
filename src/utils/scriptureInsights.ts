@@ -157,7 +157,9 @@ export function estimateActiveParagraphIndex(
 ): number {
   if (!Array.isArray(paragraphs) || paragraphs.length === 0) return 0;
   const clamped = Math.max(0, Math.min(1, Number.isFinite(progressRatio) ? progressRatio : 0));
-  const weights = paragraphs.map((p) => Math.max(1, p.replace(/\[[^\]]+\]/g, '').trim().length));
+  const weights = paragraphs.map((p) =>
+    Math.max(1, (typeof p === 'string' ? p : '').replace(/\[[^\]]+\]/g, '').trim().length)
+  );
   const total = weights.reduce((s, w) => s + w, 0);
   if (total <= 0) return 0;
   const target = clamped * total;
@@ -176,9 +178,13 @@ export function estimateParagraphSeekRatio(
   paragraphIndex: number,
   paragraphs: readonly string[]
 ): number {
-  if (!Array.isArray(paragraphs) || paragraphs.length <= 1 || paragraphIndex <= 0) return 0;
-  const idx = Math.min(paragraphIndex, paragraphs.length - 1);
-  const weights = paragraphs.map((p) => Math.max(1, p.replace(/\[[^\]]+\]/g, '').trim().length));
+  if (!Array.isArray(paragraphs) || paragraphs.length <= 1 || !Number.isFinite(paragraphIndex) || paragraphIndex <= 0) {
+    return 0;
+  }
+  const idx = Math.min(Math.floor(paragraphIndex), paragraphs.length - 1);
+  const weights = paragraphs.map((p) =>
+    Math.max(1, (typeof p === 'string' ? p : '').replace(/\[[^\]]+\]/g, '').trim().length)
+  );
   const total = weights.reduce((s, w) => s + w, 0);
   if (total <= 0) return 0;
   let before = 0;
@@ -195,38 +201,60 @@ export function toggleVerseBookmark(
   excerpt: string,
   nowMs: number = Date.now()
 ): ScriptureVerseNote[] {
-  const existingIdx = notes.findIndex(
-    (n) => n.trackId === trackId && n.paragraphIndex === paragraphIndex
+  const safeNotes = Array.isArray(notes) ? notes : [];
+  const safeIdx = Number.isFinite(paragraphIndex) ? Math.max(0, Math.floor(paragraphIndex)) : 0;
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const safeExcerpt = typeof excerpt === 'string' ? excerpt : '';
+
+  const existingIdx = safeNotes.findIndex(
+    (n) => n && n.trackId === trackId && n.paragraphIndex === safeIdx
   );
   if (existingIdx >= 0) {
-    return notes.filter((_, i) => i !== existingIdx);
+    return safeNotes.filter((_, i) => i !== existingIdx);
   }
-  const cleanExcerpt = excerpt.replace(/\s+/g, ' ').trim().slice(0, 120);
+  const cleanExcerpt = safeExcerpt.replace(/\s+/g, ' ').trim().slice(0, 120);
   const entry: ScriptureVerseNote = {
-    id: `${trackId}_${paragraphIndex}_${nowMs}`,
+    id: `${trackId}_${safeIdx}_${safeNow}`,
     trackId,
-    paragraphIndex,
+    paragraphIndex: safeIdx,
     excerpt: cleanExcerpt,
-    createdAt: nowMs,
+    createdAt: safeNow,
   };
-  return [entry, ...notes].slice(0, 120);
+  return [entry, ...safeNotes].slice(0, 120);
 }
+
+let verseNotesWriteQueue: Promise<void> = Promise.resolve();
 
 export async function loadVerseNotes(): Promise<ScriptureVerseNote[]> {
   try {
     const raw = await AsyncStorage.getItem(VERSE_NOTES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ScriptureVerseNote[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (n): n is ScriptureVerseNote =>
+        Boolean(
+          n &&
+            typeof n === 'object' &&
+            typeof n.id === 'string' &&
+            typeof n.trackId === 'string' &&
+            typeof n.paragraphIndex === 'number' &&
+            Number.isFinite(n.paragraphIndex)
+        )
+    );
   } catch {
     return [];
   }
 }
 
-export async function saveVerseNotes(notes: readonly ScriptureVerseNote[]): Promise<void> {
-  try {
-    await AsyncStorage.setItem(VERSE_NOTES_STORAGE_KEY, JSON.stringify(notes));
-  } catch {
-    // Non-fatal storage error
-  }
+export function saveVerseNotes(notes: readonly ScriptureVerseNote[]): Promise<void> {
+  const op = verseNotesWriteQueue.then(async () => {
+    try {
+      await AsyncStorage.setItem(VERSE_NOTES_STORAGE_KEY, JSON.stringify(notes));
+    } catch {
+      // Non-fatal storage error
+    }
+  });
+  verseNotesWriteQueue = op.catch(() => {});
+  return op;
 }

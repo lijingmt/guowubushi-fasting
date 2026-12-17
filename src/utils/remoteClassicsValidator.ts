@@ -99,6 +99,8 @@ export function isTrustedArchiveUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    if (parsed.port && parsed.port !== '443') return false;
     const host = parsed.hostname.toLowerCase();
     return TRUSTED_ARCHIVE_HOSTS.some(
       (allowed) => host === allowed || host.endsWith(`.${allowed}`)
@@ -133,7 +135,15 @@ export function sanitizeRemoteTrack(
   const subtitleEn = typeof r.subtitleEn === 'string' && r.subtitleEn.trim() ? r.subtitleEn.trim() : titleEn;
 
   const filename = typeof r.filename === 'string' ? r.filename.trim() : '';
-  if (!filename.endsWith('.m4a') || filename.includes('/') || filename.includes('\\') || filename.includes('..')) return null;
+  if (
+    !filename.endsWith('.m4a') ||
+    filename.includes('/') ||
+    filename.includes('\\') ||
+    filename.includes('..') ||
+    /[\r\n\0?#%]/.test(filename)
+  ) {
+    return null;
+  }
 
   const releaseTag =
     typeof r.releaseTag === 'string' && r.releaseTag.trim() ? r.releaseTag.trim() : fallbackTag;
@@ -196,16 +206,18 @@ export function mergeDynamicClassics(
   remote: readonly DynamicClassicEntry[],
   revokedIds?: readonly string[]
 ): DynamicClassicEntry[] {
+  const safeBuiltIn = Array.isArray(builtIn) ? builtIn : [];
+  const safeRemote = Array.isArray(remote) ? remote : [];
   const revokedSet = new Set(sanitizeRevokedIds(revokedIds));
   const seen = new Set<string>();
   const out: DynamicClassicEntry[] = [];
-  for (const item of builtIn) {
-    if (revokedSet.has(item.id) || seen.has(item.id)) continue;
+  for (const item of safeBuiltIn) {
+    if (!item || revokedSet.has(item.id) || seen.has(item.id)) continue;
     seen.add(item.id);
     out.push(item);
   }
-  for (const item of remote) {
-    if (revokedSet.has(item.id) || seen.has(item.id)) continue;
+  for (const item of safeRemote) {
+    if (!item || revokedSet.has(item.id) || seen.has(item.id)) continue;
     seen.add(item.id);
     out.push({
       ...item,
