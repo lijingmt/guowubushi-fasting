@@ -181,6 +181,8 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
     );
   };
 
+  if (!visible) return null;
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View

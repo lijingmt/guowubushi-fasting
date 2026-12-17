@@ -25,7 +25,12 @@ import {
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
-import { registerAudioChannel, claimAudioChannel, releaseAudioChannel } from '../services/audioCoordinator';
+import {
+  claimAudioChannel,
+  getActiveAudioChannel,
+  registerAudioChannel,
+  releaseAudioChannel,
+} from '../services/audioCoordinator';
 
 export type BreathworkNapTab = 'breathwork' | 'posture' | 'nap';
 
@@ -171,13 +176,23 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       const isLast = idx === volumes.length - 1;
       const timeoutId = setTimeout(() => {
         void (async () => {
-          if (napSessionGenRef.current !== myGen || !isMountedRef.current) return;
+          if (
+            napSessionGenRef.current !== myGen ||
+            !isMountedRef.current ||
+            getActiveAudioChannel() !== 'breathwork'
+          ) {
+            return;
+          }
           try {
             const { sound } = await Audio.Sound.createAsync(
               require('../../assets/sounds/temple_bell.mp3'),
               { volume: vol, shouldPlay: true }
             );
-            if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
+            if (
+              napSessionGenRef.current !== myGen ||
+              !isMountedRef.current ||
+              getActiveAudioChannel() !== 'breathwork'
+            ) {
               await sound.stopAsync().catch(() => {});
               await sound.unloadAsync().catch(() => {});
               return;
@@ -259,20 +274,23 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
     setBreathElapsedSec(0);
     setBreathRunning(true);
     timerRef.current = setInterval(() => {
-      const tick = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-      if (isMountedRef.current) {
-        setBreathElapsedSec(tick);
+      if (!isMountedRef.current) {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        return;
       }
+      const tick = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+      setBreathElapsedSec(tick);
       if (tick >= totalSec) {
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
         }
-        if (isMountedRef.current) {
-          setBreathRunning(false);
-        }
+        setBreathRunning(false);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        onCompleteSessionRef.current?.(breathMinutes);
+        void Promise.resolve(onCompleteSessionRef.current?.(breathMinutes)).catch(() => {});
       }
     }, 1000);
   };

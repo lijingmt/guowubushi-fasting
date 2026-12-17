@@ -350,6 +350,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     return `${m}:${String(s).padStart(2, '0')}`;
   };
 
+  if (!visible) return null;
+
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'flex-end', alignItems: 'center' }}>

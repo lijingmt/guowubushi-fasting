@@ -73,7 +73,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   const [readerTab, setReaderTab] = useState<'text' | 'notes'>('text');
   const [verseNotes, setVerseNotes] = useState<ScriptureVerseNote[]>([]);
   const bodyScrollRef = useRef<ScrollView | null>(null);
-  const paraYMapRef = useRef<Record<number, number>>({});
+  const paraYMapRef = useRef<Record<number, number>>(Object.create(null));
   const lastAutoScrolledParaRef = useRef<number>(-1);
   const isMountedRef = useRef(true);
 
@@ -108,7 +108,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   }, [visible]);
 
   useEffect(() => {
-    paraYMapRef.current = {};
+    paraYMapRef.current = Object.create(null);
     lastAutoScrolledParaRef.current = -1;
     if (visible) {
       bodyScrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -503,6 +503,8 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
       </ScrollView>
     );
   };
+
+  if (!visible) return null;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>

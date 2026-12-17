@@ -11063,7 +11063,8 @@ async function main() {
 
     const readerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
     assert.ok(
-      readerSrc.includes('paraYMapRef.current = {}') &&
+      (readerSrc.includes('paraYMapRef.current = {}') ||
+        readerSrc.includes('paraYMapRef.current = Object.create(null)')) &&
       readerSrc.includes('Number.isFinite(liveProgressRatio)') &&
       readerSrc.includes('getScriptureShortLabel(getScriptureMeta(tid), language)') &&
       readerSrc.includes('tx(language, noteDoc.titleEn)') &&
@@ -18513,6 +18514,51 @@ async function main() {
           refeedSrc.includes('return Object.assign(Object.create(null), prev, { [id]: !wasDone });') &&
           refeedSrc.includes('if (!visible) return null;\n\n  return (\n    <Modal visible={visible}'),
         'RefeedRitualModal missing null-prototype checkedSteps or hidden early return'
+      );
+    }
+  );
+
+  await runSection(
+    '344. Sprint 252 — Global 100% Hidden-Modal Early-Return Invariant Across All *Modal.tsx + BreathworkNap Wake-Chime Channel Guard + ScriptureReader Null-Proto',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const compDir = path.join(repoRoot, 'src/components');
+      const missingHiddenGuard: string[] = [];
+      for (const entry of fs.readdirSync(compDir, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.endsWith('Modal.tsx')) continue;
+        const content = fs.readFileSync(path.join(compDir, entry.name), 'utf8');
+        const hasGuard =
+          content.includes('if (!visible) return null;') ||
+          content.includes('if (!proStoreVisible && !teaThankYouProductId) return null;') ||
+          /if\s*\(!visible\s*\|\|[\s\S]{0,80}\)\s*return\s+null;/.test(content);
+        if (!hasGuard) {
+          missingHiddenGuard.push(entry.name);
+        }
+      }
+      assert.deepStrictEqual(missingHiddenGuard, []);
+
+      const breathSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        breathSrc.includes('getActiveAudioChannel') &&
+          (breathSrc.match(/getActiveAudioChannel\(\) !== 'breathwork'/g) || []).length >= 2 &&
+          /timerRef\.current\s*=\s*setInterval\(\(\)\s*=>\s*\{\s*if\s*\(!isMountedRef\.current\)/.test(
+            breathSrc
+          ) &&
+          breathSrc.includes('void Promise.resolve(onCompleteSessionRef.current?.(breathMinutes)).catch(() => {});'),
+        'BreathworkNapModal missing wake-chime active channel guard, unmount interval cleanup, or completion rejection safety'
+      );
+
+      const readerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ScriptureReaderModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        readerSrc.includes('useRef<Record<number, number>>(Object.create(null))') &&
+          readerSrc.includes('paraYMapRef.current = Object.create(null);'),
+        'ScriptureReaderModal missing null-prototype paraYMapRef initialization/reset'
       );
     }
   );

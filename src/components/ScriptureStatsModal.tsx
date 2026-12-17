@@ -177,6 +177,8 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
     }
   };
 
+  if (!visible) return null;
+
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
