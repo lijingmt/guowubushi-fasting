@@ -358,6 +358,9 @@ import {
   getQiZhengHourSnapshot,
   getSeasonalElement,
   getWangXiangStatus,
+  localizeQiZhengResonance,
+  localizeQiZhengSeasonLabel,
+  localizeQiZhengWangXiangGuidance,
   type FiveElement,
 } from '../src/utils/qizheng';
 import {
@@ -11166,7 +11169,8 @@ async function main() {
     assert.ok(
       qizhengSrc.includes('Math.max(220,') &&
       qizhengSrc.includes("'子正零點 00:00 起算'") &&
-      qizhengSrc.includes('tx(language, selected.seasonLabelEn)') &&
+      (qizhengSrc.includes('localizeQiZhengSeasonLabel(selected, language)') ||
+        qizhengSrc.includes('tx(language, selected.seasonLabelEn)')) &&
       qizhengSrc.includes("fontVariant: ['tabular-nums']"),
       'QiZhengScreen.tsx missing min dialSize clamp, zh-Hant parity, localized season meta, or tabular-nums hour style'
     );
@@ -34022,6 +34026,128 @@ async function main() {
       assert.ok(
         statsSrc.includes('localizePersonalInsightCard'),
         'StatsScreen.tsx missing localizePersonalInsightCard wiring'
+      );
+    }
+  );
+
+  await runSection(
+    '686. Sprint 594 — QiZheng Season, Five-Element Guidance & Resonance Full 15-Language Parity (+ in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const badSeasonLeaks = ['清泉', '水分', 'Source ·', 'Winter · Water', 'Spring ·', 'Summer ·', 'Autumn ·'];
+      const badGuidanceAndResonanceLeaks = [
+        'energy peaks cleanly',
+        'Element Resonance:',
+        'Supportive Flow:',
+        'Gentle Flow:',
+        'Balancing Phase:',
+        'aligns with ',
+      ];
+
+      const seasonDates = [
+        new Date(2026, 2, 15, 12, 0),  // Spring
+        new Date(2026, 5, 15, 12, 0),  // Summer
+        new Date(2026, 3, 22, 12, 0),  // Earth transition
+        new Date(2026, 8, 15, 12, 0),  // Autumn
+        new Date(2026, 11, 15, 12, 0), // Winter
+      ];
+
+      for (const dt of seasonDates) {
+        const snap = getQiZhengHourSnapshot(dt, 'sunrise_6');
+        const enSeason = localizeQiZhengSeasonLabel(snap, 'en');
+        for (const loc of locales) {
+          const sLoc = localizeQiZhengSeasonLabel(snap, loc as never);
+          assert.ok(sLoc.trim().length > 0, `${loc} season empty`);
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(sLoc), `ja season missing kana: ${sLoc}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(sLoc), false, `${loc} season leaked CJK: ${sLoc}`);
+          }
+          if (loc !== 'en') {
+            assert.notEqual(sLoc, enSeason, `${loc} season leaked EN: ${sLoc}`);
+            for (const bad of badSeasonLeaks) {
+              assert.strictEqual(
+                sLoc.includes(bad),
+                false,
+                `${loc} season contained mistranslation "${bad}": ${sLoc}`
+              );
+            }
+          }
+        }
+        assert.strictEqual(
+          localizeQiZhengSeasonLabel(snap, 'in-ID' as never),
+          localizeQiZhengSeasonLabel(snap, 'id' as never)
+        );
+      }
+
+      const schedule24 = getQiZheng24HourSchedule(new Date(2026, 11, 10), 'sunrise_6');
+      assert.strictEqual(schedule24.length, 24);
+      for (const snap of schedule24) {
+        const enGuid = localizeQiZhengWangXiangGuidance(snap, 'en');
+        const enRes = localizeQiZhengResonance(snap, 'en');
+        for (const loc of locales) {
+          const gLoc = localizeQiZhengWangXiangGuidance(snap, loc as never);
+          const rLoc = localizeQiZhengResonance(snap, loc as never);
+          assert.ok(gLoc.trim().length > 0 && rLoc.trim().length > 0, `${loc} h=${snap.hour} empty`);
+
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(gLoc), `ja h=${snap.hour} guidance missing kana: ${gLoc}`);
+            assert.ok(jaKanaRe.test(rLoc), `ja h=${snap.hour} resonance missing kana: ${rLoc}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(gLoc), false, `${loc} h=${snap.hour} guidance CJK: ${gLoc}`);
+            assert.strictEqual(cjkRe.test(rLoc), false, `${loc} h=${snap.hour} resonance CJK: ${rLoc}`);
+          }
+
+          if (loc !== 'en') {
+            assert.notEqual(gLoc, enGuid, `${loc} h=${snap.hour} guidance leaked EN`);
+            assert.notEqual(rLoc, enRes, `${loc} h=${snap.hour} resonance leaked EN`);
+            for (const bad of badGuidanceAndResonanceLeaks) {
+              assert.strictEqual(
+                gLoc.includes(bad) || rLoc.includes(bad),
+                false,
+                `${loc} h=${snap.hour} leaked EN fragment "${bad}": ${gLoc} | ${rLoc}`
+              );
+            }
+          }
+        }
+        assert.strictEqual(
+          localizeQiZhengWangXiangGuidance(snap, 'in-ID' as never),
+          localizeQiZhengWangXiangGuidance(snap, 'id' as never)
+        );
+        assert.strictEqual(
+          localizeQiZhengResonance(snap, 'in-ID' as never),
+          localizeQiZhengResonance(snap, 'id' as never)
+        );
+      }
+
+      const qzScreenSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/QiZhengScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        qzScreenSrc.includes('localizeQiZhengSeasonLabel') &&
+          qzScreenSrc.includes('localizeQiZhengWangXiangGuidance') &&
+          qzScreenSrc.includes('localizeQiZhengResonance'),
+        'QiZhengScreen.tsx missing localizeQiZheng* wiring'
       );
     }
   );

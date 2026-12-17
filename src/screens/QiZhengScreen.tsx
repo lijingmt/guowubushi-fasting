@@ -16,6 +16,9 @@ import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import {
   MERIDIAN_SLOTS,
   getQiZheng24HourSchedule,
+  localizeQiZhengResonance,
+  localizeQiZhengSeasonLabel,
+  localizeQiZhengWangXiangGuidance,
   toZhHantQiZhengText,
   type QiZhengCycleOrigin,
 } from '../utils/qizheng';
@@ -129,8 +132,8 @@ export const QiZhengScreen: React.FC = React.memo(() => {
             {isZh
               ? zhText(`${selected.seasonLabelZh} · 今日主曜：${selected.dayRuler.shortZh}`)
               : isEs
-              ? `${selected.seasonLabelEn} · Regente: ${selected.dayRuler.shortEn}`
-              : txf(language, "{0} · Day Ruler: {1}", tx(language, selected.seasonLabelEn), tx(language, selected.dayRuler.shortEn))}
+              ? `${localizeQiZhengSeasonLabel(selected, language)} · Regente: ${tx(language, selected.dayRuler.shortEn)}`
+              : txf(language, "{0} · Day Ruler: {1}", localizeQiZhengSeasonLabel(selected, language), tx(language, selected.dayRuler.shortEn))}
           </Text>
         </View>
         {selectedHour !== currentHour && (
@@ -319,7 +322,7 @@ export const QiZhengScreen: React.FC = React.memo(() => {
             {isZh ? zhText(`🔥 四季旺相（${selected.seasonLabelZh}）`) : isEs ? '🔥 Estado Estacional' : tx(language, "🔥 Seasonal State")}
           </Text>
           <Text style={[styles.boxBody, { color: colors.textSecondary }]}>
-            {isZh ? zhText(selected.wangXiang.guidanceZh) : tx(language, selected.wangXiang.guidanceEn)}
+            {isZh ? zhText(selected.wangXiang.guidanceZh) : localizeQiZhengWangXiangGuidance(selected, language)}
           </Text>
         </View>
 
@@ -328,7 +331,7 @@ export const QiZhengScreen: React.FC = React.memo(() => {
             {isHant ? `🫀 通內臟真氣：${zhText(selected.luminary.organZh)} × ${zhText(selected.meridian.organShortZh)}` : isZh ? `🫀 通内脏真气：${selected.luminary.organZh} × ${selected.meridian.organShortZh}` : isEs ? '🫀 Resonancia Qi y Órganos' : tx(language, "🫀 Qi & Organ Resonance")}
           </Text>
           <Text style={[styles.boxBody, { color: colors.text }]}>
-            {isZh ? zhText(selected.resonanceZh) : tx(language, selected.resonanceEn)}
+            {isZh ? zhText(selected.resonanceZh) : localizeQiZhengResonance(selected, language)}
           </Text>
           <Text style={[styles.boxBody, { color: colors.textSecondary, marginTop: vs(4) }]}>
             {isHant ? `經絡當令：${zhText(selected.meridian.qiFlowZh)}` : isZh ? `经络当令：${selected.meridian.qiFlowZh}` : tx(language, selected.meridian.qiFlowEn)}
