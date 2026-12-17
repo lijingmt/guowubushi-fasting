@@ -23622,6 +23622,34 @@ async function main() {
     }
   );
 
+  await runSection(
+    '464. Sprint 372 — QiZheng Traditional Chinese (zh-Hant) Schedule Parity & Shichen/Posture Guard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const qizhengScreenSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'), 'utf8');
+      const { getQiZheng24HourSchedule, toZhHantQiZhengText } = require('../src/utils/qizheng');
+
+      const schedule = getQiZheng24HourSchedule(new Date(2026, 11, 17, 10, 0), 'sunrise_6');
+      assert.strictEqual(schedule.length, 24);
+      const allHant = schedule
+        .map((s: any) =>
+          toZhHantQiZhengText(
+            `${s.seasonLabelZh} ${s.dayRuler.shortZh} ${s.luminary.nameZh} ${s.luminary.organZh} ${s.luminary.breathCueZh} ${s.meridian.shichenZh} ${s.meridian.organZh} ${s.meridian.qiFlowZh} ${s.meridian.fastingActionZh} ${s.wangXiang.guidanceZh} ${s.resonanceZh}`
+          )
+        )
+        .join(' ');
+      assert.ok(allHant.includes('丑時') && !allHant.includes('醜時'), 'Must preserve 丑時 without 醜 substitution');
+      assert.ok(allHant.includes('面向光明') && !allHant.includes('麵向'), 'Must preserve 面向光明');
+      assert.ok(
+        !/[与专东两为乐于伤体余养净准减几则务动劳势区卫压发叠叶号后听启嘘声备复头导将属岁帘帮应开强归当录忧态扰护敛时极枢条来气浊济温滞满畅稳简粮约纳纽细经结绵缓肃肠肾胆脉脐脏荧节让记诀诸调谷贪轻输达过运进郁镇长门闭间阳阴阶陈静顺饭饮饱饿馋钟]/.test(
+          allHant
+        ),
+        `Simplified leak in QiZheng zh-Hant output: ${allHant}`
+      );
+      assert.ok(qizhengScreenSrc.includes('const zhText = (s: string) => (isHant ? toZhHantQiZhengText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

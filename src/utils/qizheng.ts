@@ -587,6 +587,27 @@ export function getQiZhengHourSnapshot(
   };
 }
 
+const QIZHENG_HANT_CHAR_MAP: Record<string, string> = {
+  与: '與', 专: '專', 东: '東', 两: '兩', 为: '為', 乐: '樂', 于: '於', 伤: '傷', 体: '體', 余: '餘',
+  养: '養', 净: '淨', 准: '準', 减: '減', 几: '幾', 则: '則', 务: '務', 动: '動', 劳: '勞', 势: '勢',
+  区: '區', 卫: '衛', 压: '壓', 发: '發', 叠: '疊', 叶: '葉', 号: '號', 后: '後', 听: '聽', 启: '啟',
+  嘘: '噓', 声: '聲', 备: '備', 复: '復', 头: '頭', 导: '導', 将: '將', 属: '屬', 岁: '歲', 帘: '簾',
+  帮: '幫', 应: '應', 开: '開', 强: '強', 归: '歸', 当: '當', 录: '錄', 忧: '憂', 态: '態', 扰: '擾',
+  护: '護', 敛: '斂', 旺: '旺', 时: '時', 极: '極', 枢: '樞', 条: '條', 来: '來', 气: '氣', 浊: '濁',
+  济: '濟', 渡: '渡', 温: '溫', 滞: '滯', 满: '滿', 畅: '暢', 稳: '穩', 简: '簡', 粮: '糧', 约: '約',
+  纳: '納', 纽: '紐', 细: '細', 经: '經', 结: '結', 绵: '綿', 缓: '緩', 肃: '肅', 肠: '腸', 肾: '腎',
+  胆: '膽', 脉: '脈', 脐: '臍', 脏: '臟', 荧: '熒', 节: '節', 让: '讓', 记: '記', 诀: '訣', 诸: '諸',
+  调: '調', 谷: '穀', 贪: '貪', 轻: '輕', 输: '輸', 达: '達', 过: '過', 运: '運', 进: '進', 郁: '鬱',
+  镇: '鎮', 长: '長', 门: '門', 闭: '閉', 间: '間', 阳: '陽', 阴: '陰', 阶: '階', 陈: '陳', 静: '靜',
+  顺: '順', 饭: '飯', 饮: '飲', 饱: '飽', 饿: '餓', 馋: '饞', 钟: '鐘',
+};
+
+/** Converts Simplified QiZheng & 12-Shichen meridian strings to Traditional Chinese while preserving 丑時 (never 醜) and 面向 (never 麵). */
+export function toZhHantQiZhengText(input: string): string {
+  if (typeof input !== 'string' || !input) return '';
+  return input.replace(/[^\u0000-\u00ff]/g, (ch) => QIZHENG_HANT_CHAR_MAP[ch] ?? ch);
+}
+
 /**
  * Generates the complete 24-hour (00:00..23:00) Seven Luminaries + Meridian schedule for a given date.
  */
