@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
-import { CALORIE_REFERENCES, CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../constants/achievements';
+import { CALORIE_REFERENCES, CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES, toZhHantCalorieRefText } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { MEAL_QUALITY_TAG_META, computeMealQualityScore, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
 import {
@@ -1614,20 +1614,23 @@ export const MealsScreen: React.FC = () => {
                 showsHorizontalScrollIndicator={false}
               >
                 {Object.entries(isZh ? CALORIE_REFERENCES : isEs ? CALORIE_REFERENCES_ES : CALORIE_REFERENCES_EN).slice(0, 10).map(
-                  ([name, calories]) => (
-                    <TouchableOpacity
-                      key={name}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${name} ${calories}`}
-                      style={[styles.quickAddChip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
-                      onPress={() => handleQuickAdd(name, calories)}
-                    >
-                      <Text style={[styles.quickAddChipText, { color: colors.text }]}>{name}</Text>
-                      <Text style={[styles.quickAddChipCalories, { color: colors.textLight }]}>
-                        {calories}
-                      </Text>
-                    </TouchableOpacity>
-                  )
+                  ([name, calories]) => {
+                    const displayName = isZh && isHant ? toZhHantCalorieRefText(name) : name;
+                    return (
+                      <TouchableOpacity
+                        key={name}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${displayName} ${calories}`}
+                        style={[styles.quickAddChip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+                        onPress={() => handleQuickAdd(displayName, calories)}
+                      >
+                        <Text style={[styles.quickAddChipText, { color: colors.text }]}>{displayName}</Text>
+                        <Text style={[styles.quickAddChipCalories, { color: colors.textLight }]}>
+                          {calories}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  }
                 )}
               </ScrollView>
 

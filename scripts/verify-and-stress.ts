@@ -24610,6 +24610,30 @@ async function main() {
     }
   );
 
+  // 488. CalorieReferences & MealsScreen zh-Hant parity
+  await runSection(
+    '488. CalorieReferences & MealsScreen zh-Hant parity (food reference chips)',
+    async () => {
+      const { CALORIE_REFERENCES, toZhHantCalorieRefText } = require('../src/constants/achievements');
+      const mealsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+
+      const allHant = Object.keys(CALORIE_REFERENCES)
+        .map((k) => toZhHantCalorieRefText(k))
+        .join(' ');
+      assert.ok(allHant.includes('麵條（一碗）') && allHant.includes('饅頭（一個）'));
+      assert.ok(allHant.includes('餅乾（塊）') && allHant.includes('胡蘿蔔（100g）'));
+      assert.ok(allHant.includes('豆漿（一杯）') && allHant.includes('西蘭花（100g）'));
+      assert.ok(
+        !/[个乐卜干坚块头条浆兰苹萝饭饮饼馒面鱼鸡麦]/.test(allHant),
+        'Simplified leak found in CALORIE_REFERENCES zh-Hant output'
+      );
+      assert.ok(mealsSrc.includes('toZhHantCalorieRefText(name)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

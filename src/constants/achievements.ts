@@ -319,3 +319,39 @@ export const DEFAULT_SETTINGS = {
 
 // 每天少吃晚饭节省的卡路里（约500卡）
 export const DINNER_CALORIES = 500;
+
+const CALORIE_REF_HANT_CHAR_MAP: Record<string, string> = {
+  个: '個',
+  乐: '樂',
+  卜: '蔔',
+  干: '乾',
+  坚: '堅',
+  块: '塊',
+  头: '頭',
+  条: '條',
+  浆: '漿',
+  兰: '蘭',
+  苹: '蘋',
+  萝: '蘿',
+  饭: '飯',
+  饮: '飲',
+  饼: '餅',
+  馒: '饅',
+  面: '麵',
+  鱼: '魚',
+  鸡: '雞',
+  麦: '麥',
+};
+
+const CALORIE_REF_HANT_REGEX = new RegExp(
+  `[${Object.keys(CALORIE_REF_HANT_CHAR_MAP).join('')}]`,
+  'g'
+);
+
+/**
+ * Converts calorie reference food labels cleanly into Traditional Chinese.
+ */
+export function toZhHantCalorieRefText(text: string): string {
+  if (!text) return '';
+  return text.replace(CALORIE_REF_HANT_REGEX, (ch) => CALORIE_REF_HANT_CHAR_MAP[ch] ?? ch);
+}
