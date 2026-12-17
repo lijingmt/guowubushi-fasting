@@ -1,6 +1,14 @@
 import SwiftUI
 import WidgetKit
 
+private func isChineseLocale() -> Bool {
+  let lang = (Locale.preferredLanguages.first ?? "")
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+    .lowercased()
+    .replacingOccurrences(of: "_", with: "-")
+  return lang == "zh" || lang.hasPrefix("zh-")
+}
+
 private func isTraditionalChineseLocale() -> Bool {
   let lang = (Locale.preferredLanguages.first ?? "")
     .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -118,7 +126,7 @@ struct GuowuWatchProvider: TimelineProvider {
       remMins = (rem % 3600) / 60
     }
 
-    let isZh = Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? true
+    let isZh = isChineseLocale()
     let remText = isZh
       ? String(format: "%dh%02dm", remHours, remMins)
       : String(format: "%dh %02dm", remHours, remMins)
@@ -144,7 +152,7 @@ struct GuowuWatchWidgetEntryView: View {
   let entry: GuowuWatchTimelineEntry
 
   private var isZh: Bool {
-    Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? true
+    isChineseLocale()
   }
 
   private var isHant: Bool {

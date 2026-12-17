@@ -226,8 +226,19 @@ struct GuowuFastingWidgetView: View {
   }
 
   private var fastStartDate: Date? {
-    guard let ms = entry.snapshot.fastStartEpochMs, ms.isFinite, ms > 0 else { return nil }
+    guard let ms = entry.snapshot.fastStartEpochMs,
+          ms.isFinite,
+          ms > 946_684_800_000,
+          ms < 4_102_444_800_000 else { return nil }
     return Date(timeIntervalSince1970: ms / 1000.0)
+  }
+
+  private var liveTimerStartDate: Date? {
+    guard isFasting,
+          let start = fastStartDate,
+          start <= entry.date,
+          entry.date.timeIntervalSince(start) <= 7.0 * 86400.0 else { return nil }
+    return start
   }
 
   private var liveElapsedMinutes: Int {
@@ -299,7 +310,7 @@ struct GuowuFastingWidgetView: View {
         Text(isZh ? (entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食節律" : "轻断食节律")) : (entry.snapshot.stageTitleEn ?? "Circadian Rhythm"))
           .font(.caption)
           .lineLimit(1)
-        if let start = fastStartDate, isFasting {
+        if let start = liveTimerStartDate {
           Text(start, style: .timer)
             .font(.caption2.monospacedDigit())
         } else {
@@ -336,7 +347,7 @@ struct GuowuFastingWidgetView: View {
             Text(isZh ? (isFasting ? (isHant ? "斷食已過" : "断食已过") : "距止食") : (isFasting ? "Fasted" : "Window"))
               .font(.system(size: 10, weight: .semibold))
               .foregroundColor(secondaryInk)
-            if let start = fastStartDate, isFasting {
+            if let start = liveTimerStartDate {
               Text(start, style: .timer)
                 .font(.system(size: 15, weight: .bold, design: .rounded))
                 .monospacedDigit()
@@ -430,7 +441,7 @@ struct GuowuFastingWidgetView: View {
             .monospacedDigit()
         }
         Spacer()
-        if let start = fastStartDate, isFasting {
+        if let start = liveTimerStartDate {
           Text(start, style: .timer)
             .font(.system(size: 22, weight: .heavy, design: .rounded))
             .monospacedDigit()

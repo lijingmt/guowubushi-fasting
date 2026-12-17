@@ -114,7 +114,8 @@ class GuowuWatchBridgeModule(
         val trimmed = JSONArray()
         val start = maxOf(0, arr.length() - MAX_PENDING)
         for (i in start until arr.length()) {
-          trimmed.put(arr.getString(i))
+          val item = arr.optString(i, "")
+          if (item.isNotEmpty()) trimmed.put(item)
         }
         prefs.edit().putString(KEY_PENDING_ACTIONS, trimmed.toString()).apply()
       }

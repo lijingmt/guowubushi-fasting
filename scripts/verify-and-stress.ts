@@ -19291,6 +19291,74 @@ async function main() {
     }
   );
 
+  await runSection(
+    '355. Sprint 263 — Native iOS Widget Epoch/Timer Bounds, Watch Complication BCP-47 Locale & Android Wear Queue Safety',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const widgetSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWidget/GuowuWidget.swift'),
+        'utf8'
+      );
+      assert.ok(
+        widgetSrc.includes('ms > 946_684_800_000') &&
+          widgetSrc.includes('ms < 4_102_444_800_000') &&
+          widgetSrc.includes('private var liveTimerStartDate: Date?') &&
+          widgetSrc.includes('start <= entry.date') &&
+          widgetSrc.includes('entry.date.timeIntervalSince(start) <= 7.0 * 86400.0') &&
+          (widgetSrc.match(/if let start = liveTimerStartDate \{/g) || []).length === 3 &&
+          !widgetSrc.includes('if let start = fastStartDate, isFasting {'),
+        'GuowuWidget.swift missing epoch/timer bounds or liveTimerStartDate guard'
+      );
+
+      const watchWidgetsSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'),
+        'utf8'
+      );
+      assert.ok(
+        watchWidgetsSrc.includes('private func isChineseLocale() -> Bool') &&
+          (watchWidgetsSrc.match(/isChineseLocale\(\)/g) || []).length >= 3 &&
+          !watchWidgetsSrc.includes('hasPrefix("zh") ?? true'),
+        'GuowuWatchWidgets.swift missing canonical isChineseLocale() helper or still has zh??true default'
+      );
+
+      const wearBridgeSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuWatchBridgeModule.kt'),
+        'utf8'
+      );
+      assert.ok(
+        wearBridgeSrc.includes('val item = arr.optString(i, "")') &&
+          !wearBridgeSrc.includes('arr.getString(i)'),
+        'GuowuWatchBridgeModule.kt still uses throwing arr.getString(i) instead of optString'
+      );
+
+      // 1) Boundary & corruption stress test for Widget epoch & timer range
+      const nowMs = Date.UTC(2026, 11, 17, 12, 0, 0);
+      const isValidLiveStart = (ms: number, isFasting: boolean): boolean => {
+        if (!isFasting || !Number.isFinite(ms)) return false;
+        if (ms <= 946_684_800_000 || ms >= 4_102_444_800_000) return false;
+        return ms <= nowMs && nowMs - ms <= 7 * 86_400_000;
+      };
+      for (const badMs of [1, 0, -5, Number.NaN, 9e15, nowMs + 60_000, nowMs - 8 * 86_400_000]) {
+        assert.equal(isValidLiveStart(badMs, true), false, `Corrupted timestamp ${badMs} must be rejected`);
+      }
+      assert.equal(isValidLiveStart(nowMs - 6 * 3600_000, true), true);
+      assert.equal(isValidLiveStart(nowMs - 6 * 3600_000, false), false);
+
+      // 2) Canonical BCP-47 Watch locale helper parity (rejects missing & Zhuang 'zha')
+      const isWatchZh = (raw: string | null | undefined): boolean => {
+        const lang = (raw ?? '').trim().toLowerCase().replace(/_/g, '-');
+        return lang === 'zh' || lang.startsWith('zh-');
+      };
+      for (const zhTag of ['zh', 'zh-Hans', 'zh_TW', 'zh-HK']) {
+        assert.equal(isWatchZh(zhTag), true, `${zhTag} must match Chinese`);
+      }
+      for (const nonZhTag of ['', null, undefined, 'en-US', 'ko-KR', 'ja-JP', 'zha']) {
+        assert.equal(isWatchZh(nonZhTag), false, `${String(nonZhTag)} must NOT match Chinese`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
