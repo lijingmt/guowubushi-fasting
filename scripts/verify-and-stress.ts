@@ -24480,6 +24480,37 @@ async function main() {
     }
   );
 
+  // 485. BreathHapticPattern & MeditationScreen zh-Hant parity
+  await runSection(
+    '485. BreathHapticPattern & MeditationScreen zh-Hant parity (presets + phase labels)',
+    async () => {
+      const {
+        BREATH_HAPTIC_PRESETS,
+        getBreathHapticCue,
+        toZhHantBreathHapticText,
+      } = require('../src/utils/breathHapticPattern');
+      const medSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+
+      const allHant = [
+        ...Object.values(BREATH_HAPTIC_PRESETS).flatMap((p: any) => [p.titleZh, p.descZh]),
+        ...[0, 4, 9].map((sec) => getBreathHapticCue(sec, 'office_446').labelZh),
+      ]
+        .map((s) => toZhHantBreathHapticText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('道家吐納') && allHant.includes('靜息木魚'));
+      assert.ok(allHant.includes('放鬆神經') && allHant.includes('止觀 ·') && allHant.includes('鬆呼 ·'));
+      assert.ok(
+        !/[与声无松气渐纳经缓脑观轻适长闭阶顿频颤养鱼顺静]/.test(allHant),
+        'Simplified leak found in BreathHapticPattern zh-Hant output'
+      );
+      assert.ok(medSrc.includes('toZhHantBreathHapticText(preset.titleZh)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

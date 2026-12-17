@@ -133,6 +133,7 @@ import type { AudioGuideCategory } from '../data/scriptureAudioGuides';
 import {
   BREATH_HAPTIC_PRESETS,
   getBreathHapticCue,
+  toZhHantBreathHapticText,
   type BreathHapticPresetId,
 } from '../utils/breathHapticPattern';
 import type { LiturgyItem } from '../utils/scriptureLiturgy';
@@ -3112,7 +3113,7 @@ export const MeditationScreen = () => {
                 {(['dao_408', 'office_423', 'office_446', 'deep_478'] as const).map((pid) => {
                   const preset = BREATH_HAPTIC_PRESETS[pid];
                   const active = breathHapticPreset === pid;
-                  const presetLabel = isZh ? preset.titleZh : tx(language, preset.titleEn);
+                  const presetLabel = isZh ? (isHant ? toZhHantBreathHapticText(preset.titleZh) : preset.titleZh) : tx(language, preset.titleEn);
                   return (
                     <TouchableOpacity
                       key={pid}

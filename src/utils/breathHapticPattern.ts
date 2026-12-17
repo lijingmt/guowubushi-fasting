@@ -118,3 +118,42 @@ export function getBreathHapticCue(
     labelEn: `Exhale · ${preset.exhaleSec - exhaleElapsed}s`,
   };
 }
+
+const BREATH_HAPTIC_HANT_CHAR_MAP: Record<string, string> = {
+  与: '與',
+  声: '聲',
+  无: '無',
+  松: '鬆',
+  气: '氣',
+  渐: '漸',
+  纳: '納',
+  经: '經',
+  缓: '緩',
+  脑: '腦',
+  观: '觀',
+  轻: '輕',
+  适: '適',
+  长: '長',
+  闭: '閉',
+  阶: '階',
+  顿: '頓',
+  频: '頻',
+  颤: '顫',
+  养: '養',
+  鱼: '魚',
+  顺: '順',
+  静: '靜',
+};
+
+const BREATH_HAPTIC_HANT_REGEX = new RegExp(
+  `[${Object.keys(BREATH_HAPTIC_HANT_CHAR_MAP).join('')}]`,
+  'g'
+);
+
+/**
+ * Converts breath haptic preset titles, descriptions & phase labels into Traditional Chinese cleanly.
+ */
+export function toZhHantBreathHapticText(text: string): string {
+  if (!text) return '';
+  return text.replace(BREATH_HAPTIC_HANT_REGEX, (ch) => BREATH_HAPTIC_HANT_CHAR_MAP[ch] ?? ch);
+}
