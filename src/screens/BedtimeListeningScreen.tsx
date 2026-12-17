@@ -1591,10 +1591,11 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       let cachedSourceKind: 'intl' | 'cloud' | null = null;
       let matchedIntlTrack: IntlClassicTrack | undefined;
       const bundled = getBundledClassicAsset(item.filename);
+      const intlCandidate = !isZh ? intlTrackById.get(item.id) : undefined;
       if (bundled !== null && isZh) {
         source = bundled;
-      } else if (!isZh && intlTrackById.has(item.id)) {
-        matchedIntlTrack = intlTrackById.get(item.id)!;
+      } else if (intlCandidate) {
+        matchedIntlTrack = intlCandidate;
         const downloadedIntl = await getOrDownloadIntlClassicUri(matchedIntlTrack, (pct) => {
           if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
         });

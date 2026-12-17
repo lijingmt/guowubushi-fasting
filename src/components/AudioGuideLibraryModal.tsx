@@ -781,7 +781,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
                       accessibilityLabel={isHant ? '看原經注音 ›' : isZh ? '看原经注音 ›' : tx(language, "Read Original ›")}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
-                        onOpenOriginalScripture(selectedGuide.trackId!);
+                        if (selectedGuide.trackId) {
+                          onOpenOriginalScripture(selectedGuide.trackId);
+                        }
                       }}
                     >
                       <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>

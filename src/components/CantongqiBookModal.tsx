@@ -444,7 +444,10 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
                       onClose();
-                      onStartSitForShichen(ch.linkedShichenIndices![0]);
+                      const firstShichen = ch.linkedShichenIndices?.[0];
+                      if (typeof firstShichen === 'number') {
+                        onStartSitForShichen(firstShichen);
+                      }
                     }}
                   >
                     <Text
