@@ -16918,6 +16918,34 @@ async function main() {
     );
   });
 
+  await runSection('312. Sprint 220 — MeditationScreen & BedtimeListeningScreen Unmount Audio-Leak Guards, Channel Release Symmetry & Regional zh-Hant', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const postVoiceGuards = medSrc.match(
+      /if\s*\(!isMountedRef\.current\s*\|\|\s*getActiveAudioChannel\(\)\s*!==\s*'meditation'\)\s*return;/g
+    );
+    assert.ok(
+      medSrc.includes('const isMountedRef = useRef(true);') &&
+        medSrc.includes('isMountedRef.current = false;') &&
+        medSrc.includes('Object.prototype.hasOwnProperty.call(BACKGROUND_SOUNDS, sound)') &&
+        medSrc.includes('Object.prototype.hasOwnProperty.call(scriptureListeningStats, verseSealTrackId)') &&
+        medSrc.includes("langLower.startsWith('zh-tw')") &&
+        postVoiceGuards &&
+        postVoiceGuards.length >= 6,
+      'MeditationScreen.tsx missing isMountedRef, post-clearVoiceIntro channel/mount guards, proto-safe sound/stats lookup, or regional zh-TW'
+    );
+
+    const bedSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(
+      bedSrc.includes("langLower.startsWith('zh-tw')") &&
+        bedSrc.includes('Object.prototype.hasOwnProperty.call(prev, item.id)') &&
+        /if\s*\(!mountedRef\.current\)\s*\{\s*releaseAudioChannel\('listening'\);\s*return;\s*\}/.test(bedSrc) &&
+        /if\s*\(mountedRef\.current\)\s*\{\s*await\s+playItem\(selectedItem\);/.test(bedSrc),
+      'BedtimeListeningScreen.tsx missing regional zh-TW, proto-safe heat count lookup, or post-unmount audio channel/replay guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

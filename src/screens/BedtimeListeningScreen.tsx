@@ -289,8 +289,14 @@ export const BedtimeListeningScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const { colors, language } = useApp();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const intlLang = useMemo(() => normalizeIntlAudioLang(language), [language]);
   const intlUi = useMemo(() => getIntlListeningUiCopy(language), [language]);
 
@@ -1221,7 +1227,12 @@ export const BedtimeListeningScreen: React.FC = () => {
   const playItem = async (item: ClassicCatalogEntry, seekRatio?: number, fromStart = false) => {
     const reqId = ++playRequestIdRef.current;
     const stillOwner = await claimAudioChannel('listening');
-    if (!stillOwner || reqId !== playRequestIdRef.current) return;
+    if (!stillOwner) return;
+    if (!mountedRef.current) {
+      releaseAudioChannel('listening');
+      return;
+    }
+    if (reqId !== playRequestIdRef.current) return;
     setSelectedItem(item);
     lineYMapRef.current = {};
     lastScrolledLineRef.current = -1;
@@ -1233,19 +1244,31 @@ export const BedtimeListeningScreen: React.FC = () => {
       return next;
     });
     if (isZh) {
-      setHeatCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
-      setHeatTodayCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
+      setHeatCounts((prev) => ({
+        ...prev,
+        [item.id]: (Object.prototype.hasOwnProperty.call(prev, item.id) ? prev[item.id] : 0) + 1,
+      }));
+      setHeatTodayCounts((prev) => ({
+        ...prev,
+        [item.id]: (Object.prototype.hasOwnProperty.call(prev, item.id) ? prev[item.id] : 0) + 1,
+      }));
       setTotalGlobalPlays((prev) => prev + 1);
       void recordClassicPlayHeat(item.id)
         .then((res) => {
           if (!mountedRef.current) return;
           setHeatCounts((prev) => ({
             ...prev,
-            [item.id]: Math.max(prev[item.id] || 0, res.plays),
+            [item.id]: Math.max(
+              Object.prototype.hasOwnProperty.call(prev, item.id) ? prev[item.id] : 0,
+              res.plays
+            ),
           }));
           setHeatTodayCounts((prev) => ({
             ...prev,
-            [item.id]: Math.max(prev[item.id] || 0, res.todayPlays),
+            [item.id]: Math.max(
+              Object.prototype.hasOwnProperty.call(prev, item.id) ? prev[item.id] : 0,
+              res.todayPlays
+            ),
           }));
         })
         .catch(() => {});
@@ -1509,14 +1532,19 @@ export const BedtimeListeningScreen: React.FC = () => {
       if (!status.isPlaying) {
         if (!(await claimAudioChannel('listening'))) return;
         const currentMain = mainSoundRef.current;
-        if (!currentMain || !mountedRef.current) return;
+        if (!currentMain || !mountedRef.current) {
+          releaseAudioChannel('listening');
+          return;
+        }
         isPlayingRef.current = true;
         setIsPlaying(true);
         await currentMain.playAsync();
         await syncAccompanimentWithPlayback(true);
       }
     } catch {
-      await playItem(selectedItem, line.startRatio);
+      if (mountedRef.current) {
+        await playItem(selectedItem, line.startRatio);
+      }
     }
   };
 
@@ -1572,12 +1600,12 @@ export const BedtimeListeningScreen: React.FC = () => {
         await Promise.all([mainSoundRef.current.pauseAsync(), syncAccompanimentWithPlayback(false)]);
       } else {
         if (!(await claimAudioChannel('listening'))) return;
-        const currentMain = mainSoundRef.current;
-        if (!currentMain) return;
         if (!mountedRef.current) {
           releaseAudioChannel('listening');
           return;
         }
+        const currentMain = mainSoundRef.current;
+        if (!currentMain) return;
         const dur = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
         if (dur > 0 && (status.didJustFinish || (status.positionMillis ?? 0) >= dur - 350)) {
           await currentMain.setPositionAsync(0);
@@ -1589,7 +1617,9 @@ export const BedtimeListeningScreen: React.FC = () => {
         await syncAccompanimentWithPlayback(true);
       }
     } catch {
-      await playItem(selectedItem);
+      if (mountedRef.current) {
+        await playItem(selectedItem);
+      }
     } finally {
       togglingPlayPauseRef.current = false;
     }

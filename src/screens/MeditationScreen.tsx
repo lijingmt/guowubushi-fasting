@@ -229,9 +229,15 @@ export const MeditationScreen = () => {
   const social = useSocial();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const safeHexAlpha = themeSafeHexAlpha;
   const [selectedDuration, setSelectedDuration] = useState(15);
   const [earOrganDurationMin, setEarOrganDurationMin] = useState<number>(30);
@@ -343,7 +349,7 @@ export const MeditationScreen = () => {
   const voiceUi = getVoiceGuideUiStrings(language);
   const activeDialectOption = CHINESE_VOICE_DIALECTS.find((d) => d.id === voiceDialect);
   const activeDialectLabel = activeDialectOption
-    ? language === 'zh-Hant'
+    ? isHant
       ? activeDialectOption.labelZhHant
       : activeDialectOption.labelZh
     : '';
@@ -376,9 +382,25 @@ export const MeditationScreen = () => {
   addPracticeRef.current = addPractice;
   const completeSessionRef = useRef<() => Promise<void>>(async () => {});
   const scrollRef = useRef<ScrollView>(null);
-  const getSoundLabel = (sound: BackgroundSound) => (
-    BACKGROUND_SOUNDS[sound][language] || BACKGROUND_SOUNDS[sound].en
-  );
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+  const getSoundLabel = (sound: BackgroundSound) => {
+    const entry = Object.prototype.hasOwnProperty.call(BACKGROUND_SOUNDS, sound)
+      ? BACKGROUND_SOUNDS[sound]
+      : BACKGROUND_SOUNDS.none;
+    if (Object.prototype.hasOwnProperty.call(entry, language)) {
+      return entry[language];
+    }
+    if (isHant) return entry['zh-Hant'];
+    if (isZh) return entry.zh;
+    if (isEs) return entry.es;
+    return entry.en;
+  };
 
   useEffect(() => {
     selectedDurationRef.current = selectedDuration;
@@ -387,8 +409,12 @@ export const MeditationScreen = () => {
   useEffect(() => {
     const prevLang = prevAudioLangRef.current;
     prevAudioLangRef.current = language;
-    const isZhPrev = prevLang === 'zh' || prevLang === 'zh-Hant';
-    const isZhNext = language === 'zh' || language === 'zh-Hant';
+    const isZhLocale = (l: string) => {
+      const low = (l || '').toLowerCase().replace(/_/g, '-');
+      return low === 'zh' || low.startsWith('zh-');
+    };
+    const isZhPrev = isZhLocale(prevLang);
+    const isZhNext = isZhLocale(language);
     const audioLangChanged =
       prevLang !== language &&
       (isZhPrev !== isZhNext ||
@@ -407,7 +433,7 @@ export const MeditationScreen = () => {
       voiceDialectRef.current = next;
       setVoiceDialect(next);
     }
-    if (language === 'zh' || language === 'zh-Hant') {
+    if (isZhNext) {
       const empty = new Set<string>();
       intlMeditationTrackIdsRef.current = empty;
       setIntlMeditationTrackIds(empty);
@@ -3227,9 +3253,14 @@ export const MeditationScreen = () => {
                               void stopScripturePlayback();
                             } else {
                               if (!(await claimAudioChannel('meditation'))) return;
+                              if (!isMountedRef.current) {
+                                releaseAudioChannel('meditation');
+                                return;
+                              }
                               if (isSpeakingIntro) {
                                 await clearVoiceIntro();
                               }
+                              if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
                               setIsPreviewingScripture(true);
                               void startScripturePlayback(
                                 scriptureIdRef.current,
@@ -3315,9 +3346,14 @@ export const MeditationScreen = () => {
                             void stopScripturePlayback();
                           } else if (isPreviewingScripture) {
                             if (!(await claimAudioChannel('meditation'))) return;
+                            if (!isMountedRef.current) {
+                              releaseAudioChannel('meditation');
+                              return;
+                            }
                             if (isSpeakingIntro) {
                               await clearVoiceIntro();
                             }
+                            if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
                             void startScripturePlayback(
                               item.id,
                               scriptureVolumeRef.current,
@@ -4813,9 +4849,14 @@ export const MeditationScreen = () => {
             void stopScripturePlayback();
           } else if (isPreviewingScripture) {
             if (!(await claimAudioChannel('meditation'))) return;
+            if (!isMountedRef.current) {
+              releaseAudioChannel('meditation');
+              return;
+            }
             if (isSpeakingIntro) {
               await clearVoiceIntro();
             }
+            if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
             void startScripturePlayback(
               nextId,
               scriptureVolumeRef.current,
@@ -4849,9 +4890,14 @@ export const MeditationScreen = () => {
             void stopScripturePlayback();
           } else {
             if (!(await claimAudioChannel('meditation'))) return;
+            if (!isMountedRef.current) {
+              releaseAudioChannel('meditation');
+              return;
+            }
             if (isSpeakingIntro) {
               await clearVoiceIntro();
             }
+            if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
             setIsPreviewingScripture(true);
             void startScripturePlayback(
               scriptureIdRef.current,
@@ -4886,9 +4932,14 @@ export const MeditationScreen = () => {
         onSelectSleepTimer={async (nextMode: ScriptureSleepTimerId) => {
           if (nextMode !== 'off' && !isTimerRunningRef.current && !isPreviewingScripture && scriptureIdRef.current !== 'none') {
             if (!(await claimAudioChannel('meditation'))) return;
+            if (!isMountedRef.current) {
+              releaseAudioChannel('meditation');
+              return;
+            }
             if (isSpeakingIntro) {
               await clearVoiceIntro();
             }
+            if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
             setIsPreviewingScripture(true);
             await startScripturePlayback(
               scriptureIdRef.current,
@@ -4985,9 +5036,14 @@ export const MeditationScreen = () => {
           setShowScriptureStatsModal(false);
           if (items.length === 0) return;
           if (!(await claimAudioChannel('meditation'))) return;
+          if (!isMountedRef.current) {
+            releaseAudioChannel('meditation');
+            return;
+          }
           if (isSpeakingIntro) {
             await clearVoiceIntro();
           }
+          if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
           scriptureIdRef.current = items[0].trackId;
           setScriptureId(items[0].trackId);
           setIsPreviewingScripture(true);
@@ -5015,7 +5071,7 @@ export const MeditationScreen = () => {
         visible={showVerseSealModal}
         trackId={verseSealTrackId}
         completedCount={
-          verseSealTrackId
+          verseSealTrackId && Object.prototype.hasOwnProperty.call(scriptureListeningStats, verseSealTrackId)
             ? (scriptureListeningStats[verseSealTrackId]?.completedCount ?? 1)
             : 1
         }
