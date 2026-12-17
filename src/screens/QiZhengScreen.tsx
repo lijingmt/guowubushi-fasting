@@ -27,7 +27,7 @@ export const QiZhengScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
 
@@ -276,7 +276,7 @@ export const QiZhengScreen: React.FC = () => {
         <Text style={[styles.glyphLegend, { color: colors.textSecondary }]}>
           {isEs
             ? '日 Sol · 月 Luna · 木 Madera · 火 Fuego · 土 Tierra · 金 Metal · 水 Agua'
-            : '日 Sun · 月 Moon · 木 Wood · 火 Fire · 土 Earth · 金 Metal · 水 Water'}
+            : `日 ${tx(language, 'Sun')} · 月 ${tx(language, 'Moon')} · 木 ${tx(language, 'Wood')} · 火 ${tx(language, 'Fire')} · 土 ${tx(language, 'Earth')} · 金 ${tx(language, 'Metal')} · 水 ${tx(language, 'Water')}`}
         </Text>
       )}
     </Card>

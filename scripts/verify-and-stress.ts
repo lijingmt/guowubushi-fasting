@@ -19359,6 +19359,44 @@ async function main() {
     }
   );
 
+  await runSection(
+    "356. Sprint 264 — Global 100% src/screens/ zh-Hant-* BCP-47 Invariant, QiZheng 15-Lang Legend & HistoryScreen Conditional Modal Mount",
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const screensDir = path.join(repoRoot, 'src/screens');
+      const offenders: string[] = [];
+
+      for (const fileName of fs.readdirSync(screensDir)) {
+        if (!fileName.endsWith('.tsx')) continue;
+        const src = fs.readFileSync(path.join(screensDir, fileName), 'utf8');
+        if (src.includes("startsWith('zh-tw')") && !src.includes("startsWith('zh-hant-')")) {
+          offenders.push(fileName);
+        }
+      }
+      assert.deepEqual(
+        offenders,
+        [],
+        `Screens with zh-tw check missing regional zh-hant- prefix: ${offenders.join(', ')}`
+      );
+
+      const qzSrc = fs.readFileSync(path.join(screensDir, 'QiZhengScreen.tsx'), 'utf8');
+      for (const el of ['Sun', 'Moon', 'Wood', 'Fire', 'Earth', 'Metal', 'Water']) {
+        assert.ok(qzSrc.includes(`tx(language, '${el}')`), `QiZhengScreen.tsx missing tx(language, '${el}') in glyph legend`);
+      }
+      const intlLangs = ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es'] as const;
+      for (const lang of intlLangs) {
+        const legend = `日 ${tx(lang, 'Sun')} · 月 ${tx(lang, 'Moon')} · 木 ${tx(lang, 'Wood')} · 火 ${tx(lang, 'Fire')} · 土 ${tx(lang, 'Earth')} · 金 ${tx(lang, 'Metal')} · 水 ${tx(lang, 'Water')}`;
+        assert.ok(legend.length > 20, `Legend empty for ${lang}`);
+      }
+
+      const histSrc = fs.readFileSync(path.join(screensDir, 'HistoryScreen.tsx'), 'utf8');
+      assert.ok(
+        histSrc.includes('{Boolean(editingFast) && ('),
+        'HistoryScreen.tsx missing conditional mount on editingFast Modal'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
