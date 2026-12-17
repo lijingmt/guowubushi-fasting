@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   PanResponder,
@@ -267,7 +267,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   };
 
   const strokeColor = metric === 'meditation' ? colors.primary : fastingGold;
-  const gradId = `practiceCurveGrad_${metric}`;
+  const rawGradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const gradId = `practiceCurveGrad_${rawGradId}_${metric}`;
 
   const momentum = useMemo(
     () =>
@@ -709,6 +710,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                       accessibilityLabel={`${pt.fullLabel} ${pt.fastingDone ? labels.fastDone : labels.noFast}`}
                       onPress={() => {
                         Haptics.selectionAsync().catch(() => {});
+                        lastScrubIdxRef.current = idx;
                         setSelectedIndex(idx);
                       }}
                       hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
@@ -740,6 +742,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
           onPress={() => {
             if (peakIdx < 0) return;
             Haptics.selectionAsync().catch(() => {});
+            lastScrubIdxRef.current = peakIdx;
             setSelectedIndex(peakIdx);
           }}
           style={
@@ -881,6 +884,8 @@ const styles = StyleSheet.create({
     paddingVertical: vs(4),
     borderRadius: rs(8),
     borderWidth: 1,
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   inspectorDate: {
     fontSize: fs(11),
@@ -891,11 +896,13 @@ const styles = StyleSheet.create({
     fontSize: fs(11.5),
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   inspectorCompare: {
     fontSize: fs(11),
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   emptyBox: {
     height: vs(108),

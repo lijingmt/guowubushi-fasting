@@ -62,6 +62,7 @@ export const CantongqiScreen: React.FC = () => {
   const langKey = isZh ? 'zh' : isEs ? 'es' : 'en';
   const togglingAnchorRef = useRef(false);
   const isMountedRef = useRef(true);
+  const userPinnedHourRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -72,6 +73,7 @@ export const CantongqiScreen: React.FC = () => {
 
   const [now, setNow] = useState(() => new Date());
   const currentHour = now.getHours();
+  const todayDateKey = getLocalDateString(now);
   const currentHourSlot = getCantongqiSlotByHour(currentHour);
 
   const [sectionTab, setSectionTab] = useState<CantongqiSectionTab>('hourly');
@@ -114,6 +116,16 @@ export const CantongqiScreen: React.FC = () => {
 
   useForegroundInterval(() => setNow(new Date()), 30000);
 
+  useEffect(() => {
+    if (userPinnedHourRef.current) return;
+    setSelectedHour(currentHour);
+    setSelectedSitMin(getCantongqiHourEntry(currentHour).outline.recommendedMin);
+  }, [currentHour]);
+
+  useEffect(() => {
+    void loadTodayLog();
+  }, [todayDateKey, loadTodayLog]);
+
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -135,6 +147,7 @@ export const CantongqiScreen: React.FC = () => {
   const selectHour = (nextHour: number) => {
     const normalized = ((Math.floor(nextHour) % 24) + 24) % 24;
     const entry = getCantongqiHourEntry(normalized);
+    userPinnedHourRef.current = normalized !== currentHour;
     setSelectedHour(normalized);
     setSelectedSitMin(entry.outline.recommendedMin);
   };
@@ -168,6 +181,12 @@ export const CantongqiScreen: React.FC = () => {
         shichens: existingShichens,
       };
       map[today] = nextEntry;
+      const dateKeys = Object.keys(map).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+      if (dateKeys.length > 90) {
+        for (const staleKey of dateKeys.slice(0, dateKeys.length - 90)) {
+          delete map[staleKey];
+        }
+      }
       if (isMountedRef.current) {
         setDayLog(nextEntry);
       }

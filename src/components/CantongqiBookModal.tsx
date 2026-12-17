@@ -53,10 +53,21 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 
   const scrollRef = useRef<ScrollView>(null);
   const chapterYMapRef = useRef<Record<string, number>>({});
+  const hasAutoScrolledRef = useRef(false);
+
+  const tryScrollToInitialChapter = () => {
+    if (!visible || !initialChapterId || hasAutoScrolledRef.current) return;
+    const y = chapterYMapRef.current[initialChapterId];
+    if (typeof y === 'number' && Number.isFinite(y)) {
+      hasAutoScrolledRef.current = true;
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 10), animated: true });
+    }
+  };
 
   useEffect(() => {
     if (visible) {
       chapterYMapRef.current = {};
+      hasAutoScrolledRef.current = false;
       setVolumeFilter('all');
       setHighlightedId(initialChapterId);
       setReaderMode(isZh ? 'zh_en' : isEs ? 'es' : 'en');
@@ -76,16 +87,13 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
   }, [visible, volumeFilter, initialChapterId]);
 
   useEffect(() => {
-    if (!visible || !initialChapterId) return;
+    if (!visible || !initialChapterId || hasAutoScrolledRef.current) return;
     if (!filteredChapters.some((c) => c.id === initialChapterId)) return;
     const timer = setTimeout(() => {
-      const y = chapterYMapRef.current[initialChapterId];
-      if (typeof y === 'number' && Number.isFinite(y)) {
-        scrollRef.current?.scrollTo({ y: Math.max(0, y - 10), animated: true });
-      }
+      tryScrollToInitialChapter();
     }, 220);
     return () => clearTimeout(timer);
-  }, [visible, initialChapterId, volumeFilter, filteredChapters]);
+  }, [visible, initialChapterId, filteredChapters]);
 
   const renderChapterBody = (ch: CantongqiChapter) => {
     if (readerMode === 'en') {
@@ -97,7 +105,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           <Text style={[styles.bodyText, { color: colors.text }]}>{ch.translationEn}</Text>
           <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.keyTipText, { color: colors.primary }]}>
-              ☯️ Practice Key: {ch.practiceKeyEn}
+              ☯️ {tx(language, 'Practice Key')}: {ch.practiceKeyEn}
             </Text>
           </View>
         </>
@@ -330,6 +338,9 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                 key={ch.id}
                 onLayout={(e) => {
                   chapterYMapRef.current[ch.id] = e.nativeEvent.layout.y;
+                  if (ch.id === initialChapterId) {
+                    tryScrollToInitialChapter();
+                  }
                 }}
                 style={[
                   styles.chapterCard,

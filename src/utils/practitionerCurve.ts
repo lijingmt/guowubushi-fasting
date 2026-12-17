@@ -185,16 +185,52 @@ export function buildPracticeCurveRenderSeries({
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
 
-  const daily = Array.isArray(sharedStats?.dailyCurve)
-    ? [...sharedStats!.dailyCurve]
-        .filter((d) => d && VALID_DATE_RE.test(d.date))
-        .sort((a, b) => a.date.localeCompare(b.date))
-    : [];
-  const monthly = Array.isArray(sharedStats?.monthlyCurve)
-    ? [...sharedStats!.monthlyCurve]
-        .filter((m) => m && VALID_MONTH_RE.test(m.month))
-        .sort((a, b) => a.month.localeCompare(b.month))
-    : [];
+  const dailyMap = new Map<string, PracticeCurveDayPoint>();
+  if (Array.isArray(sharedStats?.dailyCurve)) {
+    for (const d of sharedStats!.dailyCurve) {
+      if (!d || !VALID_DATE_RE.test(d.date)) continue;
+      const prev = dailyMap.get(d.date);
+      if (!prev) {
+        dailyMap.set(d.date, {
+          date: d.date,
+          fasting: d.fasting === 1 ? 1 : 0,
+          meditation: safeNonNegInt(d.meditation),
+        });
+      } else {
+        dailyMap.set(d.date, {
+          date: d.date,
+          fasting: prev.fasting === 1 || d.fasting === 1 ? 1 : 0,
+          meditation: Math.max(safeNonNegInt(prev.meditation), safeNonNegInt(d.meditation)),
+        });
+      }
+    }
+  }
+  const daily = Array.from(dailyMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+
+  const monthlyMap = new Map<string, PracticeCurveMonthPoint>();
+  if (Array.isArray(sharedStats?.monthlyCurve)) {
+    for (const m of sharedStats!.monthlyCurve) {
+      if (!m || !VALID_MONTH_RE.test(m.month)) continue;
+      const prev = monthlyMap.get(m.month);
+      if (!prev) {
+        monthlyMap.set(m.month, {
+          month: m.month,
+          fastingDays: safeNonNegInt(m.fastingDays),
+          meditationMinutes: safeNonNegInt(m.meditationMinutes),
+        });
+      } else {
+        monthlyMap.set(m.month, {
+          month: m.month,
+          fastingDays: Math.max(safeNonNegInt(prev.fastingDays), safeNonNegInt(m.fastingDays)),
+          meditationMinutes: Math.max(
+            safeNonNegInt(prev.meditationMinutes),
+            safeNonNegInt(m.meditationMinutes)
+          ),
+        });
+      }
+    }
+  }
+  const monthly = Array.from(monthlyMap.values()).sort((a, b) => a.month.localeCompare(b.month));
 
   const hasDailyCurve = daily.length > 0;
   const hasMonthlyCurve = monthly.length > 0;

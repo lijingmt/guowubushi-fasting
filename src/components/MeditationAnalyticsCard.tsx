@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  PanResponder,
   StyleProp,
   StyleSheet,
   Text,
@@ -27,6 +28,7 @@ import {
   formatMeditationDurationParts,
   getMeditationRankBadge,
 } from '../utils/meditationShareFormat';
+import { resolveCurveScrubIndex } from '../utils/practitionerCurve';
 import { fs, rs, vs } from '../theme/responsive';
 
 interface MeditationAnalyticsCardProps {
@@ -61,10 +63,16 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   containerStyle,
 }) => {
   const [windowDays, setWindowDays] = useState<7 | 14>(14);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
   const copy = getMeditationAnalyticsCopy(language);
   const safeNonNeg = (n: number): number => (Number.isFinite(n) && n >= 0 ? n : 0);
   const safeHex = (hex: string): string => (/^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : '#265947');
   const primaryHex = safeHex(colors.primary);
+  const rawGradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const medCurveGradId = `medInlineCurveGrad_${rawGradId}`;
+  const chartWidthRef = useRef<number>(CHART_WIDTH);
+  const pointCountRef = useRef<number>(0);
+  const lastScrubIdxRef = useRef<number>(-1);
 
   const analytics = useMemo(
     () =>
@@ -80,6 +88,44 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   );
 
   const { summary, typeBreakdown, frequencySeries, recentItinerary } = analytics;
+  pointCountRef.current = frequencySeries.length;
+
+  useEffect(() => {
+    lastScrubIdxRef.current = -1;
+    setSelectedDayIdx(null);
+  }, [windowDays, frequencySeries.length]);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => pointCountRef.current > 0,
+      onMoveShouldSetPanResponder: (_evt, gs) =>
+        pointCountRef.current > 1 && Math.abs(gs.dx) > Math.abs(gs.dy) && Math.abs(gs.dx) > 4,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (evt) => {
+        const nextIdx = resolveCurveScrubIndex(
+          evt.nativeEvent.locationX,
+          chartWidthRef.current,
+          pointCountRef.current
+        );
+        if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
+        lastScrubIdxRef.current = nextIdx;
+        Haptics.selectionAsync().catch(() => {});
+        setSelectedDayIdx(nextIdx);
+      },
+      onPanResponderMove: (evt) => {
+        const nextIdx = resolveCurveScrubIndex(
+          evt.nativeEvent.locationX,
+          chartWidthRef.current,
+          pointCountRef.current
+        );
+        if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
+        lastScrubIdxRef.current = nextIdx;
+        Haptics.selectionAsync().catch(() => {});
+        setSelectedDayIdx(nextIdx);
+      },
+    })
+  ).current;
+
   const totalCompact = formatMeditationDurationParts(summary.totalMinutes, language).compact;
   const todayCompact = formatMeditationDurationParts(summary.todayMinutes, language).compact;
   const longestCompact = formatMeditationDurationParts(summary.longestSession, language).compact;
@@ -90,6 +136,13 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
     () => buildSmoothCurvePaths(frequencySeries, CHART_WIDTH, CHART_HEIGHT, 12, 14, 22),
     [frequencySeries]
   );
+
+  const inspectedIdx =
+    selectedDayIdx !== null && selectedDayIdx >= 0 && selectedDayIdx < frequencySeries.length
+      ? selectedDayIdx
+      : -1;
+  const inspectedPoint = inspectedIdx >= 0 ? frequencySeries[inspectedIdx] : null;
+  const inspectedCoord = inspectedIdx >= 0 ? curve.coords[inspectedIdx] : null;
 
   const firstTick = curve.coords[0];
   const midTick = curve.coords[Math.floor(curve.coords.length / 2)];
@@ -273,25 +326,43 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             {copy.activeDaysFmt(summary.activeDaysInWindow, summary.windowDays)} ·{' '}
             {copy.weeklyFreqFmt(summary.weeklyFrequency)}
           </Text>
-          {summary.peakDayMinutes > 0 ? (
+          {inspectedPoint ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`${inspectedPoint.shortLabel} · ${formatMeditationDurationParts(inspectedPoint.minutes, language).compact}`}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                lastScrubIdxRef.current = -1;
+                setSelectedDayIdx(null);
+              }}
+              style={[
+                styles.inspectedPill,
+                {
+                  backgroundColor: primaryHex + '16',
+                  borderColor: primaryHex + '55',
+                },
+              ]}
+            >
+              <Text style={[styles.inspectedPillText, { color: colors.primary }]} numberOfLines={1}>
+                {inspectedPoint.shortLabel} · {formatMeditationDurationParts(inspectedPoint.minutes, language).compact} ✕
+              </Text>
+            </TouchableOpacity>
+          ) : summary.peakDayMinutes > 0 ? (
             <Text style={[styles.curveMetaPeak, { color: colors.primary }]}>
               {copy.peakPrefix} {peakCompact}
             </Text>
           ) : null}
         </View>
 
-        <View
-          accessible
-          accessibilityLabel={`${copy.curveTitle}: ${copy.activeDaysFmt(summary.activeDaysInWindow, summary.windowDays)}, ${copy.weeklyFreqFmt(summary.weeklyFrequency)}`}
-          style={styles.chartWrap}
-        >
+        <View style={[styles.chartWrap, { position: 'relative' }]}>
           <Svg
             width="100%"
             height={vs(98)}
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           >
             <Defs>
-              <SvgLinearGradient id="medInlineCurveGrad" x1="0" y1="0" x2="0" y2="1">
+              <SvgLinearGradient id={medCurveGradId} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0%" stopColor={colors.primary} stopOpacity={0.28} />
                 <Stop offset="100%" stopColor={colors.primary} stopOpacity={0.02} />
               </SvgLinearGradient>
@@ -320,8 +391,24 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
               />
             ) : null}
 
+            {/* Inspected day vertical hairline */}
+            {inspectedCoord &&
+            Number.isFinite(inspectedCoord.x) &&
+            Number.isFinite(curve.baselineY) ? (
+              <SvgLine
+                x1={inspectedCoord.x}
+                y1={12}
+                x2={inspectedCoord.x}
+                y2={curve.baselineY}
+                stroke={colors.primary}
+                strokeOpacity={0.55}
+                strokeWidth={1.2}
+                strokeDasharray="2 3"
+              />
+            ) : null}
+
             {/* Area fill & smooth Bezier stroke */}
-            <SvgPath d={curve.areaPath} fill="url(#medInlineCurveGrad)" />
+            <SvgPath d={curve.areaPath} fill={`url(#${medCurveGradId})`} />
             <SvgPath
               d={curve.linePath}
               stroke={colors.primary}
@@ -330,20 +417,34 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
               fill="none"
             />
 
-            {/* Active day data nodes */}
-            {curve.coords.map((pt, idx) =>
-              (pt.minutes > 0 || pt.isToday) && Number.isFinite(pt.x) && Number.isFinite(pt.y) ? (
-                <SvgCircle
-                  key={`pt-${idx}`}
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={pt.isToday ? 4.2 : pt.minutes > 0 ? 3.2 : 2.2}
-                  fill={pt.minutes > 0 ? colors.primary : colors.border}
-                  stroke={colors.card}
-                  strokeWidth={1.4}
-                />
-              ) : null
-            )}
+            {/* Active day data nodes + inspected point highlight */}
+            {curve.coords.map((pt, idx) => {
+              const isInspected = idx === inspectedIdx;
+              if ((!pt.minutes && !pt.isToday && !isInspected) || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+                return null;
+              }
+              return (
+                <React.Fragment key={`pt-${idx}`}>
+                  {isInspected ? (
+                    <SvgCircle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={6.8}
+                      fill={colors.primary}
+                      fillOpacity={0.2}
+                    />
+                  ) : null}
+                  <SvgCircle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={isInspected ? 4.5 : pt.isToday ? 4.2 : pt.minutes > 0 ? 3.2 : 2.2}
+                    fill={isInspected || pt.minutes > 0 ? colors.primary : colors.border}
+                    stroke={colors.card}
+                    strokeWidth={1.4}
+                  />
+                </React.Fragment>
+              );
+            })}
 
             {/* Start / Mid / Today Axis Ticks */}
             {firstTick && Number.isFinite(firstTick.x) ? (
@@ -381,6 +482,34 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
               </SvgText>
             ) : null}
           </Svg>
+
+          {/* Interactive horizontal touch/scrub surface */}
+          <View
+            style={StyleSheet.absoluteFillObject}
+            onLayout={(e) => {
+              const w = e.nativeEvent.layout.width;
+              if (w > 0) chartWidthRef.current = w;
+            }}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(e) => {
+              if (frequencySeries.length === 0) return;
+              const baseIdx = inspectedIdx >= 0 ? inspectedIdx : frequencySeries.length - 1;
+              const delta = e.nativeEvent.actionName === 'increment' ? 1 : -1;
+              const nextIdx = Math.max(0, Math.min(frequencySeries.length - 1, baseIdx + delta));
+              if (nextIdx === lastScrubIdxRef.current && nextIdx === selectedDayIdx) return;
+              lastScrubIdxRef.current = nextIdx;
+              Haptics.selectionAsync().catch(() => {});
+              setSelectedDayIdx(nextIdx);
+            }}
+            accessibilityLabel={`${copy.curveTitle}: ${
+              inspectedPoint
+                ? `${inspectedPoint.shortLabel} · ${formatMeditationDurationParts(inspectedPoint.minutes, language).compact}`
+                : `${copy.activeDaysFmt(summary.activeDaysInWindow, summary.windowDays)}, ${copy.weeklyFreqFmt(summary.weeklyFrequency)}`
+            }`}
+            {...panResponder.panHandlers}
+          />
         </View>
 
         {summary.totalWindowMinutes === 0 ? (
@@ -666,6 +795,18 @@ const styles = StyleSheet.create({
   },
   curveMetaPeak: {
     fontSize: fs(11),
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  inspectedPill: {
+    borderWidth: 1,
+    borderRadius: rs(8),
+    paddingHorizontal: rs(7),
+    paddingVertical: vs(2),
+    maxWidth: '52%',
+  },
+  inspectedPillText: {
+    fontSize: fs(10.5),
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },

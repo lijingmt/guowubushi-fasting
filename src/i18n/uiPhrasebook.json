@@ -2665,7 +2665,8 @@
     "Enter NoonFast": "NoonFastを開く",
     "Circadian Zen": "サーカディアン禅",
     "Please enter a realistic waist measurement (16–86 in).": "有効なウエスト値を入力してください（16〜86 in）。",
-    "Please enter a realistic waist measurement (40–220 cm).": "有効なウエスト値を入力してください（40〜220 cm）。"
+    "Please enter a realistic waist measurement (40–220 cm).": "有効なウエスト値を入力してください（40〜220 cm）。",
+    "Practice Key": "実践の要訣"
   },
   "ko": {
     "OK": "확인",
@@ -5333,7 +5334,8 @@
     "Enter NoonFast": "NoonFast 시작하기",
     "Circadian Zen": "생체리듬 선 단식",
     "Please enter a realistic waist measurement (16–86 in).": "유효한 허리둘레 값을 입력해 주세요 (16–86 in).",
-    "Please enter a realistic waist measurement (40–220 cm).": "유효한 허리둘레 값을 입력해 주세요 (40–220 cm)."
+    "Please enter a realistic waist measurement (40–220 cm).": "유효한 허리둘레 값을 입력해 주세요 (40–220 cm).",
+    "Practice Key": "수행 요결"
   },
   "fr": {
     "OK": "OK",
@@ -8001,7 +8003,8 @@
     "Enter NoonFast": "Entrer dans NoonFast",
     "Circadian Zen": "Zen circadien",
     "Please enter a realistic waist measurement (16–86 in).": "Veuillez saisir un tour de taille réaliste (16–86 in).",
-    "Please enter a realistic waist measurement (40–220 cm).": "Veuillez saisir un tour de taille réaliste (40–220 cm)."
+    "Please enter a realistic waist measurement (40–220 cm).": "Veuillez saisir un tour de taille réaliste (40–220 cm).",
+    "Practice Key": "Clé de pratique"
   },
   "de": {
     "OK": "OK",
@@ -10669,7 +10672,8 @@
     "Enter NoonFast": "NoonFast öffnen",
     "Circadian Zen": "Zirkadianes Zen",
     "Please enter a realistic waist measurement (16–86 in).": "Bitte gib einen realistischen Taillenumfang ein (16–86 in).",
-    "Please enter a realistic waist measurement (40–220 cm).": "Bitte gib einen realistischen Taillenumfang ein (40–220 cm)."
+    "Please enter a realistic waist measurement (40–220 cm).": "Bitte gib einen realistischen Taillenumfang ein (40–220 cm).",
+    "Practice Key": "Praxisschlüssel"
   },
   "pt": {
     "OK": "OK",
@@ -13337,7 +13341,8 @@
     "Enter NoonFast": "Entrar no NoonFast",
     "Circadian Zen": "Zen Circadiano",
     "Please enter a realistic waist measurement (16–86 in).": "Insira uma medida de cintura realista (16–86 in).",
-    "Please enter a realistic waist measurement (40–220 cm).": "Insira uma medida de cintura realista (40–220 cm)."
+    "Please enter a realistic waist measurement (40–220 cm).": "Insira uma medida de cintura realista (40–220 cm).",
+    "Practice Key": "Chave prática"
   },
   "ru": {
     "OK": "ОК",
@@ -16005,7 +16010,8 @@
     "Enter NoonFast": "Войти в NoonFast",
     "Circadian Zen": "Циркадный дзэн",
     "Please enter a realistic waist measurement (16–86 in).": "Введите реальный обхват талии (16–86 дюймов).",
-    "Please enter a realistic waist measurement (40–220 cm).": "Введите реальный обхват талии (40–220 см)."
+    "Please enter a realistic waist measurement (40–220 cm).": "Введите реальный обхват талии (40–220 см).",
+    "Practice Key": "Ключ практики"
   },
   "ar": {
     "OK": "موافق",
@@ -18673,7 +18679,8 @@
     "Enter NoonFast": "الدخول إلى NoonFast",
     "Circadian Zen": "زن الإيقاع اليومي",
     "Please enter a realistic waist measurement (16–86 in).": "يرجى إدخال قياس خصر واقعي (16–86 بوصة).",
-    "Please enter a realistic waist measurement (40–220 cm).": "يرجى إدخال قياس خصر واقعي (40–220 سم)."
+    "Please enter a realistic waist measurement (40–220 cm).": "يرجى إدخال قياس خصر واقعي (40–220 سم).",
+    "Practice Key": "مفتاح الممارسة"
   },
   "it": {
     "OK": "OK",
@@ -21341,7 +21348,8 @@
     "Enter NoonFast": "Entra in NoonFast",
     "Circadian Zen": "Zen Circadiano",
     "Please enter a realistic waist measurement (16–86 in).": "Inserisci una misura vita realistica (16–86 in).",
-    "Please enter a realistic waist measurement (40–220 cm).": "Inserisci una misura vita realistica (40–220 cm)."
+    "Please enter a realistic waist measurement (40–220 cm).": "Inserisci una misura vita realistica (40–220 cm).",
+    "Practice Key": "Chiave pratica"
   },
   "hi": {
     "OK": "ठीक है",
@@ -24009,7 +24017,8 @@
     "Enter NoonFast": "NoonFast में प्रवेश करें",
     "Circadian Zen": "सर्कैडियन ज़ेन",
     "Please enter a realistic waist measurement (16–86 in).": "कृपया सही कमर का माप दर्ज करें (16–86 इंच)।",
-    "Please enter a realistic waist measurement (40–220 cm).": "कृपया सही कमर का माप दर्ज करें (40–220 सेमी)।"
+    "Please enter a realistic waist measurement (40–220 cm).": "कृपया सही कमर का माप दर्ज करें (40–220 सेमी)।",
+    "Practice Key": "अभ्यास सूत्र"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26677,7 +26686,8 @@
     "Enter NoonFast": "Vào NoonFast",
     "Circadian Zen": "Thiền nhịp sinh học",
     "Please enter a realistic waist measurement (16–86 in).": "Vui lòng nhập số đo vòng eo hợp lệ (16–86 in).",
-    "Please enter a realistic waist measurement (40–220 cm).": "Vui lòng nhập số đo vòng eo hợp lệ (40–220 cm)."
+    "Please enter a realistic waist measurement (40–220 cm).": "Vui lòng nhập số đo vòng eo hợp lệ (40–220 cm).",
+    "Practice Key": "Yếu quyết thực hành"
   },
   "th": {
     "OK": "ตกลง",
@@ -29345,7 +29355,8 @@
     "Enter NoonFast": "เข้าสู่ NoonFast",
     "Circadian Zen": "เซนตามนาฬิกาชีวภาพ",
     "Please enter a realistic waist measurement (16–86 in).": "กรุณากรอกรอบเอวที่สมเหตุสมผล (16–86 นิ้ว)",
-    "Please enter a realistic waist measurement (40–220 cm).": "กรุณากรอกรอบเอวที่สมเหตุสมผล (40–220 ซม.)"
+    "Please enter a realistic waist measurement (40–220 cm).": "กรุณากรอกรอบเอวที่สมเหตุสมผล (40–220 ซม.)",
+    "Practice Key": "เคล็ดลับปฏิบัติ"
   },
   "es": {
     "OK": "Aceptar",
@@ -32013,6 +32024,7 @@
     "Enter NoonFast": "Entrar en NoonFast",
     "Circadian Zen": "Ayuno Circadiano Zen",
     "Please enter a realistic waist measurement (16–86 in).": "Introduce una cintura válida (16–86 in).",
-    "Please enter a realistic waist measurement (40–220 cm).": "Introduce una cintura válida (40–220 cm)."
+    "Please enter a realistic waist measurement (40–220 cm).": "Introduce una cintura válida (40–220 cm).",
+    "Practice Key": "Clave Práctica"
   }
 }

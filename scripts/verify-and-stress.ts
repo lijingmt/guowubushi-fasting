@@ -14481,6 +14481,108 @@ async function main() {
     );
   });
 
+  await runSection('268. Sprint 176: Practice Curve Deduplication, Interactive Meditation Curve Scrubber, Unique SVG Gradients & Cantongqi Rollover Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. Runtime test: duplicate dates and duplicate months merge cleanly without duplicating curve points
+    const dupDailySeries = buildPracticeCurveRenderSeries({
+      sharedStats: {
+        userId: 'u_dup',
+        nickname: '道友甲',
+        currentStreak: 2,
+        totalFastingDays: 2,
+        totalMeditationMinutes: 50,
+        lastActiveDate: '2026-12-16',
+        dailyCurve: [
+          { date: '2026-12-15', fasting: 0, meditation: 15 },
+          { date: '2026-12-15', fasting: 1, meditation: 25 },
+          { date: '2026-12-16', fasting: 1, meditation: 20 },
+          { date: '2026-12-16', fasting: 0, meditation: 10 },
+        ],
+        monthlyCurve: [
+          { month: '2026-11', fastingDays: 3, meditationMinutes: 40 },
+          { month: '2026-11', fastingDays: 5, meditationMinutes: 30 },
+          { month: '2026-12', fastingDays: 2, meditationMinutes: 25 },
+        ],
+      } as any,
+      timeframe: '30d',
+      metric: 'fasting',
+      language: 'zh',
+    });
+    assert.equal(dupDailySeries.points.length, 2, 'Duplicate dailyCurve dates were not deduplicated');
+    assert.equal(dupDailySeries.points[0].value, 1, 'Merged fasting=1 for duplicate first day failed');
+    assert.equal(dupDailySeries.points[0].meditationMinutes, 25, 'Max-merged meditation for duplicate first day failed');
+    assert.equal(dupDailySeries.points[1].value, 2, 'Cumulative fasting count after dedup failed');
+    assert.equal(dupDailySeries.points[1].meditationMinutes, 20, 'Max-merged meditation for duplicate second day failed');
+
+    const dupMonthlySeries = buildPracticeCurveRenderSeries({
+      sharedStats: {
+        userId: 'u_dup',
+        nickname: '道友甲',
+        currentStreak: 2,
+        totalFastingDays: 2,
+        totalMeditationMinutes: 50,
+        lastActiveDate: '2026-12-16',
+        monthlyCurve: [
+          { month: '2026-11', fastingDays: 3, meditationMinutes: 40 },
+          { month: '2026-11', fastingDays: 5, meditationMinutes: 30 },
+          { month: '2026-12', fastingDays: 2, meditationMinutes: 25 },
+        ],
+      } as any,
+      timeframe: 'journey',
+      metric: 'meditation',
+      language: 'en',
+    });
+    assert.equal(dupMonthlySeries.points.length, 2, 'Duplicate monthlyCurve months were not deduplicated');
+    assert.equal(dupMonthlySeries.points[0].fastingDays, 5, 'Max-merged fastingDays for duplicate month failed');
+    assert.equal(dupMonthlySeries.points[0].value, 40, 'Max-merged meditationMinutes for duplicate month failed');
+
+    // 2. PractitionerCurveChart unique gradient ID, scrubber sync & pill shrink guards
+    const curveChartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      curveChartSrc.includes('useId') &&
+        curveChartSrc.includes('lastScrubIdxRef.current = idx') &&
+        curveChartSrc.includes('lastScrubIdxRef.current = peakIdx') &&
+        curveChartSrc.includes("maxWidth: '100%'"),
+      'PractitionerCurveChart.tsx missing useId gradient scoping, scrubber ref sync, or inspectorPill maxWidth guard'
+    );
+
+    // 3. MeditationAnalyticsCard interactive touch scrubber & unique SVG gradient ID
+    const analyticsSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationAnalyticsCard.tsx'), 'utf8');
+    assert.ok(
+      analyticsSrc.includes('useId') &&
+        analyticsSrc.includes('medInlineCurveGrad_') &&
+        analyticsSrc.includes('PanResponder') &&
+        analyticsSrc.includes('resolveCurveScrubIndex') &&
+        analyticsSrc.includes('accessibilityRole="adjustable"'),
+      'MeditationAnalyticsCard.tsx missing useId unique gradient, PanResponder touch scrubber, or VoiceOver adjustable overlay'
+    );
+
+    // 4. CantongqiScreen live hour rollover, midnight date rollover & 90-day log pruning
+    const ctqScreenSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+    assert.ok(
+      ctqScreenSrc.includes('userPinnedHourRef') &&
+        ctqScreenSrc.includes('todayDateKey') &&
+        ctqScreenSrc.includes('dateKeys.length > 90'),
+      'CantongqiScreen.tsx missing live hour rollover, midnight todayDateKey reload, or 90-day log pruning'
+    );
+
+    // 5. CantongqiBookModal localized Practice Key & non-hijacking initial chapter scroll
+    const ctqBookSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CantongqiBookModal.tsx'), 'utf8');
+    assert.ok(
+      ctqBookSrc.includes('hasAutoScrolledRef') &&
+        ctqBookSrc.includes("tx(language, 'Practice Key')"),
+      'CantongqiBookModal.tsx missing hasAutoScrolledRef guard or localized Practice Key label'
+    );
+
+    const pb = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, 'src/i18n/uiPhrasebook.json'), 'utf8')
+    ) as Record<string, Record<string, string>>;
+    for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es']) {
+      assert.ok(Boolean(pb[lang]?.['Practice Key']), `uiPhrasebook.json missing Practice Key for ${lang}`);
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
