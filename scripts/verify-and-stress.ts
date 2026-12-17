@@ -30245,6 +30245,47 @@ async function main() {
     }
   );
 
+  // 627. Apple Watch SwiftUI 100% Single-Line .minimumScaleFactor Parity Across All Watch Views & Complications
+  await runSection(
+    '627. Apple Watch SwiftUI 100% Single-Line .minimumScaleFactor Parity Across All Watch Views & Complications',
+    async () => {
+      const root = process.cwd();
+      const walkSwift = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (entry.name === 'build' || entry.name === 'Pods') continue;
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkSwift(full, acc);
+          else if (entry.isFile() && entry.name.endsWith('.swift')) acc.push(full);
+        }
+        return acc;
+      };
+
+      const watchFiles = [
+        ...walkSwift(path.join(root, 'ios/GuowuWatch')),
+        ...walkSwift(path.join(root, 'ios/GuowuWatchWidgets')),
+      ];
+      assert.ok(watchFiles.length >= 6, `Expected >= 6 Watch Swift files, got ${watchFiles.length}`);
+
+      let lineLimitCount = 0;
+      for (const filePath of watchFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i].includes('.lineLimit(1)')) continue;
+          lineLimitCount++;
+          const windowText = lines.slice(Math.max(0, i - 3), Math.min(lines.length, i + 4)).join('\n');
+          assert.ok(
+            windowText.includes('.minimumScaleFactor('),
+            `${rel}:${i + 1} .lineLimit(1) missing .minimumScaleFactor(...) within 3 lines`
+          );
+        }
+      }
+
+      assert.ok(lineLimitCount >= 15, `Expected >= 15 Watch .lineLimit(1) labels, got ${lineLimitCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

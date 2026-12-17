@@ -119,6 +119,7 @@ struct ActiveMeditationView: View {
             .font(.system(size: 11))
             .foregroundColor(.secondary)
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
         }
 
         if let bpm = workoutManager.currentHeartRate, !isLuminanceReduced {

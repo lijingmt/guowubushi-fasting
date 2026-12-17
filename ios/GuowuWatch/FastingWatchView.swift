@@ -92,6 +92,7 @@ struct FastingWatchView: View {
                 .font(.system(size: 10))
                 .foregroundColor(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
             }
             .padding(.horizontal, 10)
             .accessibilityElement(children: .combine)

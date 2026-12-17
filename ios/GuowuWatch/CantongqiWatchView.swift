@@ -72,6 +72,7 @@ struct CantongqiWatchView: View {
           Text(entry.hexagramName(zh))
             .font(.caption2.weight(.semibold))
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
           Spacer()
           Text(entry.suitabilityLabel(zh, isHant: isHant))
             .font(.system(size: 10, weight: .bold))

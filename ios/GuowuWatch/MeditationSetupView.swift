@@ -215,6 +215,7 @@ struct MeditationSetupView: View {
             Text(selectedSound.buttonLabel(zh, isHant: isHant))
               .font(.system(size: 11, weight: .medium))
               .lineLimit(1)
+              .minimumScaleFactor(0.75)
             Spacer()
             if soundLocked {
               Image(systemName: "lock.fill")
@@ -266,6 +267,7 @@ struct MeditationSetupView: View {
             .font(.system(size: 10))
             .foregroundColor(.secondary)
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
         }
       }
       .padding(.horizontal, 4)
