@@ -30090,6 +30090,86 @@ async function main() {
     }
   );
 
+  // 625. Global 100% Android Edge-to-Edge Modal KeyboardAvoidingView ("height") & ActivityIndicator Explicit Size Invariant
+  await runSection(
+    '625. Global 100% Android Edge-to-Edge Modal KeyboardAvoidingView ("height") & ActivityIndicator Explicit Size Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, out: string[] = []): string[] => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkTs(fullPath, out);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            out.push(fullPath);
+          }
+        }
+        return out;
+      };
+      const findJsxTags = (src: string, tagName: string): Array<{ line: number; text: string }> => {
+        const re = new RegExp(`<${tagName}(?=[\\s/>])`, 'g');
+        const tags: Array<{ line: number; text: string }> = [];
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          const lineStart = src.lastIndexOf('\n', m.index) + 1;
+          if (/^\s*\/\//.test(src.slice(lineStart, m.index))) continue;
+          let i = m.index + tagName.length + 1;
+          let depth = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === "'" || ch === '`') inStr = ch;
+              else if (ch === '{') depth++;
+              else if (ch === '}') depth = Math.max(0, depth - 1);
+              else if (ch === '>' && depth === 0) {
+                const line = src.slice(0, m.index).split('\n').length;
+                tags.push({ line, text: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return tags;
+      };
+
+      const scanFiles = [
+        path.join(root, 'App.tsx'),
+        ...walkTs(path.join(root, 'src/screens')),
+        ...walkTs(path.join(root, 'src/components')),
+      ];
+
+      let kavCount = 0;
+      let aiCount = 0;
+      for (const filePath of scanFiles) {
+        const rel = path.relative(root, filePath);
+        const src = fs.readFileSync(filePath, 'utf8');
+        for (const tag of findJsxTags(src, 'KeyboardAvoidingView')) {
+          kavCount++;
+          assert.ok(
+            tag.text.includes("behavior={Platform.OS === 'ios' ? 'padding' : 'height'}"),
+            `${rel}:${tag.line} <KeyboardAvoidingView> must use Android 'height' fallback`
+          );
+          assert.ok(!tag.text.includes(': undefined'), `${rel}:${tag.line} <KeyboardAvoidingView> must not use ': undefined'`);
+        }
+        for (const tag of findJsxTags(src, 'ActivityIndicator')) {
+          aiCount++;
+          assert.ok(tag.text.includes('size='), `${rel}:${tag.line} <ActivityIndicator> missing explicit size prop`);
+        }
+      }
+
+      assert.ok(kavCount >= 13, `Expected >= 13 <KeyboardAvoidingView> tags, got ${kavCount}`);
+      assert.ok(aiCount >= 22, `Expected >= 22 <ActivityIndicator> tags, got ${aiCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

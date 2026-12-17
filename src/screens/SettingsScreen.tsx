@@ -1978,7 +1978,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
@@ -2301,7 +2301,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
@@ -2749,7 +2749,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
@@ -2910,7 +2910,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
@@ -3116,7 +3116,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable

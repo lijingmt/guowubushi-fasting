@@ -658,7 +658,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
                         activeOpacity={0.86}
                       >
                         {proBusy ? (
-                          <ActivityIndicator color="#FFFFFF" />
+                          <ActivityIndicator size="small" color="#FFFFFF" />
                         ) : (
                           <Text
                             style={styles.subscribeBtnText}

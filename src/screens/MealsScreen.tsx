@@ -1376,7 +1376,7 @@ export const MealsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
@@ -1765,7 +1765,7 @@ export const MealsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
@@ -1871,6 +1871,7 @@ export const MealsScreen: React.FC = React.memo(() => {
 
               {scanningBarcode && (
                 <ActivityIndicator
+                  size="small"
                   color={colors.primary}
                   accessibilityLabel={isHant ? '正在識別條碼與營養成分表…' : isZh ? '正在识别条码与营养成分表…' : tx(language, 'Scanning barcode & nutrition label…')}
                   style={{ marginVertical: 8 }}

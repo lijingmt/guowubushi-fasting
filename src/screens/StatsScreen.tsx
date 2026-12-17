@@ -1580,7 +1580,7 @@ export const StatsScreen: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22, paddingLeft: Math.max(22, insets.left), paddingRight: Math.max(22, insets.right) }}
         >
           <Pressable

@@ -681,7 +681,7 @@ export const CheckInCard: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={[
             modalMode === 'weightPicker' ? styles.pickerOverlay : styles.modalOverlay,
             { paddingLeft: insets.left, paddingRight: insets.right },
