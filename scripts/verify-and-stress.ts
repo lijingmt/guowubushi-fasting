@@ -13,7 +13,7 @@ import {
 } from '../src/utils/date';
 import { computeUserStats, isAbstinenceCompleted, build30DayHeatmap, computeTargetWeightProgress } from '../src/utils/stats';
 import { CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../src/constants/achievements';
-import { translations } from '../src/i18n/translations';
+import { getTranslations, translations } from '../src/i18n/translations';
 import { tx, txf } from '../src/i18n/uiPhrasebook';
 import uiPhrasebookJson from '../src/i18n/uiPhrasebook.json';
 import {
@@ -13307,6 +13307,50 @@ async function main() {
       !serverSrc.includes('sender.send('),
       'partykit/server.ts missing FORBIDDEN_KEYS, isSafeId, sanitizeNickname, or still contains raw sender.send('
     );
+  });
+
+  await runSection('241. Sprint 149 — 15-Language Translation Parity (0 Missing Keys), Zero Non-CJK Leaks & getTranslations Safety', () => {
+    const allLangs = Object.keys(translations) as Array<keyof typeof translations>;
+    assert.equal(allLangs.length, 15, 'Expected 15 languages in translations');
+    const baseKeys = Object.keys(translations.zh);
+
+    for (const lang of allLangs) {
+      const bundle = translations[lang] as Record<string, any>;
+      const missing = baseKeys.filter((k) => !Object.prototype.hasOwnProperty.call(bundle, k));
+      assert.equal(missing.length, 0, `Language ${lang} missing keys: ${missing.join(', ')}`);
+      assert.ok(
+        Array.isArray(bundle.weekdayFull) && bundle.weekdayFull.length === 7,
+        `Language ${lang} weekdayFull must have 7 items`
+      );
+      assert.ok(
+        Array.isArray(bundle.weekdayShort) && bundle.weekdayShort.length === 7,
+        `Language ${lang} weekdayShort must have 7 items`
+      );
+      assert.ok(
+        typeof bundle.monthDay === 'string' &&
+          bundle.monthDay.includes('{{month}}') &&
+          bundle.monthDay.includes('{{day}}'),
+        `Language ${lang} monthDay must include {{month}} and {{day}}`
+      );
+    }
+
+    const nonCjkLangs = ['en', 'es', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th'] as const;
+    for (const lang of nonCjkLangs) {
+      const bundle = translations[lang] as Record<string, any>;
+      for (const [k, v] of Object.entries(bundle)) {
+        const serialized = JSON.stringify(v);
+        assert.equal(
+          /[\u4E00-\u9FFF]/.test(serialized),
+          false,
+          `Unexpected Han/CJK characters in ${lang}.${k}: ${serialized}`
+        );
+      }
+    }
+
+    assert.equal(getTranslations('constructor' as any).statistics, 'Statistics');
+    assert.equal(getTranslations('__proto__' as any).meals, 'Meals');
+    assert.equal((getTranslations('ja') as any).__unknown_key__, '__unknown_key__');
+    assert.equal((getTranslations('ja') as any).constructor, 'constructor');
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
