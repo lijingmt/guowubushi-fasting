@@ -8176,6 +8176,27 @@ async function main() {
     assert.ok(mapSrc.includes("fontVariant: ['tabular-nums']"), 'TempleMapScreen zoomBadgeText missing tabular-nums');
   });
 
+  await runSection('140. BedtimeListeningScreen Complete VoiceOver, ScrollIndicator & Tabular-Nums + RetentionScreen Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const bedSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(bedSrc.includes('showsVerticalScrollIndicator={false}'), 'BedtimeListeningScreen FlatList/ScrollView missing showsVerticalScrollIndicator={false}');
+    assert.ok(bedSrc.includes('accessibilityState={{ expanded: showSyncPanel }}'), 'BedtimeListeningScreen sync toggle missing expanded state');
+    assert.ok(bedSrc.includes('accessibilityState={{ checked: woodenFishOn }}'), 'BedtimeListeningScreen wooden fish missing checked state');
+    assert.ok(
+      bedSrc.includes('accessibilityRole="tablist"') &&
+      bedSrc.includes('accessibilityRole="tab"') &&
+      bedSrc.includes('accessibilityRole="switch"'),
+      'BedtimeListeningScreen missing tablist/tab/switch VoiceOver roles'
+    );
+    const bedRoleCount = (bedSrc.match(/accessibilityRole=/g) || []).length;
+    assert.ok(bedRoleCount >= 30, `Expected >= 30 accessibilityRole annotations in BedtimeListeningScreen, got ${bedRoleCount}`);
+    const bedTabCount = (bedSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length;
+    assert.ok(bedTabCount >= 4, `Expected >= 4 tabular-nums styles in BedtimeListeningScreen, got ${bedTabCount}`);
+
+    const retSrc = fs.readFileSync(path.join(rootDir, 'src/screens/RetentionScreen.tsx'), 'utf8');
+    assert.ok(retSrc.includes("fontVariant: ['tabular-nums']"), 'RetentionScreen heroStatValue missing tabular-nums');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1869,6 +1869,10 @@ export const BedtimeListeningScreen: React.FC = () => {
               </Text>
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showSyncPanel }}
+              accessibilityLabel={isZh ? syncPillText : intlUi.freeBadge}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               onPress={() => {
                 Haptics.selectionAsync();
                 setShowSyncPanel((v) => !v);
@@ -1952,6 +1956,8 @@ export const BedtimeListeningScreen: React.FC = () => {
               </View>
               <View style={{ flexDirection: 'row', gap: rs(8), flexWrap: 'wrap' }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={syncSnap.phase === 'syncing' && !syncPaused ? '暂停后台同步' : 'Wi-Fi 自动补全'}
                   onPress={() => {
                     Haptics.selectionAsync();
                     if (syncSnap.phase === 'syncing' && !syncPaused) {
@@ -1973,6 +1979,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: checkingRegistry }}
+                  accessibilityLabel={checkingRegistry ? '刷新中' : '检查新经藏'}
                   onPress={() => {
                     Haptics.selectionAsync();
                     void checkRemoteRegistryUpdates();
@@ -1991,6 +2000,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: allowCellular }}
+                  accessibilityLabel={allowCellular ? '允许 4G/5G：开' : '仅 Wi-Fi 同步'}
                   onPress={() => {
                     Haptics.selectionAsync();
                     const next = !allowCellular;
@@ -2049,6 +2061,9 @@ export const BedtimeListeningScreen: React.FC = () => {
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '清除搜索' : tx(language, 'Clear search')}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 onPress={() => {
                   Haptics.selectionAsync();
                   setSearchQuery('');
@@ -2073,6 +2088,8 @@ export const BedtimeListeningScreen: React.FC = () => {
               {HOT_SEARCH_CHIPS.map((kw) => (
                 <TouchableOpacity
                   key={kw}
+                  accessibilityRole="button"
+                  accessibilityLabel={kw}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setSearchQuery(kw);
@@ -2097,6 +2114,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             horizontal
             keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
+            accessibilityRole="tablist"
             contentContainerStyle={{ gap: rs(6) }}
           >
             {FILTER_PILLS.map((tab) => {
@@ -2104,6 +2122,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               return (
                 <TouchableOpacity
                   key={tab.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={tab.label}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setFilter(tab.id);
@@ -2137,6 +2158,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       <FlatList
         data={filteredItems}
         keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={listHeaderElement}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -2164,6 +2186,8 @@ export const BedtimeListeningScreen: React.FC = () => {
               {isZh ? `当前分类下未找到匹配 “${searchQuery}” 的经典` : txf(language, "No tracks matching \"{0}\"", searchQuery)}
             </Text>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
               onPress={() => {
                 Haptics.selectionAsync();
                 setSearchQuery('');
@@ -2217,6 +2241,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={isZh ? item.titleZh : item.titleEn}
                 onPress={() => {
                   Haptics.selectionAsync();
                   void playItem(item);
@@ -2268,7 +2295,14 @@ export const BedtimeListeningScreen: React.FC = () => {
                 </View>
               </TouchableOpacity>
               <TouchableOpacity
-                onPress={() => toggleFavorite(item.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isFav }}
+                accessibilityLabel={isZh ? '收藏经典' : tx(language, 'Favorite')}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  toggleFavorite(item.id);
+                }}
                 style={{
                   paddingHorizontal: rs(7),
                   paddingVertical: vs(6),
@@ -2283,7 +2317,11 @@ export const BedtimeListeningScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '传经分享' : intlUi.shareBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 onPress={() => {
+                  Haptics.selectionAsync();
                   void handleShareClassicAudio(item);
                 }}
                 style={{
@@ -2328,6 +2366,8 @@ export const BedtimeListeningScreen: React.FC = () => {
           }}
         >
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`${isZh ? selectedItem.titleZh : selectedItem.titleEn} · ${isZh ? '打开全文文稿' : intlUi.readerBtn}`}
             onPress={() => {
               Haptics.selectionAsync();
               setReaderModalVisible(true);
@@ -2347,7 +2387,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   backgroundColor: colors.primary + '1A',
                 }}
               >
-                <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary }}>
+                <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                   {`${rate}x`}
                 </Text>
               </View>
@@ -2418,6 +2458,7 @@ export const BedtimeListeningScreen: React.FC = () => {
 
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityState={{ checked: woodenFishOn }}
             accessibilityLabel={isZh ? (woodenFishOn ? '关闭木鱼伴奏' : '开启木鱼伴奏') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             onPress={() => void toggleWoodenFish()}
@@ -2496,7 +2537,10 @@ export const BedtimeListeningScreen: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel={isZh ? '收起文稿' : intlUi.closeBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              onPress={() => setReaderModalVisible(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setReaderModalVisible(false);
+              }}
               style={{
                 paddingHorizontal: rs(10),
                 paddingVertical: vs(6),
@@ -2525,9 +2569,13 @@ export const BedtimeListeningScreen: React.FC = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityState={{ selected: favoriteIds.includes(selectedItem.id) }}
                 accessibilityLabel={isZh ? '收藏经典' : tx(language, 'Favorite')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                onPress={() => toggleFavorite(selectedItem.id)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  toggleFavorite(selectedItem.id);
+                }}
                 style={{
                   paddingHorizontal: rs(8),
                   paddingVertical: vs(6),
@@ -2699,11 +2747,15 @@ export const BedtimeListeningScreen: React.FC = () => {
                     : ''
                 }`}
               </Text>
-              <View style={{ flexDirection: 'row', gap: rs(5), alignItems: 'center' }}>
+              <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(5), alignItems: 'center' }}>
                 {RATES.map((r) => (
                   <TouchableOpacity
                     key={r}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: rate === r }}
+                    accessibilityLabel={`${r}x`}
                     onPress={async () => {
+                      Haptics.selectionAsync();
                       setRate(r);
                       if (mainSoundRef.current) {
                         await mainSoundRef.current.setRateAsync(r, true).catch(() => {});
@@ -2720,6 +2772,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                       style={{
                         fontSize: fs(10.5),
                         fontWeight: '700',
+                        fontVariant: ['tabular-nums'],
                         color: rate === r ? '#FFF' : colors.textSecondary,
                       }}
                     >
@@ -2734,9 +2787,21 @@ export const BedtimeListeningScreen: React.FC = () => {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              accessibilityRole="tablist"
               contentContainerStyle={{ gap: rs(6), alignItems: 'center' }}
             >
               <TouchableOpacity
+                accessibilityRole="switch"
+                accessibilityState={{ checked: woodenFishOn }}
+                accessibilityLabel={
+                  isZh
+                    ? woodenFishOn
+                      ? '木鱼伴奏：开'
+                      : '木鱼伴奏：关'
+                    : woodenFishOn
+                    ? intlUi.woodenFishOnLabel
+                    : intlUi.woodenFishOffLabel
+                }
                 onPress={() => void toggleWoodenFish()}
                 style={{
                   paddingHorizontal: rs(9),
@@ -2771,6 +2836,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                 return (
                   <TouchableOpacity
                     key={m.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: selectedAmb }}
+                    accessibilityLabel={isZh ? m.labelZh : m.id === 'none' ? intlUi.ambientNone : m.id}
                     onPress={() => void selectAmbientMode(m.id)}
                     style={{
                       paddingHorizontal: rs(8),
@@ -2882,34 +2950,44 @@ export const BedtimeListeningScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flexWrap: 'wrap' }}>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flexWrap: 'wrap' }}>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
                 {isZh ? '🌙 睡前渐弱停音：' : tx(language, "🌙 Sleep:")}
               </Text>
-              {SLEEP_MINUTES.map((m) => (
-                <TouchableOpacity
-                  key={m}
-                  onPress={() => startSleepTimer(m)}
-                  style={{
-                    paddingHorizontal: rs(8),
-                    paddingVertical: vs(3),
-                    borderRadius: rs(8),
-                    backgroundColor: sleepMin === m ? colors.primary + '24' : colors.backgroundSecondary,
-                  }}
-                >
-                  <Text
+              {SLEEP_MINUTES.map((m) => {
+                const sLabel = m === 0 ? (isZh ? '不定时' : intlUi.sleepOff) : `${m}m`;
+                return (
+                  <TouchableOpacity
+                    key={m}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: sleepMin === m }}
+                    accessibilityLabel={sLabel}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      startSleepTimer(m);
+                    }}
                     style={{
-                      fontSize: fs(11),
-                      fontWeight: '700',
-                      color: sleepMin === m ? colors.primary : colors.textSecondary,
+                      paddingHorizontal: rs(8),
+                      paddingVertical: vs(3),
+                      borderRadius: rs(8),
+                      backgroundColor: sleepMin === m ? colors.primary + '24' : colors.backgroundSecondary,
                     }}
                   >
-                    {m === 0 ? (isZh ? '不定时' : intlUi.sleepOff) : `${m}m`}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text
+                      style={{
+                        fontSize: fs(11),
+                        fontWeight: '700',
+                        fontVariant: ['tabular-nums'],
+                        color: sleepMin === m ? colors.primary : colors.textSecondary,
+                      }}
+                    >
+                      {sLabel}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
               {sleepRemSec !== null && (
-                <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '700' }}>
+                <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
                   {`(${Math.ceil(sleepRemSec / 60)}m)`}
                 </Text>
               )}

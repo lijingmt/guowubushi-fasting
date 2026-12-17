@@ -361,6 +361,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: fs(22),
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   heroStatLabel: {
     color: 'rgba(255,255,255,0.76)',
