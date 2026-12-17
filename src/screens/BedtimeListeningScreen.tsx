@@ -312,7 +312,7 @@ const SLEEP_MINUTES = [0, 15, 30, 60] as const;
 export const BedtimeListeningScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
-  const { colors, language } = useApp();
+  const { colors, language, isDarkMode } = useApp();
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
     langLower === 'zh-hant' ||
@@ -323,6 +323,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const intlLang = useMemo(() => normalizeIntlAudioLang(language), [language]);
   const intlUi = useMemo(() => getIntlListeningUiCopy(language), [language]);
+  const mokugyoActiveTextColor = isDarkMode ? '#FBBF24' : '#B45309';
 
   const [filter, setFilter] = useState<FilterTab>(isZh ? 'featured' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -3097,7 +3098,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           >
             <Text
               numberOfLines={1}
-              style={{ fontSize: fs(11), fontWeight: '800', color: woodenFishOn ? '#B45309' : colors.textSecondary, fontVariant: ['tabular-nums'] }}
+              style={{ fontSize: fs(11), fontWeight: '800', color: woodenFishOn ? mokugyoActiveTextColor : colors.textSecondary, fontVariant: ['tabular-nums'] }}
             >
               {(() => {
                 if (rl.isNarrowCover) return '🪵';
@@ -3216,7 +3217,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   style={{
                     fontSize: fs(10.5),
                     fontWeight: activeTempo ? '800' : '600',
-                    color: activeTempo ? '#B45309' : colors.textSecondary,
+                    color: activeTempo ? mokugyoActiveTextColor : colors.textSecondary,
                     fontVariant: ['tabular-nums'],
                   }}
                 >
@@ -3830,7 +3831,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   style={{
                     fontSize: fs(10.5),
                     fontWeight: '800',
-                    color: woodenFishOn ? '#B45309' : colors.textSecondary,
+                    color: woodenFishOn ? mokugyoActiveTextColor : colors.textSecondary,
                   }}
                 >
                   {isHant
@@ -3870,7 +3871,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                       style={{
                         fontSize: fs(10.5),
                         fontWeight: selectedTempo ? '800' : '600',
-                        color: selectedTempo ? '#B45309' : colors.textSecondary,
+                        color: selectedTempo ? mokugyoActiveTextColor : colors.textSecondary,
                         fontVariant: ['tabular-nums'],
                       }}
                     >

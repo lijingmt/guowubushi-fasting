@@ -81,6 +81,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   const [metric, setMetric] = useState<PracticeCurveMetric>(initialMetric);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [showCompare, setShowCompare] = useState(false);
+  const [chartWidth, setChartWidth] = useState<number>(CHART_WIDTH);
+  const chartHeight = Math.max(100, Math.round(vs(CHART_HEIGHT)));
   const chartWidthRef = useRef<number>(CHART_WIDTH);
   const pointCountRef = useRef<number>(0);
   const lastScrubIdxRef = useRef<number>(-1);
@@ -159,7 +161,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         const nextIdx = resolveCurveScrubIndex(
           evt.nativeEvent.locationX,
           chartWidthRef.current,
-          pointCountRef.current
+          pointCountRef.current,
+          12 / Math.max(120, chartWidthRef.current)
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
@@ -170,7 +173,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         const nextIdx = resolveCurveScrubIndex(
           evt.nativeEvent.locationX,
           chartWidthRef.current,
-          pointCountRef.current
+          pointCountRef.current,
+          12 / Math.max(120, chartWidthRef.current)
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
@@ -229,16 +233,16 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   }, [isComparing, values, compareValues]);
 
   const geometry = useMemo(
-    () => buildBezierCurveGeometry(values, CHART_WIDTH, CHART_HEIGHT, 12, 16, 18, sharedScaleMax),
-    [values, sharedScaleMax]
+    () => buildBezierCurveGeometry(values, chartWidth, chartHeight, 12, 16, 18, sharedScaleMax),
+    [values, sharedScaleMax, chartWidth, chartHeight]
   );
 
   const compareGeometry = useMemo(
     () =>
       isComparing
-        ? buildBezierCurveGeometry(compareValues, CHART_WIDTH, CHART_HEIGHT, 12, 16, 18, sharedScaleMax)
+        ? buildBezierCurveGeometry(compareValues, chartWidth, chartHeight, 12, 16, 18, sharedScaleMax)
         : null,
-    [isComparing, compareValues, sharedScaleMax]
+    [isComparing, compareValues, sharedScaleMax, chartWidth, chartHeight]
   );
 
   const labels = useMemo(
@@ -535,12 +539,11 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         </View>
       ) : (
         <View style={styles.chartStage}>
-          <View style={styles.svgContainer}>
+          <View style={[styles.svgContainer, { height: chartHeight }]}>
             <Svg
               width="100%"
-              height={vs(118)}
-              viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-              preserveAspectRatio="none"
+              height={chartHeight}
+              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
             >
               <Defs>
                 <SvgLinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -554,7 +557,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 <SvgLine
                   x1={12}
                   y1={geometry.midY}
-                  x2={CHART_WIDTH - 12}
+                  x2={chartWidth - 12}
                   y2={geometry.midY}
                   stroke={colors.border}
                   strokeDasharray="3,4"
@@ -565,7 +568,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 <SvgLine
                   x1={12}
                   y1={geometry.baselineY}
-                  x2={CHART_WIDTH - 12}
+                  x2={chartWidth - 12}
                   y2={geometry.baselineY}
                   stroke={colors.border}
                   strokeWidth="1"
@@ -678,7 +681,13 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               style={styles.touchOverlay}
               onLayout={(e) => {
                 const w = e.nativeEvent.layout.width;
-                if (w > 0) chartWidthRef.current = w;
+                if (w > 0) {
+                  chartWidthRef.current = w;
+                  const rounded = Math.round(w);
+                  if (rounded >= 120) {
+                    setChartWidth((prev) => (Math.abs(prev - rounded) >= 2 ? rounded : prev));
+                  }
+                }
               }}
               accessible
               accessibilityRole="adjustable"
@@ -739,7 +748,10 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   </Text>
                 )}
               </View>
-              <View accessibilityRole="tablist" style={styles.dotStrip}>
+              <View
+                accessibilityRole="tablist"
+                style={[styles.dotStrip, chartWidth < 270 && { gap: 1 }]}
+              >
                 {series.points.map((pt, idx) => {
                   const isSel = idx === activeIdx;
                   return (
@@ -756,6 +768,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                       hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
                       style={[
                         styles.rhythmDot,
+                        chartWidth < 270 && { width: rs(5), height: rs(5), borderRadius: rs(2.5) },
                         {
                           backgroundColor: pt.fastingDone ? fastingGold : colors.border,
                           opacity: pt.fastingDone ? (isSel ? 1 : 0.88) : isSel ? 0.8 : 0.4,

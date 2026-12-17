@@ -162,6 +162,13 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
   );
 
   const totalWeight = weights.reduce((acc, w) => acc + w, 0) || 1;
+  let lastSpokenIndex = -1;
+  for (let i = merged.length - 1; i >= 0; i--) {
+    if (!merged[i].isEditorial) {
+      lastSpokenIndex = i;
+      break;
+    }
+  }
   let cursor = 0;
 
   return merged.map((entry, index) => {
@@ -169,7 +176,7 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
     const startRatio = cursor;
     cursor = entry.isEditorial
       ? cursor
-      : index === merged.length - 1
+      : index === lastSpokenIndex
       ? 1
       : Math.min(1, cursor + span);
     return {
@@ -221,7 +228,7 @@ export function getActiveTimedLineIndex(
       : 0;
   const effectivePos = positionMs + offset;
   if (!hasOpts && effectivePos <= 0) {
-    return 0;
+    return resolveFirstSpokenIndex(lines, 0);
   }
   if (hasOpts && effectivePos <= lead) {
     return resolveFirstSpokenIndex(lines, 0);

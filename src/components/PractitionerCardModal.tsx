@@ -195,6 +195,8 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     language,
     checkInRecords,
     practiceRecords,
+    isHant,
+    isEs,
   ]);
 
   const statsNotFoundForUser = Boolean(
@@ -747,7 +749,9 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     onEditMyNickname();
                   }}
                 >
-                  <Text style={styles.primaryActionText}>{labels.editNickname}</Text>
+                  <Text style={styles.primaryActionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {labels.editNickname}
+                  </Text>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity
@@ -759,7 +763,9 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     onClose();
                   }}
                 >
-                  <Text style={styles.primaryActionText}>{labels.close}</Text>
+                  <Text style={styles.primaryActionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {labels.close}
+                  </Text>
                 </TouchableOpacity>
               )
             ) : (

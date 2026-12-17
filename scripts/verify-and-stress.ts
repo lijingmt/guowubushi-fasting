@@ -21929,6 +21929,79 @@ async function main() {
     }
   );
 
+  await runSection(
+    '412. Sprint 320 — 1:1 Responsive Curve SVG & Scrubber, CardModal Footer Fit, Editorial Classic End/Lead Sync & Dark Wooden-Fish Contrast',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      // 1) syncedClassicReader runtime: trailing & leading editorial line boundaries
+      const trailingLines = splitClassicIntoTimedLines(
+        '观自在菩萨。行深般若波罗蜜多时。\n持诵要点：念诵时声音平稳。\n读作：心神安住。'
+      );
+      const lastSpoken = trailingLines.find((l) => l.text.includes('行深般若'));
+      assert.ok(lastSpoken && !lastSpoken.isEditorial);
+      assert.strictEqual(lastSpoken.endRatio, 1);
+      const trailingEds = trailingLines.filter((l) => l.isEditorial);
+      assert.ok(trailingEds.length >= 2);
+      for (const ed of trailingEds) {
+        assert.strictEqual(ed.startRatio, 1);
+        assert.strictEqual(ed.endRatio, 1);
+      }
+
+      const leadingLines = splitClassicIntoTimedLines('持诵要点：开篇收摄心神。\n观自在菩萨。');
+      assert.strictEqual(leadingLines[0].isEditorial, true);
+      assert.strictEqual(leadingLines[1].isEditorial, undefined);
+      assert.strictEqual(getActiveTimedLineIndex(leadingLines, 0, 60000), 1);
+
+      // 2) PractitionerCurveChart responsive viewBox, dynamic scrubber & narrow-cover dots
+      const chartSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'),
+        'utf8'
+      );
+      assert.ok(chartSrc.includes('const [chartWidth, setChartWidth] = useState<number>(CHART_WIDTH);'));
+      assert.ok(chartSrc.includes('viewBox={`0 0 ${chartWidth} ${chartHeight}`}'));
+      assert.ok(!chartSrc.includes('preserveAspectRatio="none"'));
+      assert.ok(
+        (chartSrc.match(/12 \/ Math\.max\(120, chartWidthRef\.current\)/g) || []).length >= 2,
+        'Both onPanResponderGrant and onPanResponderMove must use dynamic padRatio'
+      );
+      assert.ok(chartSrc.includes('chartWidth < 270 && { gap: 1 }'));
+      assert.ok(chartSrc.includes('chartWidth < 270 && { width: rs(5), height: rs(5), borderRadius: rs(2.5) }'));
+
+      // 3) PractitionerCardModal self footer button fit
+      const cardSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /<Text style=\{styles\.primaryActionText\} numberOfLines=\{1\} adjustsFontSizeToFit minimumFontScale=\{0\.8\}>\s*\{labels\.editNickname\}/.test(
+          cardSrc
+        )
+      );
+      assert.ok(
+        /<Text style=\{styles\.primaryActionText\} numberOfLines=\{1\} adjustsFontSizeToFit minimumFontScale=\{0\.8\}>\s*\{labels\.close\}/.test(
+          cardSrc
+        )
+      );
+
+      // 4) BedtimeListeningScreen dark-mode wooden-fish pill contrast
+      const bedtimeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedtimeSrc.includes("const mokugyoActiveTextColor = isDarkMode ? '#FBBF24' : '#B45309';")
+      );
+      const b45309Matches = bedtimeSrc.match(/#B45309/g) || [];
+      assert.strictEqual(
+        b45309Matches.length,
+        1,
+        `Expected #B45309 only in mokugyoActiveTextColor ternary, found ${b45309Matches.length}`
+      );
+      assert.ok((bedtimeSrc.match(/mokugyoActiveTextColor/g) || []).length >= 5);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
