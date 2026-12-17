@@ -27109,6 +27109,105 @@ async function main() {
     }
   );
 
+  // 572. Global 100% TextInput Cross-Platform Parity & FlatList Prop-Stability Invariant
+  await runSection(
+    '572. Global 100% TextInput Cross-Platform Parity & FlatList Prop-Stability Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const findOpeningTags = (src: string, tagName: string): Array<{ index: number; tag: string }> => {
+        const results: Array<{ index: number; tag: string }> = [];
+        const re = new RegExp(`<${tagName}\\b(?=[\\s/>])`, 'g');
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          let i = m.index + m[0].length;
+          let brace = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === '\'' || ch === '`') inStr = ch;
+              else if (ch === '{') brace++;
+              else if (ch === '}') brace = Math.max(0, brace - 1);
+              else if (ch === '>' && brace === 0) {
+                results.push({ index: m.index, tag: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return results;
+      };
+
+      let textInputCount = 0;
+      let multilineCount = 0;
+      let flatListCount = 0;
+
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = stripComments(fs.readFileSync(absPath, 'utf8'));
+
+        for (const { index, tag } of findOpeningTags(src, 'TextInput')) {
+          textInputCount++;
+          const line = src.slice(0, index).split('\n').length;
+          for (const prop of [
+            'placeholderTextColor',
+            'keyboardAppearance',
+            'selectionColor',
+            'accessibilityLabel',
+            'maxLength',
+          ]) {
+            assert.ok(tag.includes(prop), `${rel}:${line} <TextInput> missing ${prop}`);
+          }
+          if (/\bmultiline\b/.test(tag)) {
+            multilineCount++;
+            assert.ok(
+              tag.includes('textAlignVertical="top"') || /textAlignVertical:\s*['"]top['"]/.test(tag),
+              `${rel}:${line} multiline <TextInput> missing textAlignVertical="top"`
+            );
+          } else {
+            assert.ok(tag.includes('returnKeyType'), `${rel}:${line} single-line <TextInput> missing returnKeyType`);
+          }
+        }
+
+        for (const { index, tag } of findOpeningTags(src, 'FlatList')) {
+          flatListCount++;
+          const line = src.slice(0, index).split('\n').length;
+          assert.ok(!/keyExtractor=\{\(/.test(tag), `${rel}:${line} <FlatList> uses inline keyExtractor`);
+          assert.ok(!/renderItem=\{\(/.test(tag), `${rel}:${line} <FlatList> uses inline renderItem`);
+          assert.ok(!/contentContainerStyle=\{\[/.test(tag), `${rel}:${line} <FlatList> uses inline contentContainerStyle array`);
+          for (const prop of ['initialNumToRender', 'maxToRenderPerBatch', 'windowSize', 'removeClippedSubviews']) {
+            assert.ok(tag.includes(prop), `${rel}:${line} <FlatList> missing virtualization prop ${prop}`);
+          }
+        }
+      }
+
+      assert.ok(textInputCount >= 30, `Expected >= 30 <TextInput> elements checked, got ${textInputCount}`);
+      assert.ok(multilineCount >= 3, `Expected >= 3 multiline <TextInput> elements checked, got ${multilineCount}`);
+      assert.ok(flatListCount >= 2, `Expected >= 2 <FlatList> elements checked, got ${flatListCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
