@@ -26,12 +26,18 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
   isZh,
 }) => {
   const { language } = useApp();
+  const isHant = language === 'zh-Hant';
   const [peekTime, setPeekTime] = useState(false);
   const smokeAnim = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0.6)).current;
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (!isRunning) {
+      smokeAnim.setValue(0);
+      glowAnim.setValue(0.6);
+      return;
+    }
     const smokeLoop = Animated.loop(
       Animated.timing(smokeAnim, {
         toValue: 1,
@@ -51,21 +57,30 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
     return () => {
       smokeLoop.stop();
       glowLoop.stop();
-      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
     };
-  }, [glowAnim, smokeAnim]);
+  }, [glowAnim, isRunning, smokeAnim]);
 
+  useEffect(() => {
+    return () => {
+      if (hideTimeoutRef.current) {
+        clearTimeout(hideTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const safeTotal = Number.isFinite(totalSeconds) && totalSeconds > 0 ? totalSeconds : 0;
+  const safeTimeLeft = Number.isFinite(timeLeft) && timeLeft >= 0 ? Math.floor(timeLeft) : 0;
   const progress =
-    totalSeconds > 0
-      ? Math.max(0, Math.min(1, (totalSeconds - timeLeft) / totalSeconds))
+    safeTotal > 0
+      ? Math.max(0, Math.min(1, (safeTotal - safeTimeLeft) / safeTotal))
       : 0;
   const remainingRatio = Math.max(0.06, 1 - progress);
   const fullHeight = 108;
   const stickHeight = Math.round(fullHeight * remainingRatio);
   const tipY = 148 - stickHeight;
 
-  const mins = Math.floor(timeLeft / 60);
-  const secs = timeLeft % 60;
+  const mins = Math.floor(safeTimeLeft / 60);
+  const secs = safeTimeLeft % 60;
 
   const smokeTranslateY = smokeAnim.interpolate({
     inputRange: [0, 1],
@@ -76,20 +91,35 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
     outputRange: [-3, 5, -2],
   });
 
+  const idleLabel = isHant
+    ? '一炷沉香 · 輕觸爐身窺餘時'
+    : isZh
+    ? '一炷沉香 · 轻触炉身窥余时'
+    : tx(language, "Incense Mode · Tap censer to peek");
+  const peekLabel = isHant
+    ? `尚餘香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`
+    : isZh
+    ? `尚余香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`
+    : txf(language, "{0}:{1} remaining", String(mins).padStart(2, '0'), String(secs).padStart(2, '0'));
+
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={isZh ? '一炷沉香 · 轻触炉身窥余时' : tx(language, "Incense Mode · Tap censer to peek")}
+      accessibilityLabel={peekTime ? `${idleLabel}, ${peekLabel}` : idleLabel}
       activeOpacity={0.9}
       onPress={() => {
-        Haptics.selectionAsync();
+        Haptics.selectionAsync().catch(() => {});
         setPeekTime(true);
         if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
         hideTimeoutRef.current = setTimeout(() => setPeekTime(false), 3200);
       }}
       style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: vs(6) }}
     >
-      <View style={{ width: rs(160), height: rs(192), alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={{ width: rs(160), height: rs(192), alignItems: 'center', justifyContent: 'center' }}
+      >
         <Animated.View
           style={{
             position: 'absolute',
@@ -169,13 +199,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
       </View>
 
       <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.textSecondary, marginTop: vs(2) }}>
-        {peekTime
-          ? isZh
-            ? `尚余香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`
-            : txf(language, "{0}:{1} remaining", String(mins).padStart(2, '0'), String(secs).padStart(2, '0'))
-          : isZh
-          ? '一炷沉香 · 轻触炉身窥余时'
-          : tx(language, "Incense Mode · Tap censer to peek")}
+        {peekTime ? peekLabel : idleLabel}
       </Text>
     </TouchableOpacity>
   );

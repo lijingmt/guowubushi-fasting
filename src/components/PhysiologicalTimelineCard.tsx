@@ -23,10 +23,20 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
   targetDurationHours = 16,
 }) => {
   const { colors, language } = useApp();
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
 
-  const progress = getPhysiologicalTimelineProgress(elapsedHours);
+  const safeElapsedHours = Number.isFinite(elapsedHours) && elapsedHours >= 0 ? elapsedHours : 0;
+  const safeTargetHours =
+    Number.isFinite(targetDurationHours) && targetDurationHours > 0
+      ? Math.round(targetDurationHours)
+      : 16;
+
+  const progress = getPhysiologicalTimelineProgress(safeElapsedHours);
+  const safePct = Number.isFinite(progress.overallProgressPct)
+    ? Math.max(0, Math.min(100, Math.round(progress.overallProgressPct)))
+    : 0;
   const [selectedId, setSelectedId] = useState<PhysiologicalNodeId>(progress.activeNode.id);
 
   useEffect(() => {
@@ -42,7 +52,11 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
     isZh ? n.subtitleZh : isEs ? n.subtitleEs : tx(language, n.subtitleEn);
 
   const nextText = progress.nextNode
-    ? isZh
+    ? isHant
+      ? `距下一階段「${progress.nextNode.titleZh}」還剩 ${
+          progress.hoursToNext > 0 ? `${progress.hoursToNext}小時` : ''
+        }${progress.minutesToNext}分鐘`
+      : isZh
       ? `距下一阶段「${progress.nextNode.titleZh}」还剩 ${
           progress.hoursToNext > 0 ? `${progress.hoursToNext}小时` : ''
         }${progress.minutesToNext}分钟`
@@ -50,12 +64,20 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       ? `Siguiente hito (${progress.nextNode.titleEs}) en ${
           progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : ''
         }${progress.minutesToNext}m`
-      : txf(language, "Next milestone ({0}) in {1}{2}m", progress.nextNode.titleEn, progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : '', progress.minutesToNext)
+      : txf(
+          language,
+          "Next milestone ({0}) in {1}{2}m",
+          tx(language, progress.nextNode.titleEn),
+          progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : '',
+          progress.minutesToNext
+        )
+    : isHant
+    ? `已達 16h 自噬深化窗口 · 今日目標 ${safeTargetHours}h`
     : isZh
-    ? `已达 16h 自噬深化窗口 · 今日目标 ${targetDurationHours}h`
+    ? `已达 16h 自噬深化窗口 · 今日目标 ${safeTargetHours}h`
     : isEs
-    ? `Ventana de autofagia 16h alcanzada · Meta ${targetDurationHours}h`
-    : txf(language, "Deep 16h autophagy window reached · Goal {0}h", targetDurationHours);
+    ? `Ventana de autofagia 16h alcanzada · Meta ${safeTargetHours}h`
+    : txf(language, "Deep 16h autophagy window reached · Goal {0}h", safeTargetHours);
 
   return (
     <View
@@ -69,15 +91,17 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
     >
       <View style={styles.headerRow}>
         <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
-          {isZh
-            ? `🧬 身体代谢节律 (${elapsedHours.toFixed(1)}h)`
+          {isHant
+            ? `🧬 身體代謝節律 (${safeElapsedHours.toFixed(1)}h)`
+            : isZh
+            ? `🧬 身体代谢节律 (${safeElapsedHours.toFixed(1)}h)`
             : isEs
-            ? `🧬 Ritmo Metabólico (${elapsedHours.toFixed(1)}h)`
-            : txf(language, "🧬 Body Stage Timeline ({0}h)", elapsedHours.toFixed(1))}
+            ? `🧬 Ritmo Metabólico (${safeElapsedHours.toFixed(1)}h)`
+            : txf(language, "🧬 Body Stage Timeline ({0}h)", safeElapsedHours.toFixed(1))}
         </Text>
         <View style={[styles.pctBadge, { backgroundColor: colors.primary + '1C' }]}>
           <Text style={[styles.pctBadgeText, { color: colors.primary }]} numberOfLines={1}>
-            {progress.overallProgressPct}%
+            {safePct}%
           </Text>
         </View>
       </View>
@@ -94,13 +118,13 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
             styles.trackLineFill,
             {
               backgroundColor: colors.primary,
-              width: `${Math.max(6, progress.overallProgressPct)}%`,
+              width: `${Math.max(6, safePct)}%`,
             },
           ]}
         />
         <View accessibilityRole="tablist" style={styles.nodesRow}>
           {progress.nodes.map((node, index) => {
-            const reached = elapsedHours >= node.hourThreshold;
+            const reached = safeElapsedHours >= node.hourThreshold;
             const isActive = index === progress.activeNodeIndex;
             const isSelected = node.id === inspectedNode.id;
 
@@ -113,7 +137,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
                 style={styles.nodeItem}
                 activeOpacity={0.75}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   setSelectedId(node.id);
                 }}
               >
@@ -172,13 +196,13 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
           <Text style={[styles.detailTitle, { color: colors.text }]} numberOfLines={2}>
             {inspectedNode.icon} {inspectedNode.hourThreshold}h · {getTitle(inspectedNode)}
           </Text>
-          {elapsedHours >= inspectedNode.hourThreshold ? (
+          {safeElapsedHours >= inspectedNode.hourThreshold ? (
             <Text style={[styles.statusTag, { color: colors.success }]} numberOfLines={1}>
-              {isZh ? '已开启' : isEs ? 'Activo' : tx(language, "Active")}
+              {isHant ? '已開啟' : isZh ? '已开启' : isEs ? 'Activo' : tx(language, "Active")}
             </Text>
           ) : (
             <Text style={[styles.statusTag, { color: colors.textSecondary }]}>
-              {isZh ? '即将进入' : isEs ? 'Próximo' : tx(language, "Upcoming")}
+              {isHant ? '即將進入' : isZh ? '即将进入' : isEs ? 'Próximo' : tx(language, "Upcoming")}
             </Text>
           )}
         </View>

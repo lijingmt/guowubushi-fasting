@@ -10915,6 +10915,68 @@ async function main() {
     );
   });
 
+  await runSection('199. Sprint 107: Harden MeditationAnimation, IncenseBurnTimer, ScriptureQuickPicker, PhysiologicalTimeline, ShichenNavigator & MeditationAnalytics', () => {
+    const repoRoot = process.cwd();
+
+    const animSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationAnimation.tsx'), 'utf8');
+    assert.ok(
+      animSrc.includes('cancelAnimation(opacity)') &&
+      animSrc.includes('cancelAnimation(translateY)') &&
+      animSrc.includes('cancelAnimation(scale)') &&
+      animSrc.includes('cancelAnimation(x)') &&
+      animSrc.includes('safeWidth') &&
+      animSrc.includes('safeHeight') &&
+      animSrc.includes('importantForAccessibility="no-hide-descendants"'),
+      'MeditationAnimation.tsx missing Reanimated cancelAnimation cleanups, safe dimensions, or VoiceOver hiding'
+    );
+
+    const incenseSrc = fs.readFileSync(path.join(repoRoot, 'src/components/IncenseBurnTimer.tsx'), 'utf8');
+    assert.ok(
+      incenseSrc.includes('if (!isRunning)') &&
+      incenseSrc.includes('safeTotal') &&
+      incenseSrc.includes('safeTimeLeft') &&
+      incenseSrc.includes('一炷沉香 · 輕觸爐身窺餘時') &&
+      incenseSrc.includes('importantForAccessibility="no-hide-descendants"'),
+      'IncenseBurnTimer.tsx missing paused-state animation stop, finite time guards, zh-Hant copy, or SVG a11y hiding'
+    );
+
+    const quickPickerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureQuickPicker.tsx'), 'utf8');
+    assert.ok(
+      quickPickerSrc.includes('!Array.isArray(parsed)') &&
+      quickPickerSrc.includes('Haptics.selectionAsync().catch') &&
+      quickPickerSrc.includes('hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}'),
+      'ScriptureQuickPicker.tsx missing plain-object storage guard, haptic catch, or hitSlop'
+    );
+
+    const timelineSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PhysiologicalTimelineCard.tsx'), 'utf8');
+    assert.ok(
+      timelineSrc.includes('safeElapsedHours') &&
+      timelineSrc.includes('safeTargetHours') &&
+      timelineSrc.includes('safePct') &&
+      timelineSrc.includes('tx(language, progress.nextNode.titleEn)') &&
+      timelineSrc.includes('身體代謝節律'),
+      'PhysiologicalTimelineCard.tsx missing finite guards, localized nextNode title, or zh-Hant parity'
+    );
+
+    const shichenSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ShichenNavigatorCard.tsx'), 'utf8');
+    assert.ok(
+      shichenSrc.includes('useForegroundInterval') &&
+      shichenSrc.includes("isDarkMode ? '#FBBF24' : '#B45309'") &&
+      shichenSrc.includes('togglingReminderRef') &&
+      shichenSrc.includes('!Array.isArray(parsed)') &&
+      shichenSrc.includes('🧭 時辰動態待辦導航'),
+      'ShichenNavigatorCard.tsx missing live foreground clock, dark amber contrast, togglingReminderRef, array guard, or zh-Hant parity'
+    );
+
+    const medAnalyticsSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationAnalyticsCard.tsx'), 'utf8');
+    assert.ok(
+      medAnalyticsSrc.includes('safeNonNeg') &&
+      medAnalyticsSrc.includes('accessibilityLabel={`${copy.curveTitle}:') &&
+      medAnalyticsSrc.includes('Number.isFinite(bucket.percentage)'),
+      'MeditationAnalyticsCard.tsx missing safeNonNeg, chartWrap VoiceOver summary, or finite bucket guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -62,14 +62,15 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
 }) => {
   const [windowDays, setWindowDays] = useState<7 | 14>(14);
   const copy = getMeditationAnalyticsCopy(language);
+  const safeNonNeg = (n: number): number => (Number.isFinite(n) && n >= 0 ? n : 0);
 
   const analytics = useMemo(
     () =>
       buildMeditationAnalytics(practiceRecords, {
         windowDays,
-        fallbackTotalMinutes: totalMinutes,
-        fallbackSessionCount: sessionCount,
-        fallbackLongestSession: longestSession,
+        fallbackTotalMinutes: safeNonNeg(totalMinutes),
+        fallbackSessionCount: safeNonNeg(sessionCount),
+        fallbackLongestSession: safeNonNeg(longestSession),
         language,
         maxItinerary: 4,
       }),
@@ -126,7 +127,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           accessibilityLabel={copy.sharePill}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => {
-            Haptics.selectionAsync();
+            Haptics.selectionAsync().catch(() => {});
             onOpenShare();
           }}
           style={[
@@ -243,7 +244,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                   accessibilityLabel={tabLabel}
                   onPress={() => {
                     if (windowDays === days) return;
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     setWindowDays(days);
                   }}
                   style={[
@@ -277,7 +278,11 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           ) : null}
         </View>
 
-        <View style={styles.chartWrap}>
+        <View
+          accessible
+          accessibilityLabel={`${copy.curveTitle}: ${copy.activeDaysFmt(summary.activeDaysInWindow, summary.windowDays)}, ${copy.weeklyFreqFmt(summary.weeklyFrequency)}`}
+          style={styles.chartWrap}
+        >
           <Svg
             width="100%"
             height={vs(98)}
@@ -397,7 +402,12 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                 <View
                   key={bucket.key}
                   style={{
-                    flex: Math.max(1, bucket.minutes > 0 ? bucket.minutes : bucket.count),
+                    flex: Math.max(
+                      1,
+                      Number.isFinite(bucket.minutes) && bucket.minutes > 0
+                        ? bucket.minutes
+                        : Math.max(1, bucket.count || 1)
+                    ),
                     backgroundColor: bucket.color,
                     height: '100%',
                   }}
@@ -408,6 +418,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             <View style={styles.typePillsWrap}>
               {typeBreakdown.map((bucket) => {
                 const dur = formatMeditationDurationParts(bucket.minutes, language).compact;
+                const safePct = Number.isFinite(bucket.percentage) ? bucket.percentage : 0;
                 return (
                   <View
                     key={bucket.key}
@@ -424,7 +435,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                       {bucket.icon} {bucket.label}
                     </Text>
                     <Text style={[styles.typePillMeta, { color: bucket.color }]}>
-                      {dur} · {bucket.percentage}%
+                      {dur} · {safePct}%
                     </Text>
                   </View>
                 );

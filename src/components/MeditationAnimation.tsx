@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, {
+  cancelAnimation,
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
@@ -36,7 +37,11 @@ const RainDrop = ({ index, color, screenHeight }: { index: number; color?: strin
       );
     }, delay);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimation(opacity);
+      cancelAnimation(translateY);
+    };
   }, [index, opacity, screenHeight, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -52,6 +57,7 @@ const RainDrop = ({ index, color, screenHeight }: { index: number; color?: strin
           left: `${10 + (index * 7) % 80}%`,
           width: 2,
           height: dropHeight,
+          backgroundColor: color || 'rgba(150, 200, 255, 0.6)',
         },
         animatedStyle,
       ]}
@@ -84,7 +90,12 @@ const OceanWave = ({ index, color }: { index: number; color?: string }) => {
       -1,
       false
     );
-  }, []);
+
+    return () => {
+      cancelAnimation(translateY);
+      cancelAnimation(scale);
+    };
+  }, [index, scale, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }, { scale: scale.value }],
@@ -152,7 +163,14 @@ const Firefly = ({ index, screenWidth }: { index: number; screenWidth: number })
       -1,
       false
     );
-  }, []);
+
+    return () => {
+      cancelAnimation(x);
+      cancelAnimation(y);
+      cancelAnimation(opacity);
+      cancelAnimation(scale);
+    };
+  }, [opacity, scale, screenWidth, x, y]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
@@ -171,12 +189,19 @@ const Firefly = ({ index, screenWidth }: { index: number; screenWidth: number })
 
 export const MeditationAnimation: React.FC<MeditationAnimationProps> = ({ soundType, color }) => {
   const { width, height } = useWindowDimensions();
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 390;
+  const safeHeight = Number.isFinite(height) && height > 0 ? height : 844;
 
   if (soundType === 'rain') {
     return (
-      <View style={styles.container}>
+      <View
+        pointerEvents="none"
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={styles.container}
+      >
         {Array.from({ length: 20 }).map((_, i) => (
-          <RainDrop key={i} index={i} color={color} screenHeight={height} />
+          <RainDrop key={i} index={i} color={color} screenHeight={safeHeight} />
         ))}
       </View>
     );
@@ -184,7 +209,12 @@ export const MeditationAnimation: React.FC<MeditationAnimationProps> = ({ soundT
 
   if (soundType === 'ocean') {
     return (
-      <View style={styles.container}>
+      <View
+        pointerEvents="none"
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={styles.container}
+      >
         {Array.from({ length: 5 }).map((_, i) => (
           <OceanWave key={i} index={i} color={color} />
         ))}
@@ -194,9 +224,14 @@ export const MeditationAnimation: React.FC<MeditationAnimationProps> = ({ soundT
 
   if (soundType === 'insects') {
     return (
-      <View style={styles.container}>
+      <View
+        pointerEvents="none"
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={styles.container}
+      >
         {Array.from({ length: 15 }).map((_, i) => (
-          <Firefly key={i} index={i} screenWidth={width} />
+          <Firefly key={i} index={i} screenWidth={safeWidth} />
         ))}
       </View>
     );

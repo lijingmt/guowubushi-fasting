@@ -40,12 +40,13 @@ export async function loadPersistedScripturePrefs(): Promise<PersistedScriptureP
       };
     }
     const parsed = JSON.parse(raw);
+    const obj = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     return {
-      scriptureId: isValidScriptureId(parsed?.scriptureId)
-        ? parsed.scriptureId
+      scriptureId: isValidScriptureId(obj.scriptureId)
+        ? obj.scriptureId
         : DEFAULT_SCRIPTURE_ID,
-      mokugyoTempo: isValidMokugyoTempoId(parsed?.scriptureMokugyoTempo)
-        ? parsed.scriptureMokugyoTempo
+      mokugyoTempo: isValidMokugyoTempoId(obj.scriptureMokugyoTempo)
+        ? obj.scriptureMokugyoTempo
         : DEFAULT_MOKUGYO_TEMPO,
     };
   } catch {
@@ -66,7 +67,8 @@ export async function savePersistedScripturePrefs(patch: {
 }): Promise<void> {
   try {
     const raw = await AsyncStorage.getItem(MEDITATION_MIXER_KEY);
-    const existing = raw ? JSON.parse(raw) : {};
+    const parsed = raw ? JSON.parse(raw) : {};
+    const existing = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     const next = {
       ...existing,
       ...(patch.scriptureId !== undefined ? { scriptureId: patch.scriptureId } : {}),
@@ -171,8 +173,9 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               accessibilityLabel={label}
+              hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 onSelectScripture(item.id);
               }}
               style={{
@@ -228,8 +231,9 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={tempoLabel}
+                  hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     onSelectTempo(t.id);
                   }}
                   style={{

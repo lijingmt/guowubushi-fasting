@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -14,6 +14,7 @@ import {
   type ShichenTodoStatus,
 } from '../utils/shichenNavigator';
 import { syncShichenTodoNotifications } from '../services/smartNotifications';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface ShichenNavigatorCardProps {
@@ -21,10 +22,15 @@ interface ShichenNavigatorCardProps {
 }
 
 export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLaunchAction }) => {
-  const { colors, language, settings, updateSettings } = useApp();
+  const { colors, language, settings, updateSettings, isDarkMode } = useApp();
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
-  const todayStr = getLocalDateString();
+  const amberTextColor = isDarkMode ? '#FBBF24' : '#B45309';
+
+  const [now, setNow] = useState(() => new Date());
+  useForegroundInterval(() => setNow(new Date()), 60000);
+  const todayStr = getLocalDateString(now);
   const storageKey = `guowu_shichen_nav_v1_${todayStr}`;
 
   const mode: LifestyleMode = settings.lifestyleMode || 'office';
@@ -32,15 +38,17 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
 
   const [statuses, setStatuses] = useState<Partial<Record<ShichenSlotId, ShichenTodoStatus>>>({});
   const [showAllSlots, setShowAllSlots] = useState(false);
+  const togglingReminderRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
+    setStatuses({});
     AsyncStorage.getItem(storageKey)
       .then((raw) => {
         if (!mounted || !raw) return;
         try {
           const parsed = JSON.parse(raw) as Partial<Record<ShichenSlotId, ShichenTodoStatus>>;
-          if (parsed && typeof parsed === 'object') {
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
             setStatuses(parsed);
           }
         } catch {
@@ -59,13 +67,13 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
   };
 
   const toggleSlotStatus = (slotId: ShichenSlotId, target: 'done' | 'missed') => {
-    Haptics.selectionAsync();
+    Haptics.selectionAsync().catch(() => {});
     const cur = statuses[slotId] || 'pending';
     const nextVal: ShichenTodoStatus = cur === target ? 'pending' : target;
     persistStatuses({ ...statuses, [slotId]: nextVal });
   };
 
-  const nowHour = new Date().getHours();
+  const nowHour = now.getHours();
   const plan = useMemo(
     () =>
       buildShichenNavigationPlan({
@@ -87,7 +95,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
 
   const handleToggleMode = (nextMode: LifestyleMode) => {
     if (nextMode === mode) return;
-    Haptics.selectionAsync();
+    Haptics.selectionAsync().catch(() => {});
     void updateSettings({ lifestyleMode: nextMode });
     if (notifEnabled) {
       const payloads = buildShichenNotificationPayloads(nextMode, language);
@@ -96,16 +104,22 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
   };
 
   const handleToggleReminder = async () => {
-    Haptics.selectionAsync();
-    const next = !notifEnabled;
-    if (!next) {
-      await syncShichenTodoNotifications([], false, false);
-      void updateSettings({ shichenTodoNotifications: false });
-      return;
+    if (togglingReminderRef.current) return;
+    togglingReminderRef.current = true;
+    try {
+      Haptics.selectionAsync().catch(() => {});
+      const next = !notifEnabled;
+      if (!next) {
+        await syncShichenTodoNotifications([], false, false);
+        void updateSettings({ shichenTodoNotifications: false });
+        return;
+      }
+      const payloads = buildShichenNotificationPayloads(mode, language);
+      const ok = await syncShichenTodoNotifications(payloads, true, true);
+      void updateSettings({ shichenTodoNotifications: ok });
+    } finally {
+      togglingReminderRef.current = false;
     }
-    const payloads = buildShichenNotificationPayloads(mode, language);
-    const ok = await syncShichenTodoNotifications(payloads, true, true);
-    void updateSettings({ shichenTodoNotifications: ok });
   };
 
   return (
@@ -128,7 +142,13 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
           minimumFontScale={0.78}
           style={{ flex: 1, flexShrink: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}
         >
-          {isZh ? '🧭 时辰动态待办导航' : isEs ? '🧭 Ruta Circadiana' : tx(language, "🧭 Shichen To-Do Nav")}
+          {isHant
+            ? '🧭 時辰動態待辦導航'
+            : isZh
+            ? '🧭 时辰动态待办导航'
+            : isEs
+            ? '🧭 Ruta Circadiana'
+            : tx(language, "🧭 Shichen To-Do Nav")}
         </Text>
 
         <View
@@ -144,12 +164,12 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
         >
           {(
             [
-              { id: 'office' as const, zh: '💼 上班族', en: '💼 Desk', es: '💼 Oficina' },
-              { id: 'leisure' as const, zh: '🌿 休养', en: '🌿 Calm', es: '🌿 Calma' },
+              { id: 'office' as const, zh: '💼 上班族', zhHant: '💼 上班族', en: '💼 Desk', es: '💼 Oficina' },
+              { id: 'leisure' as const, zh: '🌿 休养', zhHant: '🌿 休養', en: '🌿 Calm', es: '🌿 Calma' },
             ] as const
           ).map((opt) => {
             const active = mode === opt.id;
-            const optLabel = isZh ? opt.zh : isEs ? opt.es : tx(language, opt.en);
+            const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : isEs ? opt.es : tx(language, opt.en);
             return (
               <TouchableOpacity
                 key={opt.id}
@@ -182,7 +202,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
         <TouchableOpacity
           accessibilityRole="switch"
           accessibilityState={{ checked: notifEnabled }}
-          accessibilityLabel={isZh ? '时辰提醒开关' : tx(language, '🧭 Shichen To-Do Nav')}
+          accessibilityLabel={isHant ? '時辰提醒開關' : isZh ? '时辰提醒开关' : tx(language, '🧭 Shichen To-Do Nav')}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => {
             void handleToggleReminder();
@@ -228,8 +248,12 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
             paddingVertical: vs(6),
           }}
         >
-          <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#B45309', lineHeight: fs(16) }}>
-            {isZh ? `🧭 已为你重新规划路线：${plan.rerouteHeadline}` : txf(language, "🧭 Rerouted: {0}", plan.rerouteHeadline)}
+          <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: amberTextColor, lineHeight: fs(16) }}>
+            {isHant
+              ? `🧭 已為你重新規劃路線：${plan.rerouteHeadline}`
+              : isZh
+              ? `🧭 已为你重新规划路线：${plan.rerouteHeadline}`
+              : txf(language, "🧭 Rerouted: {0}", plan.rerouteHeadline)}
           </Text>
         </View>
       )}
@@ -265,15 +289,15 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
                 <Text style={{ fontSize: fs(10.5), fontWeight: '700', fontVariant: ['tabular-nums'], color: item.isCurrent ? colors.primary : colors.textSecondary }}>
                   {item.timeLabel}
-                  {item.isCurrent ? (isZh ? ' · 当前' : tx(language, " · Now")) : ''}
-                  {item.isRerouted ? (isZh ? ' · 新路线' : tx(language, " · Rerouted")) : ''}
+                  {item.isCurrent ? (isHant ? ' · 當前' : isZh ? ' · 当前' : tx(language, " · Now")) : ''}
+                  {item.isRerouted ? (isHant ? ' · 新路線' : isZh ? ' · 新路线' : tx(language, " · Rerouted")) : ''}
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={item.actionLabel}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     onLaunchAction(item.actionType);
                   }}
                   style={{
@@ -305,7 +329,11 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ checked: isDone }}
-                  accessibilityLabel={isDone ? (isZh ? '已做到' : tx(language, "✅ Done")) : isZh ? '按要求做了' : tx(language, "✅ Did It")}
+                  accessibilityLabel={
+                    isDone
+                      ? isHant ? '已做到' : isZh ? '已做到' : tx(language, "✅ Done")
+                      : isHant ? '按要求做了' : isZh ? '按要求做了' : tx(language, "✅ Did It")
+                  }
                   onPress={() => toggleSlotStatus(item.id, 'done')}
                   style={{
                     paddingHorizontal: rs(9),
@@ -317,14 +345,20 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: isDone ? colors.success : colors.textSecondary }}>
-                    {isDone ? (isZh ? '✅ 已做到' : tx(language, "✅ Done")) : isZh ? '✅ 按要求做了' : tx(language, "✅ Did It")}
+                    {isDone
+                      ? isHant ? '✅ 已做到' : isZh ? '✅ 已做到' : tx(language, "✅ Done")
+                      : isHant ? '✅ 按要求做了' : isZh ? '✅ 按要求做了' : tx(language, "✅ Did It")}
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ checked: isMissed }}
-                  accessibilityLabel={isMissed ? (isZh ? '已偏航重算' : tx(language, "⏭ Rerouted")) : isZh ? '没做到' : tx(language, "⏭ Missed")}
+                  accessibilityLabel={
+                    isMissed
+                      ? isHant ? '已偏航重算' : isZh ? '已偏航重算' : tx(language, "⏭ Rerouted")
+                      : isHant ? '沒做到' : isZh ? '没做到' : tx(language, "⏭ Missed")
+                  }
                   onPress={() => toggleSlotStatus(item.id, 'missed')}
                   style={{
                     paddingHorizontal: rs(9),
@@ -335,8 +369,10 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                     backgroundColor: isMissed ? '#D9770620' : colors.card,
                   }}
                 >
-                  <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isMissed ? '#B45309' : colors.textSecondary }}>
-                    {isMissed ? (isZh ? '⏭ 已偏航重算' : tx(language, "⏭ Rerouted")) : isZh ? '⏭ 没做到' : tx(language, "⏭ Missed")}
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isMissed ? amberTextColor : colors.textSecondary }}>
+                    {isMissed
+                      ? isHant ? '⏭ 已偏航重算' : isZh ? '⏭ 已偏航重算' : tx(language, "⏭ Rerouted")
+                      : isHant ? '⏭ 沒做到' : isZh ? '⏭ 没做到' : tx(language, "⏭ Missed")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -350,20 +386,20 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
         accessibilityState={{ expanded: showAllSlots }}
         accessibilityLabel={
           showAllSlots
-            ? isZh ? '收起，仅看当前重点' : tx(language, "Show Current Focus Only ▴")
-            : isZh ? `展开全天 ${plan.items.length} 个时辰计划` : txf(language, "View All {0} Shichen Steps ▾", plan.items.length)
+            ? isHant ? '收起，僅看當前重點' : isZh ? '收起，仅看当前重点' : tx(language, "Show Current Focus Only ▴")
+            : isHant ? `展開全天 ${plan.items.length} 個時辰計劃` : isZh ? `展开全天 ${plan.items.length} 个时辰计划` : txf(language, "View All {0} Shichen Steps ▾", plan.items.length)
         }
         hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
         onPress={() => {
-          Haptics.selectionAsync();
+          Haptics.selectionAsync().catch(() => {});
           setShowAllSlots((prev) => !prev);
         }}
         style={{ alignItems: 'center', paddingTop: vs(2) }}
       >
         <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
           {showAllSlots
-            ? isZh ? '收起，仅看当前重点 ▴' : tx(language, "Show Current Focus Only ▴")
-            : isZh ? `展开全天 ${plan.items.length} 个时辰计划 ▾` : txf(language, "View All {0} Shichen Steps ▾", plan.items.length)}
+            ? isHant ? '收起，僅看當前重點 ▴' : isZh ? '收起，仅看当前重点 ▴' : tx(language, "Show Current Focus Only ▴")
+            : isHant ? `展開全天 ${plan.items.length} 個時辰計劃 ▾` : isZh ? `展开全天 ${plan.items.length} 个时辰计划 ▾` : txf(language, "View All {0} Shichen Steps ▾", plan.items.length)}
         </Text>
       </TouchableOpacity>
     </View>
