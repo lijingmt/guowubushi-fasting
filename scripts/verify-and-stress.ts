@@ -28562,6 +28562,69 @@ async function main() {
     }
   );
 
+  // 597. Widget/Watch Snapshot zh-Hant Conversion & App.tsx Root Loading Spinner Accessibility
+  await runSection(
+    '597. Widget/Watch Snapshot zh-Hant Conversion & App.tsx Root Loading Spinner Accessibility',
+    async () => {
+      const root = process.cwd();
+      const { toZhHantFastingRhythmText } = await import('../src/utils/fastingRhythm');
+
+      const widgetSrc = fs.readFileSync(path.join(root, 'src/utils/widgetSnapshot.ts'), 'utf8');
+      assert.ok(
+        widgetSrc.includes('isTraditionalChineseLanguage') &&
+        widgetSrc.includes('toZhHantFastingRhythmText') &&
+        widgetSrc.includes('toZhHantSolarTermText'),
+        'widgetSnapshot.ts missing zh-Hant conversion for stage/shichen/solarTerm copy'
+      );
+
+      const watchSrc = fs.readFileSync(path.join(root, 'src/utils/watchSync.ts'), 'utf8');
+      assert.ok(
+        watchSrc.includes('isTraditionalChineseLanguage') &&
+        watchSrc.includes('toZhHantFastingRhythmText'),
+        'watchSync.ts missing zh-Hant conversion for stageTitleZh / shichenZh'
+      );
+
+      const appSrc = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+      assert.ok(
+        appSrc.includes('isTraditionalChineseLanguage(language)') &&
+        appSrc.includes("tx(language, 'Working…')") &&
+        /<ActivityIndicator[\s\S]{0,240}accessibilityLabel=/.test(appSrc),
+        'App.tsx root loading ActivityIndicator missing localized accessibilityLabel'
+      );
+
+      const now = new Date(2026, 5, 1, 14, 0, 0);
+      const startTime = now.getTime() - 14 * 3600_000;
+      const activeFast = { sessionId: 'test_watch_hant', startTime, endTime: startTime + 16 * 3600_000, durationHours: 16 };
+      const simpSnap = buildWatchSyncSnapshot({
+        tier: 'classic',
+        activeFasting: activeFast,
+        currentStreak: 5,
+        hasCheckedToday: true,
+        todayWaterMl: 1200,
+        dailyWaterGoalMl: 2000,
+        todayMeditationMinutes: 20,
+        todayCravingSurvivedCount: 1,
+        language: 'zh',
+        now,
+      });
+      const hantSnap = buildWatchSyncSnapshot({
+        tier: 'classic',
+        activeFasting: activeFast,
+        currentStreak: 5,
+        hasCheckedToday: true,
+        todayWaterMl: 1200,
+        dailyWaterGoalMl: 2000,
+        todayMeditationMinutes: 20,
+        todayCravingSurvivedCount: 1,
+        language: 'zh-Hant',
+        now,
+      });
+      assert.strictEqual(simpSnap.shichenZh, '未时');
+      assert.strictEqual(hantSnap.shichenZh, '未時');
+      assert.strictEqual(hantSnap.stageTitleZh, toZhHantFastingRhythmText(simpSnap.stageTitleZh));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ActiveFastingState, FastingTier, ThemeSkinId } from '../types';
-import { getChineseShichen, getSundialRhythmState } from './fastingRhythm';
-import { getSolarTermInfo } from './solarTerm';
+import { getChineseShichen, getSundialRhythmState, toZhHantFastingRhythmText } from './fastingRhythm';
+import { getSolarTermInfo, toZhHantSolarTermText } from './solarTerm';
+import { isTraditionalChineseLanguage } from './date';
 import { pushWidgetAndLiveActivitySnapshot } from '../services/widgetBridge';
 
 const WIDGET_SNAPSHOT_KEY = '@guowu_widget_snapshot';
@@ -66,6 +67,9 @@ export async function saveWidgetSnapshot(params: {
       ? Math.max(500, Math.round(params.dailyWaterGoalMl))
       : undefined;
 
+  const lang = params.language || 'zh';
+  const isHant = isTraditionalChineseLanguage(lang);
+
   const snapshot: WidgetSnapshot = {
     updatedAt: now.getTime(),
     tier: state.tier.id,
@@ -74,14 +78,14 @@ export async function saveWidgetSnapshot(params: {
     countdownMinutes: state.countdownMinutes,
     fastingElapsedMinutes: state.fastingElapsedMinutes,
     stageId: state.stage.id,
-    stageTitleZh: state.stage.titleZh,
+    stageTitleZh: isHant ? toZhHantFastingRhythmText(state.stage.titleZh) : state.stage.titleZh,
     stageTitleEn: state.stage.titleEn,
-    shichenZh: shichen.nameZh,
+    shichenZh: isHant ? toZhHantFastingRhythmText(shichen.nameZh) : shichen.nameZh,
     shichenEn: shichen.nameEn,
-    solarTermZh: solarTerm.nameZh,
+    solarTermZh: isHant ? toZhHantSolarTermText(solarTerm.nameZh) : solarTerm.nameZh,
     solarTermEn: solarTerm.nameEn,
-    solarTermSeal: solarTerm.sealText,
-    solarTermQuoteZh: solarTerm.quoteZh,
+    solarTermSeal: isHant ? toZhHantSolarTermText(solarTerm.sealText) : solarTerm.sealText,
+    solarTermQuoteZh: isHant ? toZhHantSolarTermText(solarTerm.quoteZh) : solarTerm.quoteZh,
     solarTermQuoteEn: solarTerm.quoteEn,
     fastStartEpochMs:
       params.activeFasting && Number.isFinite(params.activeFasting.startTime)
@@ -104,7 +108,7 @@ export async function saveWidgetSnapshot(params: {
     hasCheckedToday: Boolean(params.hasCheckedToday),
     todayWaterMl: safeWater,
     dailyWaterGoalMl: safeWaterGoal,
-    language: params.language || 'zh',
+    language: lang,
     themeSkin: params.themeSkin || 'bamboo',
   };
 

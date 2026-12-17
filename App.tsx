@@ -12,7 +12,8 @@ import { ProStoreModal } from './src/components/ProStoreModal';
 import { AppErrorBoundary } from './src/components/AppErrorBoundary';
 import { purgeRevokedOfflineClassics } from './src/services/classicsSyncManager';
 import { syncRemoteClassicsRegistry } from './src/services/remoteClassicsRegistry';
-import { isChineseLanguage } from './src/utils/date';
+import { isChineseLanguage, isTraditionalChineseLanguage } from './src/utils/date';
+import { tx } from './src/i18n/uiPhrasebook';
 
 // 开发模式：加载模拟数据脚本
 if (__DEV__) {
@@ -96,7 +97,17 @@ const AppContent: React.FC = () => {
   if (isLoading || showWelcome === null) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+          accessibilityLabel={
+            isTraditionalChineseLanguage(language)
+              ? '正在載入…'
+              : isChineseLanguage(language)
+              ? '正在加载…'
+              : tx(language, 'Working…')
+          }
+        />
       </View>
     );
   }

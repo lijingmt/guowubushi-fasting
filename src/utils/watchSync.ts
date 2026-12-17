@@ -1,5 +1,6 @@
 import type { ActiveFastingState, FastingTier } from '../types';
-import { getChineseShichen, getSundialRhythmState } from './fastingRhythm';
+import { getChineseShichen, getSundialRhythmState, toZhHantFastingRhythmText } from './fastingRhythm';
+import { isTraditionalChineseLanguage } from './date';
 
 export interface WatchSyncSnapshot {
   updatedAt: number;
@@ -105,6 +106,8 @@ export function buildWatchSyncSnapshot(params: {
     : undefined;
   const rhythm = getSundialRhythmState(now, params.tier, params.activeFasting, customWindow);
   const shichen = getChineseShichen(now.getHours());
+  const lang = params.language || 'zh';
+  const isHant = isTraditionalChineseLanguage(lang);
 
   return {
     updatedAt: now.getTime(),
@@ -115,9 +118,9 @@ export function buildWatchSyncSnapshot(params: {
     targetDurationHours: params.activeFasting
       ? Math.min(168, safeRound(params.activeFasting.durationHours, 1, 16))
       : Math.min(48, safeRound(rhythm.tier.fastingHours, 12, 16)),
-    stageTitleZh: rhythm.stage.titleZh,
+    stageTitleZh: isHant ? toZhHantFastingRhythmText(rhythm.stage.titleZh) : rhythm.stage.titleZh,
     stageTitleEn: rhythm.stage.titleEn,
-    shichenZh: shichen.nameZh,
+    shichenZh: isHant ? toZhHantFastingRhythmText(shichen.nameZh) : shichen.nameZh,
     shichenEn: shichen.nameEn,
     currentStreak: safeRound(params.currentStreak, 0, 0),
     hasCheckedToday: Boolean(params.hasCheckedToday),
@@ -125,7 +128,7 @@ export function buildWatchSyncSnapshot(params: {
     dailyWaterGoalMl: safeRound(params.dailyWaterGoalMl, 500, 1800),
     todayMeditationMinutes: safeRound(params.todayMeditationMinutes, 0, 0),
     todayCravingSurvivedCount: safeRound(params.todayCravingSurvivedCount, 0, 0),
-    language: params.language || 'zh',
+    language: lang,
     subscriptionTier: params.subscriptionTier || 'free',
   };
 }
