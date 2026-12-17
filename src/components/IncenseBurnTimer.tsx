@@ -28,7 +28,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
 }) => {
   const { language } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const rawIncenseId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const censerGradId = `censerGrad_${rawIncenseId}`;
   const stickGradId = `stickGrad_${rawIncenseId}`;

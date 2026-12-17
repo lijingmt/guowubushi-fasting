@@ -23099,6 +23099,58 @@ async function main() {
     }
   );
 
+  await runSection(
+    '449. Sprint 357 — Strict zh-hans Script-Priority Guards Across All UI Components & Modals',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const componentFiles = [
+        'SeasonalNutritionCard.tsx',
+        'OnlineMeditatorsList.tsx',
+        'PhysiologicalTimelineCard.tsx',
+        'ScriptureStatsModal.tsx',
+        'StillMind7DayModal.tsx',
+        'VitalityTransmutationModal.tsx',
+        'CantongqiBookModal.tsx',
+        'AppErrorBoundary.tsx',
+        'ScriptureVerseSealModal.tsx',
+        'SplashScreen.tsx',
+        'WellnessCard.tsx',
+        'MeditationConfigSheets.tsx',
+        'WelcomeScreen.tsx',
+        'DailyZenPoster.tsx',
+        'WeeklyInsightReportModal.tsx',
+        'ProStoreModal.tsx',
+        'ScriptureReaderModal.tsx',
+        'ListeningPosterModal.tsx',
+        'ShichenNavigatorCard.tsx',
+        'HeartLampPool.tsx',
+        'BreathworkNapModal.tsx',
+        'RefeedRitualModal.tsx',
+        'AudioGuideLibraryModal.tsx',
+        'FastingTimerCard.tsx',
+        'CheckInCard.tsx',
+        'AchievementShareCard.tsx',
+        'HungerRescueModal.tsx',
+        'SundialCompassCard.tsx',
+        'MindBodyResonanceCard.tsx',
+        'IncenseBurnTimer.tsx',
+        'MeditationShareCard.tsx',
+      ];
+      for (const file of componentFiles) {
+        const src = fs.readFileSync(path.join(repoRoot, 'src/components', file), 'utf8');
+        assert.ok(
+          src.includes("!langLower.startsWith('zh-hans') &&"),
+          `Component ${file} missing zh-hans script priority guard`
+        );
+      }
+      const timerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+      assert.strictEqual(
+        (timerSrc.match(/!langLower\.startsWith\('zh-hans'\) &&/g) || []).length,
+        3
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

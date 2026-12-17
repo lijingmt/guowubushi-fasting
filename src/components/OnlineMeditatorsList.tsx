@@ -55,11 +55,12 @@ export const OnlineMeditatorsList: React.FC = () => {
     : '#2D6A4F';
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
-    langLower === 'zh-hant' ||
-    langLower.startsWith('zh-hant-') ||
-    langLower.startsWith('zh-tw') ||
-    langLower.startsWith('zh-hk') ||
-    langLower.startsWith('zh-mo');
+    !langLower.startsWith('zh-hans') &&
+    (langLower === 'zh-hant' ||
+      langLower.startsWith('zh-hant-') ||
+      langLower.startsWith('zh-tw') ||
+      langLower.startsWith('zh-hk') ||
+      langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
 
   const friendIdSet = useMemo(() => new Set(friends.map((f) => f.userId)), [friends]);

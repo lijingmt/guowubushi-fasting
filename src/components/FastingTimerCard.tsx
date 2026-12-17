@@ -42,7 +42,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     saveDailyWellness,
   } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [showSetupModal, setShowSetupModal] = useState(false);
@@ -932,7 +932,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
 
   const getTerms = () => {
     const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-    const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+    const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
     const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
     if (isHant) {
       return {
@@ -1204,7 +1204,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [selectedHours, setSelectedHours] = useState(initialHours);
