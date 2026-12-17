@@ -22,9 +22,15 @@ function emptySnapshot(): ClassicsHeatSnapshot {
   };
 }
 
-export function formatHeatCount(count: number): string {
+export function formatHeatCount(count: number, isZh = true): string {
   if (!Number.isFinite(count) || count <= 0) return '';
   const n = Math.floor(count);
+  if (!isZh) {
+    if (n >= 1000) {
+      return `${(n / 1000).toFixed(1)}k plays`;
+    }
+    return `${n} plays`;
+  }
   if (n >= 10000) {
     return `${(n / 10000).toFixed(1)}万次听`;
   }
@@ -93,14 +99,16 @@ async function loadCachedHeatSnapshot(): Promise<ClassicsHeatSnapshot> {
     let todayTotalPlays = 0;
     if (cacheRaw) {
       const parsed = JSON.parse(cacheRaw) as Partial<ClassicsHeatSnapshot>;
-      if (parsed.counts && typeof parsed.counts === 'object') {
-        cachedCounts = parsed.counts;
-      }
-      if (parsed.todayCounts && typeof parsed.todayCounts === 'object') {
-        cachedTodayCounts = parsed.todayCounts;
-      }
-      if (typeof parsed.todayTotalPlays === 'number') {
-        todayTotalPlays = parsed.todayTotalPlays;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        if (parsed.counts && typeof parsed.counts === 'object' && !Array.isArray(parsed.counts)) {
+          cachedCounts = parsed.counts;
+        }
+        if (parsed.todayCounts && typeof parsed.todayCounts === 'object' && !Array.isArray(parsed.todayCounts)) {
+          cachedTodayCounts = parsed.todayCounts;
+        }
+        if (typeof parsed.todayTotalPlays === 'number' && Number.isFinite(parsed.todayTotalPlays)) {
+          todayTotalPlays = parsed.todayTotalPlays;
+        }
       }
     }
     const counts = mergeMaxCounts(cachedCounts, localPlays);

@@ -29,7 +29,7 @@ export interface FoodPhotoScanOutcome {
   needsManualLabelFallback: boolean;
 }
 
-const OFF_USER_AGENT = 'NoonFast-GuowuBushi/1.0.65 (https://guowubushi.net)';
+const OFF_USER_AGENT = 'NoonFast-GuowuBushi/1.0.78 (https://guowubushi.net)';
 
 export async function lookupFoodByBarcode(
   barcode: string
@@ -68,7 +68,8 @@ export async function lookupFoodByBarcode(
 }
 
 export async function scanFoodPhotoForBarcodeOrLabel(
-  uri: string
+  uri: string,
+  isZh = true
 ): Promise<FoodPhotoScanOutcome> {
   if (Platform.OS === 'web' || !nativeVision?.scanFoodBarcodeAndLabel) {
     return {
@@ -103,7 +104,13 @@ export async function scanFoodPhotoForBarcodeOrLabel(
 
     const ocrResult = parseChineseNutritionLabelText(
       recognizedText,
-      barcodes.length > 0 ? `包装食品 (${barcodes[0]})` : '营养成分表识别餐食'
+      isZh
+        ? barcodes.length > 0
+          ? `包装食品 (${barcodes[0]})`
+          : '营养成分表识别餐食'
+        : barcodes.length > 0
+        ? `Packaged Food (${barcodes[0]})`
+        : 'Scanned Nutrition Label'
     );
     if (ocrResult) {
       const bound: ParsedNutritionResult = barcodes[0]

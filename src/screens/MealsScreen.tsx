@@ -184,7 +184,7 @@ export const MealsScreen: React.FC = () => {
       setScanningBarcode(true);
       setScanStatusText(isZh ? '正在识别条形码 / 二维码与包装营养成分表…' : tx(language, "Scanning barcode & nutrition label…"));
       setScanAttribution(null);
-      const outcome = await scanFoodPhotoForBarcodeOrLabel(res.assets[0].uri);
+      const outcome = await scanFoodPhotoForBarcodeOrLabel(res.assets[0].uri, isZh);
       if (outcome.barcodes[0]) {
         setBarcodeInput(outcome.barcodes[0]);
         setScanDraftBarcode(outcome.barcodes[0]);

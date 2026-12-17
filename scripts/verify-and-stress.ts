@@ -9354,6 +9354,36 @@ async function main() {
     );
   });
 
+  await runSection('168. Sprint 76: Cloud Classics Download Dedupe/Cancel, Heat Count & Food Scanner 15-Lang CJK-Leak Fixes', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    assert.strictEqual(formatHeatCount(128), '128次听');
+    assert.strictEqual(formatHeatCount(128, false), '128 plays');
+    assert.strictEqual(formatHeatCount(12500, false), '12.5k plays');
+    assert.strictEqual(/[\u4e00-\u9fff]/.test(formatHeatCount(12500, false)), false);
+
+    const syncSrc = fs.readFileSync(path.join(repoRoot, 'src/services/classicsSyncManager.ts'), 'utf8');
+    assert.ok(
+      syncSrc.includes('inFlightClassicDownloads') &&
+      syncSrc.includes('inFlightClassicProgress') &&
+      syncSrc.includes('createDownloadResumable') &&
+      syncSrc.includes('resumable.cancelAsync()') &&
+      syncSrc.includes('cancelActiveBackgroundClassicsSync();\n  downloadedCacheSet.clear()'),
+      'classicsSyncManager.ts missing in-flight download dedupe, cancellable timeout, or clearSyncedCloudClassics cancellation'
+    );
+
+    const blSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const heatCalls = blSrc.match(/formatHeatCount\([^)]*\)/g) || [];
+    assert.strictEqual(heatCalls.length, 3);
+    assert.ok(heatCalls.every((c) => c.includes(', isZh)')), 'BedtimeListeningScreen must pass isZh to every formatHeatCount call');
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes('scanFoodPhotoForBarcodeOrLabel(res.assets[0].uri, isZh)'),
+      'MealsScreen.tsx must pass isZh to scanFoodPhotoForBarcodeOrLabel'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

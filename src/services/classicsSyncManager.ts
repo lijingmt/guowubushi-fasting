@@ -38,6 +38,8 @@ export interface ClassicsSyncSnapshot {
 
 const downloadedCacheSet = new Set<string>();
 const downloadedBytesMap = new Map<string, number>();
+const inFlightClassicDownloads = new Map<string, Promise<string | null>>();
+const inFlightClassicProgress = new Map<string, Set<(pct: number) => void>>();
 const DOWNLOAD_TIMEOUT_MS = 25000;
 let activeSyncGeneration = 0;
 
@@ -199,14 +201,36 @@ export async function getClassicsSyncSummary(
 async function downloadWithTimeout(
   url: string,
   destPath: string,
-  timeoutMs: number
+  timeoutMs: number,
+  onProgress?: (pct: number) => void
 ): Promise<FileSystem.FileSystemDownloadResult | null> {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  const resumable = FileSystem.createDownloadResumable(
+    url,
+    destPath,
+    {},
+    (progress) => {
+      if (progress.totalBytesExpectedToWrite > 0 && onProgress) {
+        const pct = Math.min(
+          99,
+          Math.max(
+            15,
+            Math.round((progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100)
+          )
+        );
+        onProgress(pct);
+      }
+    }
+  );
   try {
     const timeoutPromise = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), timeoutMs);
+      timer = setTimeout(() => {
+        void resumable.cancelAsync().catch(() => {});
+        resolve(null);
+      }, timeoutMs);
     });
-    return await Promise.race([FileSystem.downloadAsync(url, destPath), timeoutPromise]);
+    const res = await Promise.race([resumable.downloadAsync(), timeoutPromise]);
+    return res ?? null;
   } finally {
     if (timer) {
       clearTimeout(timer);
@@ -228,6 +252,28 @@ export async function downloadSingleClassic(
     return existing;
   }
 
+  let listeners = inFlightClassicProgress.get(item.filename);
+  if (!listeners) {
+    listeners = new Set();
+    inFlightClassicProgress.set(item.filename, listeners);
+  }
+  if (onProgressPct) {
+    listeners.add(onProgressPct);
+  }
+
+  const existingDownload = inFlightClassicDownloads.get(item.filename);
+  if (existingDownload) {
+    return existingDownload;
+  }
+
+  const emitProgress = (pct: number) => {
+    const active = inFlightClassicProgress.get(item.filename);
+    if (!active) return;
+    for (const cb of active) {
+      cb(pct);
+    }
+  };
+
   await ensureSyncDir();
   const dest = getCloudClassicPath(item.filename);
   const tmp = `${dest}.tmp`;
@@ -236,33 +282,40 @@ export async function downloadSingleClassic(
     ...(item.mirrorUrls || []),
   ].filter((u, idx, arr) => isTrustedArchiveUrl(u) && arr.indexOf(u) === idx);
 
-  try {
-    onProgressPct?.(15);
-    for (const url of candidateUrls) {
-      try {
-        await FileSystem.deleteAsync(tmp, { idempotent: true });
-        const res = await downloadWithTimeout(url, tmp, DOWNLOAD_TIMEOUT_MS);
-        if (res && res.status >= 200 && res.status < 300) {
-          const info = await FileSystem.getInfoAsync(tmp);
-          if (info.exists && typeof info.size === 'number' && info.size >= 30720) {
-            await FileSystem.deleteAsync(dest, { idempotent: true });
-            await FileSystem.moveAsync({ from: tmp, to: dest });
-            downloadedCacheSet.add(item.filename);
-            downloadedBytesMap.set(item.filename, info.size);
-            onProgressPct?.(100);
-            return dest;
+  const job = (async (): Promise<string | null> => {
+    try {
+      emitProgress(15);
+      for (const url of candidateUrls) {
+        try {
+          await FileSystem.deleteAsync(tmp, { idempotent: true });
+          const res = await downloadWithTimeout(url, tmp, DOWNLOAD_TIMEOUT_MS, emitProgress);
+          if (res && res.status >= 200 && res.status < 300) {
+            const info = await FileSystem.getInfoAsync(tmp);
+            if (info.exists && typeof info.size === 'number' && info.size >= 30720) {
+              await FileSystem.deleteAsync(dest, { idempotent: true });
+              await FileSystem.moveAsync({ from: tmp, to: dest });
+              downloadedCacheSet.add(item.filename);
+              downloadedBytesMap.set(item.filename, info.size);
+              emitProgress(100);
+              return dest;
+            }
           }
+        } catch {
+          // Try next permanent public mirror
         }
-      } catch {
-        // Try next permanent public mirror
       }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+      inFlightClassicDownloads.delete(item.filename);
+      inFlightClassicProgress.delete(item.filename);
     }
-  } catch {
-    // Graceful network failure
-  } finally {
-    await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
-  }
-  return null;
+  })();
+
+  inFlightClassicDownloads.set(item.filename, job);
+  return job;
 }
 
 export interface BackgroundSyncOptions {
@@ -385,6 +438,7 @@ export async function startBackgroundClassicsSync({
 }
 
 export async function clearSyncedCloudClassics(): Promise<void> {
+  cancelActiveBackgroundClassicsSync();
   downloadedCacheSet.clear();
   downloadedBytesMap.clear();
   if (!CLASSICS_SYNC_DIR || Platform.OS === 'web') return;
