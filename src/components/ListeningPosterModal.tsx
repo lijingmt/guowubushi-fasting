@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Pressable,
   Share,
   StyleSheet,
   Text,
@@ -115,6 +116,11 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
         <View
           style={[
             styles.sheet,

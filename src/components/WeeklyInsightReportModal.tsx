@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Pressable,
   ScrollView,
   Share,
   StyleSheet,
@@ -116,6 +117,11 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
         <View
           style={[
             styles.sheet,

@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -303,6 +304,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
         <View
           style={[
             styles.sheet,

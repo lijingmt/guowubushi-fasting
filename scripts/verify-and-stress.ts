@@ -14200,6 +14200,81 @@ async function main() {
     );
   });
 
+  await runSection('263. Sprint 171 — Global 100% Dismissible Transparent Modal Tap-Outside Backdrop Dismiss Invariant Across Entire src/ Tree', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const srcRoot = path.join(repoRoot, 'src');
+    const offenders: string[] = [];
+
+    const scanModals = (text: string, relPath: string) => {
+      const re = /<Modal\s+/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(text)) !== null) {
+        const start = m.index;
+        let i = start + 6;
+        let brace = 0;
+        let str: string | null = null;
+        while (i < text.length) {
+          const ch = text[i];
+          if (str) {
+            if (ch === '\\' && i + 1 < text.length) {
+              i += 2;
+              continue;
+            }
+            if (ch === str) str = null;
+          } else {
+            if (ch === '"' || ch === "'" || ch === '`') {
+              str = ch;
+            } else if (ch === '{') {
+              brace++;
+            } else if (ch === '}') {
+              brace = Math.max(0, brace - 1);
+            } else if (ch === '>' && brace === 0) {
+              break;
+            }
+          }
+          i++;
+        }
+        const openTag = text.slice(start, i + 1);
+        re.lastIndex = i + 1;
+        if (!/\btransparent\b/.test(openTag)) continue;
+        if (/onRequestClose=\{\(\)\s*=>\s*\{\s*\}\}/.test(openTag)) continue;
+        const afterOpen = text.slice(i + 1, i + 700);
+        const hasBackdropDismiss =
+          /StyleSheet\.absoluteFill|<Pressable[\s\S]{0,180}onPress=|activeOpacity=\{1\}[\s\S]{0,160}onPress=/.test(
+            afterOpen
+          );
+        if (!hasBackdropDismiss) {
+          const line = text.slice(0, start).split('\n').length;
+          offenders.push(`${relPath}:${line}`);
+        }
+      }
+    };
+
+    const walkTsx = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkTsx(full);
+        } else if (entry.name.endsWith('.tsx')) {
+          const relPath = path.relative(repoRoot, full);
+          scanModals(fs.readFileSync(full, 'utf8'), relPath);
+        }
+      }
+    };
+    walkTsx(srcRoot);
+    assert.deepEqual(
+      offenders,
+      [],
+      `Found dismissible transparent Modals in src/ missing backdrop dismiss: ${offenders.join(', ')}`
+    );
+
+    const proSrc = fs.readFileSync(path.join(srcRoot, 'components/ProStoreModal.tsx'), 'utf8');
+    assert.ok(
+      proSrc.includes('onPress={closeProStore}') && proSrc.includes('onPress={dismissTeaThankYou}'),
+      'ProStoreModal.tsx missing backdrop Pressable close handlers'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

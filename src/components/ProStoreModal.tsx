@@ -4,6 +4,7 @@ import {
   Linking,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -237,6 +238,11 @@ export const ProStoreModal: React.FC = () => {
         onRequestClose={closeProStore}
       >
         <View style={styles.overlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={closeProStore}
+          />
           <View
             style={[
               styles.sheet,
@@ -739,6 +745,11 @@ export const ProStoreModal: React.FC = () => {
         onRequestClose={dismissTeaThankYou}
       >
         <View style={styles.overlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={dismissTeaThankYou}
+          />
           <View
             style={[
               styles.thankCard,
