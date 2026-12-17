@@ -122,7 +122,7 @@ export function buildOnboardingBlueprint(params: {
   traditionalMode?: boolean;
 }): Blueprint28Day {
   const tierConfig =
-    params?.fastingTier && FASTING_TIERS[params.fastingTier]
+    params?.fastingTier && Object.prototype.hasOwnProperty.call(FASTING_TIERS, params.fastingTier)
       ? FASTING_TIERS[params.fastingTier]
       : FASTING_TIERS.beginner;
   const challengeId: OnboardingChallenge = params?.challenge || 'late_cravings';
@@ -193,7 +193,7 @@ export function buildOnboardingBlueprint(params: {
     {
       time: cutoffClock,
       icon: '🧭',
-      titleZh: `准时止食 (${tierConfig.eatingHours}:${tierConfig.fastingHours})`,
+      titleZh: `准时止食 (${tierConfig.ratio})`,
       titleEn: `Kitchen Closed (${tierConfig.fastingHours}h Fast)`,
       titleEs: `Cierre (${tierConfig.fastingHours}h Ayuno)`,
       detailZh: '开启计时，无糖温水/清茶润喉',
@@ -238,7 +238,10 @@ export function buildOnboardingBlueprint(params: {
     },
   };
 
-  const outcome = outcomeByGoal[params.fastingGoal] || outcomeByGoal.gut_sleep;
+  const outcome =
+    params?.fastingGoal && Object.prototype.hasOwnProperty.call(outcomeByGoal, params.fastingGoal)
+      ? outcomeByGoal[params.fastingGoal]
+      : outcomeByGoal.gut_sleep;
 
   return {
     challengeMeta,

@@ -114,9 +114,9 @@ export function calculatePilgrimageKm(
 ): number {
   const finiteNonNeg = (n: unknown): number =>
     typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
-  const daysKm = finiteNonNeg(stats?.completedDays) * 12;
+  const daysKm = Math.floor(finiteNonNeg(stats?.completedDays)) * 12;
   const meditationKm = Math.floor(finiteNonNeg(stats?.totalMeditationMinutes) / 15) * 3;
-  const sessionKm = finiteNonNeg(stats?.totalSingleFastingSessions) * 5;
+  const sessionKm = Math.floor(finiteNonNeg(stats?.totalSingleFastingSessions)) * 5;
   return daysKm + meditationKm + sessionKm;
 }
 

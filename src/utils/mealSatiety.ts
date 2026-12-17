@@ -211,9 +211,9 @@ export function computeMealSatietyScore(params: {
   calories: number;
   qualityTags?: MealQualityTag[];
 }): number {
-  const protein = Number.isFinite(params.proteinGrams) ? Math.max(0, params.proteinGrams || 0) : 0;
-  const calories = Number.isFinite(params.calories) ? Math.max(1, params.calories) : 1;
-  const tags = params.qualityTags || [];
+  const protein = Number.isFinite(params?.proteinGrams) ? Math.max(0, params?.proteinGrams || 0) : 0;
+  const calories = Number.isFinite(params?.calories) ? Math.max(1, params.calories) : 1;
+  const tags = Array.isArray(params?.qualityTags) ? params.qualityTags : [];
 
   const tagBase = computeMealQualityScore(tags).score; // 0..100
   const proteinDensityPct = (protein * 4) / calories; // target >= 0.25 (25% calories from protein)
@@ -245,7 +245,7 @@ export function getDailySatietySummary(
   dailyProteinGoalGrams = 70
 ): DailySatietySummary {
   const goal = Number.isFinite(dailyProteinGoalGrams)
-    ? Math.max(30, Math.round(dailyProteinGoalGrams || 70))
+    ? Math.max(30, Math.min(400, Math.round(dailyProteinGoalGrams || 70)))
     : 70;
   const safeMeals = Array.isArray(meals)
     ? meals.filter((m): m is MealRecord => Boolean(m) && typeof m === 'object')
@@ -271,10 +271,11 @@ export function getDailySatietySummary(
   let scoreSum = 0;
 
   for (const meal of safeMeals) {
+    const safeTags = Array.isArray(meal.qualityTags) ? meal.qualityTags : [];
     totalCalories += Number.isFinite(meal.calories) ? Math.max(0, meal.calories) : 0;
     const protein = Number.isFinite(meal.proteinGrams)
       ? Math.max(0, meal.proteinGrams || 0)
-      : meal.qualityTags?.includes('protein')
+      : safeTags.includes('protein')
       ? 25
       : 10;
     totalProteinGrams += protein;
@@ -284,7 +285,7 @@ export function getDailySatietySummary(
         : computeMealSatietyScore({
             proteinGrams: protein,
             calories: meal.calories,
-            qualityTags: meal.qualityTags,
+            qualityTags: safeTags,
           });
     scoreSum += score;
   }

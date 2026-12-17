@@ -1,4 +1,4 @@
-import { addLocalDays, diffLocalDays, getLocalDateString } from './date';
+import { addLocalDays, diffLocalDays, getLocalDateString, isValidDateString } from './date';
 
 export type AthleteDayPhase = 'training' | 'pre_game' | 'game_day' | 'recovery';
 export type AthleteCampStage = 'base_camp' | 'peak_restraint' | 'final_taper' | 'game_day';
@@ -134,7 +134,7 @@ export function computeAthleteCountdown(
   eventDate?: string,
   today: string = getLocalDateString()
 ): AthleteCountdownSnapshot {
-  if (!eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+  if (!eventDate || !isValidDateString(eventDate)) {
     return {
       hasEvent: false,
       daysLeft: null,
@@ -151,7 +151,8 @@ export function computeAthleteCountdown(
     };
   }
 
-  const daysLeft = diffLocalDays(eventDate, today);
+  const safeToday = isValidDateString(today) ? today : getLocalDateString();
+  const daysLeft = diffLocalDays(eventDate, safeToday);
 
   if (daysLeft <= 0) {
     return {
@@ -230,8 +231,11 @@ export function computeAthleteCampStreak(
   if (!campCheckIns || typeof campCheckIns !== 'object' || Array.isArray(campCheckIns)) return 0;
   const safeToday = typeof today === 'string' && today.length > 0 ? today : getLocalDateString();
   let streak = 0;
-  let cursor = campCheckIns[safeToday] ? safeToday : addLocalDays(safeToday, -1);
-  while (campCheckIns[cursor] && streak < 3650) {
+  let cursor =
+    Object.prototype.hasOwnProperty.call(campCheckIns, safeToday) && campCheckIns[safeToday]
+      ? safeToday
+      : addLocalDays(safeToday, -1);
+  while (Object.prototype.hasOwnProperty.call(campCheckIns, cursor) && campCheckIns[cursor] && streak < 3650) {
     streak += 1;
     const nextCursor = addLocalDays(cursor, -1);
     if (nextCursor === cursor) break;

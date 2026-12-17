@@ -15920,6 +15920,53 @@ async function main() {
     assert.equal(smClean.topDistraction, 'greed');
   });
 
+  await runSection('297. Sprint 205 — Onboarding Blueprint Ratio/Prototype Fix, Athlete Calendar/Prototype Safety, MealSatiety Tag/Goal Bounds & Pilgrimage Integer Km', () => {
+    const protoBp = buildOnboardingBlueprint({
+      fastingGoal: 'toString' as any,
+      fastingTier: 'toString' as any,
+    });
+    assert.ok(
+      protoBp.dailySchedule[2].titleZh.includes('14:10') && !protoBp.dailySchedule[2].titleZh.includes('10:14'),
+      'Expected beginner ratio 14:10 (not inverted 10:14)'
+    );
+    const midBp = buildOnboardingBlueprint({
+      fastingGoal: 'gut_sleep',
+      fastingTier: 'intermediate',
+    });
+    assert.ok(
+      midBp.dailySchedule[2].titleZh.includes('16:8') && !midBp.dailySchedule[2].titleZh.includes('8:16'),
+      'Expected intermediate ratio 16:8 (not inverted 8:16)'
+    );
+
+    const badFebCountdown = computeAthleteCountdown('2026-02-31', '2026-02-20');
+    assert.equal(badFebCountdown.hasEvent, false);
+    assert.equal(computeAthleteCampStreak({}, 'toString'), 0);
+
+    const satBounded = getDailySatietySummary(
+      [
+        {
+          id: 'm1',
+          date: '2026-12-17',
+          type: 'lunch',
+          name: 'Chicken',
+          calories: 500,
+          qualityTags: 'protein' as any,
+        } as any,
+      ],
+      999999
+    );
+    assert.equal(satBounded.proteinGoalGrams, 400);
+
+    assert.equal(
+      calculatePilgrimageKm({
+        completedDays: 2.7,
+        totalMeditationMinutes: 35,
+        totalSingleFastingSessions: 1.9,
+      }),
+      35
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
