@@ -71,6 +71,7 @@ import {
 import {
   claimAudioChannel,
   getActiveAudioChannel,
+  getAudioClaimGeneration,
   registerAudioChannel,
   releaseAudioChannel,
 } from '../services/audioCoordinator';
@@ -627,7 +628,7 @@ export const BedtimeListeningScreen: React.FC = () => {
 
     const curResume = resumeMapRef.current;
     if (Object.keys(curResume).some((k) => revokedSet.has(k))) {
-      const cleaned: Record<string, ClassicResumeEntry> = {};
+      const cleaned: Record<string, ClassicResumeEntry> = Object.create(null);
       for (const [k, v] of Object.entries(curResume)) {
         if (!revokedSet.has(k)) cleaned[k] = v;
       }
@@ -1044,6 +1045,13 @@ export const BedtimeListeningScreen: React.FC = () => {
     let rem = minutes * 60;
     setSleepRemSec(rem);
     sleepIntervalRef.current = setInterval(() => {
+      if (!mountedRef.current) {
+        if (sleepIntervalRef.current) {
+          clearInterval(sleepIntervalRef.current);
+          sleepIntervalRef.current = null;
+        }
+        return;
+      }
       rem -= 1;
       setSleepRemSec(Math.max(0, rem));
       if (rem > 0 && rem <= 10) {
@@ -1228,13 +1236,14 @@ export const BedtimeListeningScreen: React.FC = () => {
     const reqId = ++playRequestIdRef.current;
     const stillOwner = await claimAudioChannel('listening');
     if (!stillOwner) return;
+    const claimGen = getAudioClaimGeneration();
     if (!mountedRef.current) {
       releaseAudioChannel('listening');
       return;
     }
     if (reqId !== playRequestIdRef.current) return;
     setSelectedItem(item);
-    lineYMapRef.current = {};
+    lineYMapRef.current = Object.create(null);
     lastScrolledLineRef.current = -1;
     lastUiPosUpdateRef.current = -1000;
     lastNowPlayingRef.current = { key: '', at: 0 };
@@ -1273,7 +1282,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         })
         .catch(() => {});
     }
-    await Promise.all([stopMain(), syncAccompanimentWithPlayback(false)]);
+    await Promise.all([stopMain({ skipClearNowPlaying: true }), syncAccompanimentWithPlayback(false)]);
     if (reqId !== playRequestIdRef.current) return;
     setLoadingPct(5);
     try {
@@ -1375,11 +1384,16 @@ export const BedtimeListeningScreen: React.FC = () => {
         volume: 1.0,
         isLooping: item.subType === 'scripture',
       });
-      if (reqId !== playRequestIdRef.current || !mountedRef.current) {
+      if (
+        reqId !== playRequestIdRef.current || !mountedRef.current ||
+        getActiveAudioChannel() !== 'listening'
+      ) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
         if (!mountedRef.current) {
-          releaseAudioChannel('listening');
+          releaseAudioChannel('listening', claimGen);
+        } else {
+          setLoadingPct(null);
         }
         return;
       }
@@ -1600,12 +1614,16 @@ export const BedtimeListeningScreen: React.FC = () => {
         await Promise.all([mainSoundRef.current.pauseAsync(), syncAccompanimentWithPlayback(false)]);
       } else {
         if (!(await claimAudioChannel('listening'))) return;
+        const claimGen = getAudioClaimGeneration();
         if (!mountedRef.current) {
           releaseAudioChannel('listening');
           return;
         }
         const currentMain = mainSoundRef.current;
-        if (!currentMain) return;
+        if (!currentMain) {
+          releaseAudioChannel('listening', claimGen);
+          return;
+        }
         const dur = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
         if (dur > 0 && (status.didJustFinish || (status.positionMillis ?? 0) >= dur - 350)) {
           await currentMain.setPositionAsync(0);

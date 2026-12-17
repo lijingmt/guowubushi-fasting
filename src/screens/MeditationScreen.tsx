@@ -1641,11 +1641,11 @@ export const MeditationScreen = () => {
       return;
     }
     if (!(await claimAudioChannel('meditation'))) return;
-    if (scriptureIdRef.current !== nextId) return;
     if (!isTimerRunningRef.current) {
       releaseAudioChannel('meditation');
       return;
     }
+    if (scriptureIdRef.current !== nextId) return;
     setIsScripturePausedInSession(false);
     void startScripturePlayback(
       nextId,

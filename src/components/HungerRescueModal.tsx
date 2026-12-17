@@ -23,6 +23,8 @@ import {
 } from '../services/meditationScriptureAudio';
 import {
   claimAudioChannel,
+  getActiveAudioChannel,
+  getAudioClaimGeneration,
   registerAudioChannel,
   releaseAudioChannel,
 } from '../services/audioCoordinator';
@@ -73,6 +75,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const bellSoundRef = useRef<Audio.Sound | null>(null);
   const breathScale = useRef(new Animated.Value(0.85)).current;
   const audioGenRef = useRef(0);
+  const rainGenRef = useRef(0);
   const completingRef = useRef(false);
   const drinkingWaterRef = useRef(false);
   const togglingRainRef = useRef(false);
@@ -92,6 +95,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
   const stopAllAudio = async () => {
     audioGenRef.current += 1;
+    rainGenRef.current += 1;
     const rain = rainSoundRef.current;
     rainSoundRef.current = null;
     const bell = bellSoundRef.current;
@@ -136,10 +140,14 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       const myGen = ++audioGenRef.current;
       void (async () => {
         if (!(await claimAudioChannel('hunger_rescue'))) return;
+        const claimGen = getAudioClaimGeneration();
         if (audioGenRef.current !== myGen || !isMountedRef.current) {
           if (!isMountedRef.current || !rainSoundRef.current) {
-            releaseAudioChannel('hunger_rescue');
+            releaseAudioChannel('hunger_rescue', claimGen);
           }
+          return;
+        }
+        if (getActiveAudioChannel() !== 'hunger_rescue') {
           return;
         }
         try {
@@ -147,10 +155,14 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             mokugyoTempo: 'off',
             language: languageRef.current,
           });
-          if (audioGenRef.current !== myGen || !isMountedRef.current) {
+          if (
+            audioGenRef.current !== myGen ||
+            !isMountedRef.current ||
+            getActiveAudioChannel() !== 'hunger_rescue'
+          ) {
             await stopScripturePlayback().catch(() => {});
             if (!isMountedRef.current || !rainSoundRef.current) {
-              releaseAudioChannel('hunger_rescue');
+              releaseAudioChannel('hunger_rescue', claimGen);
             }
           }
         } catch {
@@ -229,11 +241,16 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         }
         return;
       }
-      const myGen = ++audioGenRef.current;
+      const myRainGen = ++rainGenRef.current;
       if (!(await claimAudioChannel('hunger_rescue'))) return;
-      if (audioGenRef.current !== myGen || !isMountedRef.current) {
+      const claimGen = getAudioClaimGeneration();
+      if (
+        rainGenRef.current !== myRainGen ||
+        !isMountedRef.current ||
+        getActiveAudioChannel() !== 'hunger_rescue'
+      ) {
         if (!isMountedRef.current || (rescueMode !== 'zen2m' && !rainSoundRef.current)) {
-          releaseAudioChannel('hunger_rescue');
+          releaseAudioChannel('hunger_rescue', claimGen);
         }
         return;
       }
@@ -242,11 +259,15 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         require('../../assets/sounds/rain.mp3'),
         { isLooping: true, shouldPlay: true, volume: 0.45 }
       );
-      if (audioGenRef.current !== myGen || !isMountedRef.current) {
+      if (
+        rainGenRef.current !== myRainGen ||
+        !isMountedRef.current ||
+        getActiveAudioChannel() !== 'hunger_rescue'
+      ) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
         if (!isMountedRef.current || (rescueMode !== 'zen2m' && !rainSoundRef.current)) {
-          releaseAudioChannel('hunger_rescue');
+          releaseAudioChannel('hunger_rescue', claimGen);
         }
         return;
       }

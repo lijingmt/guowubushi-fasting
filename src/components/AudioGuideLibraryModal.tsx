@@ -24,6 +24,8 @@ import { getCachedOrDownloadGuideUri, shareOfflineClassicAudio } from '../servic
 import { getBundledGuideAsset } from '../data/bundledClassicsRequires';
 import {
   claimAudioChannel,
+  getActiveAudioChannel,
+  getAudioClaimGeneration,
   registerAudioChannel,
   releaseAudioChannel,
 } from '../services/audioCoordinator';
@@ -183,6 +185,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     const reqId = ++playRequestIdRef.current;
     const stillOwner = await claimAudioChannel('audio_guide');
     if (!stillOwner) return;
+    const claimGen = getAudioClaimGeneration();
     if (!isMountedRef.current) {
       releaseAudioChannel('audio_guide');
       return;
@@ -233,10 +236,18 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         source,
         { shouldPlay: true, rate: rateRef.current, shouldCorrectPitch: true, volume: 1.0 }
       );
-      if (reqId !== playRequestIdRef.current) {
+      if (
+        reqId !== playRequestIdRef.current ||
+        !isMountedRef.current ||
+        getActiveAudioChannel() !== 'audio_guide'
+      ) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
-        if (isMountedRef.current) setDownloadPct(null);
+        if (!isMountedRef.current) {
+          releaseAudioChannel('audio_guide', claimGen);
+        } else {
+          setDownloadPct(null);
+        }
         return;
       }
       soundRef.current = sound;
@@ -289,13 +300,16 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         releaseAudioChannel('audio_guide');
       } else {
         if (!(await claimAudioChannel('audio_guide'))) return;
+        const claimGen = getAudioClaimGeneration();
         if (!isMountedRef.current) {
           releaseAudioChannel('audio_guide');
           return;
         }
         const currentSound = soundRef.current;
-        if (!currentSound) return;
-        if (currentSound !== initialSound) return;
+        if (!currentSound || currentSound !== initialSound) {
+          releaseAudioChannel('audio_guide', claimGen);
+          return;
+        }
         if (status.durationMillis && status.positionMillis >= status.durationMillis - 300) {
           await currentSound.setPositionAsync(0);
         }

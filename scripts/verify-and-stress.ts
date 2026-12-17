@@ -10277,7 +10277,8 @@ async function main() {
       medSrc.includes('const sessionId = ++audioSessionIdRef.current;') &&
       medSrc.includes('const sessionId = await stopBackgroundSound();') &&
       medSrc.includes('if (audioSessionIdRef.current !== sessionId) return;') &&
-      medSrc.includes("if (!(await claimAudioChannel('meditation'))) return;\n    if (scriptureIdRef.current !== nextId) return;"),
+      (medSrc.includes("if (!(await claimAudioChannel('meditation'))) return;\n    if (scriptureIdRef.current !== nextId) return;") ||
+        medSrc.includes("if (!(await claimAudioChannel('meditation'))) return;\n    if (!isTimerRunningRef.current)")),
       'MeditationScreen.tsx missing synchronous audioSessionId race guard or awaited claimAudioChannel on in-session scripture switch'
     );
 
@@ -10287,7 +10288,8 @@ async function main() {
       bedSrc.includes('ambientGenRef') &&
       bedSrc.includes('if (rem <= 0) {\n        if (sleepIntervalRef.current) {\n          clearInterval(sleepIntervalRef.current);') &&
       bedSrc.includes('playRequestIdRef.current += 1;\n    startSleepTimer(0);') &&
-      bedSrc.includes('const currentMain = mainSoundRef.current;\n        if (!currentMain) return;'),
+      (bedSrc.includes('const currentMain = mainSoundRef.current;\n        if (!currentMain) return;') ||
+        bedSrc.includes("const currentMain = mainSoundRef.current;\n        if (!currentMain) {\n          releaseAudioChannel('listening', claimGen);")),
       'BedtimeListeningScreen.tsx missing accompaniment generation guards, sleep-timer interval cleanup, or post-claim null guard'
     );
   });
@@ -10345,7 +10347,8 @@ async function main() {
     const guideSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
     assert.ok(
       guideSrc.includes('setSleepMin(0);') &&
-      guideSrc.includes('const currentSound = soundRef.current;\n        if (!currentSound) return;'),
+      (guideSrc.includes('const currentSound = soundRef.current;\n        if (!currentSound) return;') ||
+        guideSrc.includes("const currentSound = soundRef.current;\n        if (!currentSound || currentSound !== initialSound) {\n          releaseAudioChannel('audio_guide', claimGen);")),
       'AudioGuideLibraryModal.tsx missing sleep-timer pill reset or post-claim null guard'
     );
   });
@@ -18007,6 +18010,107 @@ async function main() {
         frSrc.includes("navigation.navigate('FriendDetail', { userId: friend.userId, nickname: baseFriendName })"),
         'FriendsScreen FriendDetail navigation should pass clean baseFriendName'
       );
+    }
+  );
+
+  await runSection(
+    '335. Sprint 243 — BedtimeListening Audio Mutex Overlap Fix & Multi-Channel Ownership Hardening (Listening / AudioGuide / HungerRescue / Meditation)',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const bedSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedSrc.includes('getAudioClaimGeneration') &&
+          bedSrc.includes('await Promise.all([stopMain({ skipClearNowPlaying: true }), syncAccompanimentWithPlayback(false)]);') &&
+          bedSrc.includes("getActiveAudioChannel() !== 'listening'") &&
+          bedSrc.includes("releaseAudioChannel('listening', claimGen)") &&
+          /if\s*\(!currentMain\)\s*\{\s*releaseAudioChannel\('listening',\s*claimGen\);\s*return;\s*\}/.test(
+            bedSrc
+          ) &&
+          /sleepIntervalRef\.current\s*=\s*setInterval\(\(\)\s*=>\s*\{\s*if\s*\(!mountedRef\.current\)/.test(
+            bedSrc
+          ) &&
+          bedSrc.includes('const cleaned: Record<string, ClassicResumeEntry> = Object.create(null);') &&
+          bedSrc.includes('lineYMapRef.current = Object.create(null);'),
+        'BedtimeListeningScreen missing skipClearNowPlaying stopMain fix, ownership guards, sleep unmount guard, or null-proto maps'
+      );
+
+      const guideSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        guideSrc.includes('getAudioClaimGeneration') &&
+          guideSrc.includes("getActiveAudioChannel() !== 'audio_guide'") &&
+          guideSrc.includes("releaseAudioChannel('audio_guide', claimGen)") &&
+          /if\s*\(!currentSound\s*\|\|\s*currentSound\s*!==\s*initialSound\)\s*\{\s*releaseAudioChannel\('audio_guide',\s*claimGen\);/.test(
+            guideSrc
+          ),
+        'AudioGuideLibraryModal missing active channel guard or snapshot-mismatch release'
+      );
+
+      const hungerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/HungerRescueModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        hungerSrc.includes('const rainGenRef = useRef(0);') &&
+          /stopAllAudio[\s\S]*audioGenRef\.current\s*\+=\s*1;\s*rainGenRef\.current\s*\+=\s*1;/.test(
+            hungerSrc
+          ) &&
+          hungerSrc.includes('const myRainGen = ++rainGenRef.current;') &&
+          hungerSrc.includes("getActiveAudioChannel() !== 'hunger_rescue'") &&
+          hungerSrc.includes("releaseAudioChannel('hunger_rescue', claimGen)"),
+        'HungerRescueModal missing dedicated rainGenRef separation or active channel guards'
+      );
+
+      const medSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /if\s*\(!\(await claimAudioChannel\('meditation'\)\)\)\s*return;\s*if\s*\(!isTimerRunningRef\.current\)\s*\{\s*releaseAudioChannel\('meditation'\);\s*return;\s*\}\s*if\s*\(scriptureIdRef\.current\s*!==\s*nextId\)\s*return;/.test(
+          medSrc
+        ),
+        'MeditationScreen handleSelectScriptureInSession should check !isTimerRunningRef.current before scriptureIdRef mismatch'
+      );
+
+      const {
+        claimAudioChannel,
+        registerAudioChannel,
+        releaseAudioChannel,
+        getActiveAudioChannel,
+        resetAudioCoordinatorForTest,
+      } = await import('../src/services/audioCoordinator');
+      resetAudioCoordinatorForTest();
+      let listeningInterrupted = 0;
+      let meditationInterrupted = 0;
+      const unsubL = registerAudioChannel('listening', () => {
+        listeningInterrupted += 1;
+        releaseAudioChannel('listening');
+      });
+      const unsubM = registerAudioChannel('meditation', () => {
+        meditationInterrupted += 1;
+        releaseAudioChannel('meditation');
+      });
+      try {
+        assert.equal(await claimAudioChannel('listening'), true);
+        assert.equal(meditationInterrupted, 1);
+        assert.equal(getActiveAudioChannel(), 'listening');
+        assert.equal(await claimAudioChannel('meditation'), true);
+        assert.equal(listeningInterrupted, 1);
+        assert.equal(getActiveAudioChannel(), 'meditation');
+        assert.equal(await claimAudioChannel('listening'), true);
+        assert.equal(meditationInterrupted, 2);
+        assert.equal(getActiveAudioChannel(), 'listening');
+      } finally {
+        unsubL();
+        unsubM();
+        resetAudioCoordinatorForTest();
+      }
     }
   );
 
