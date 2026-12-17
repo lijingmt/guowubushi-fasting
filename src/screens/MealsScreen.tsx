@@ -1325,7 +1325,14 @@ export const MealsScreen: React.FC = () => {
               styles.modalContent,
               {
                 backgroundColor: colors.card,
+                maxWidth: rl.modalMaxWidth,
+                width: '100%',
+                alignSelf: 'center',
                 paddingBottom: Math.max(20, insets.bottom + 12),
+              },
+              rl.isDualColumn && {
+                borderRadius: 22,
+                marginBottom: Math.max(20, insets.bottom + 12),
               },
             ]}
           >
@@ -1652,7 +1659,14 @@ export const MealsScreen: React.FC = () => {
               styles.modalContent,
               {
                 backgroundColor: colors.card,
+                maxWidth: rl.modalMaxWidth,
+                width: '100%',
+                alignSelf: 'center',
                 paddingBottom: Math.max(20, insets.bottom + 12),
+              },
+              rl.isDualColumn && {
+                borderRadius: 22,
+                marginBottom: Math.max(20, insets.bottom + 12),
               },
             ]}
           >

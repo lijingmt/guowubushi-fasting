@@ -4643,7 +4643,7 @@ export const MeditationScreen = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowSoundPicker(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: rs(360), maxHeight: '86%', marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 480), maxHeight: '86%', marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🎧 雙軌氛圍混音台' : isZh ? '🎧 双轨氛围混音台' : isEs ? '🎧 Mezclador Ambiental' : tx(language, "🎧 Dual Ambient Mixer")}
             </Text>

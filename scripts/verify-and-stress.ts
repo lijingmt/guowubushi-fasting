@@ -20409,6 +20409,31 @@ async function main() {
     }
   );
 
+  await runSection(
+    '374. Sprint 282 — Live rl.modalMaxWidth & Wide-Screen Modal Centering Across HomeScreen, StatsScreen, MeditationScreen & MealsScreen',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const modalScreenFiles = [
+        'src/screens/HomeScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+        'src/screens/MeditationScreen.tsx',
+        'src/screens/MealsScreen.tsx',
+      ];
+      for (const relPath of modalScreenFiles) {
+        const src = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+        assert.ok(
+          src.includes('useResponsiveLayout') && src.includes('rl.modalMaxWidth'),
+          `${relPath} missing live rl.modalMaxWidth on inline modals`
+        );
+      }
+      const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+      assert.ok(
+        !statsSrc.includes('maxWidth: 360'),
+        'StatsScreen.tsx must not hardcode static maxWidth: 360 on modals'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

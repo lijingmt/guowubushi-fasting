@@ -1537,7 +1537,7 @@ export const HomeScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowCalorieModal(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 480), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設定每日卡路里目標' : isZh ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
             </Text>
@@ -1608,7 +1608,7 @@ export const HomeScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowWaterModal(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 480), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設定每日飲水目標' : isZh ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
             </Text>
@@ -1739,7 +1739,17 @@ export const HomeScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowShareCardModal(false)}
           />
-          <View style={[styles.shareCardModalContent, { marginBottom: Math.max(0, insets.bottom) }]}>
+          <View
+            style={[
+              styles.shareCardModalContent,
+              {
+                maxWidth: Math.min(rl.modalMaxWidth, 500),
+                width: '100%',
+                alignSelf: 'center',
+                marginBottom: Math.max(0, insets.bottom),
+              },
+            ]}
+          >
             <Text style={styles.shareCardModalTitle}>
               {isHant ? '每日節氣日簽' : isZh ? '每日节气日签' : tx(language, "Daily Zen Card")}
             </Text>

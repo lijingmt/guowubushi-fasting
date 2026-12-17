@@ -1525,7 +1525,7 @@ export const StatsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowTargetModal(false)}
           />
-          <Card style={{ width: '100%', maxWidth: 360, padding: 18, marginBottom: Math.max(0, insets.bottom) }}>
+          <Card style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 460), padding: 18, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>
               {isHant ? `設定目標體重 (${useLb ? 'lb' : 'kg'})` : isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
             </Text>
@@ -1589,7 +1589,17 @@ export const StatsScreen: React.FC = () => {
         onRequestClose={() => setShowShareModal(false)}
       >
         <View style={[styles.shareModalContainer, { backgroundColor: colors.background }]}>
-          <View style={[styles.shareModalHeader, { paddingTop: Math.max(16, insets.top + 8) }]}>
+          <View
+            style={[
+              styles.shareModalHeader,
+              {
+                paddingTop: Math.max(16, insets.top + 8),
+                maxWidth: rl.singleColumnMaxWidth,
+                width: '100%',
+                alignSelf: 'center',
+              },
+            ]}
+          >
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
@@ -1606,7 +1616,14 @@ export const StatsScreen: React.FC = () => {
           <ScrollView
             showsVerticalScrollIndicator={false}
             style={styles.shareModalContent}
-            contentContainerStyle={styles.shareModalScrollContent}
+            contentContainerStyle={[
+              styles.shareModalScrollContent,
+              {
+                maxWidth: rl.singleColumnMaxWidth,
+                width: '100%',
+                alignSelf: 'center',
+              },
+            ]}
           >
             <AchievementShareCard
               stats={{
@@ -1639,7 +1656,7 @@ export const StatsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowReportModal(false)}
           />
-          <View style={{ width: '100%', maxWidth: 360, marginBottom: Math.max(0, insets.bottom) }}>
+          <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 480), marginBottom: Math.max(0, insets.bottom) }}>
             <View
               ref={reportCardRef}
               collapsable={false}
