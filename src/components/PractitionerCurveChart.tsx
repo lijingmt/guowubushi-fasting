@@ -163,7 +163,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
-        Haptics.selectionAsync().catch(() => {});
+        void Haptics.selectionAsync().catch(() => {});
         setSelectedIndex(nextIdx);
       },
       onPanResponderMove: (evt) => {
@@ -174,7 +174,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
-        Haptics.selectionAsync().catch(() => {});
+        void Haptics.selectionAsync().catch(() => {});
         setSelectedIndex(nextIdx);
       },
       onPanResponderRelease: () => {
@@ -260,7 +260,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
       monthsUnit: isHant ? '個月' : isZh ? '个月' : tx(language, 'months'),
       fastDone: isHant ? '過午守持' : isZh ? '过午已守' : tx(language, 'Fast Done'),
       noFast: isHant ? '未打卡' : isZh ? '未记录' : tx(language, 'No Fast'),
-      cumDays: isHant ? '累計' : isZh ? '累计' : tx(language, 'Cumulative Days'),
+      cumDays: isHant ? '累計' : isZh ? '累计' : tx(language, 'Cumulative'),
       legacyNote: isHant
         ? '對方更新版本後將同步每日曲線，當前展示週 / 月 / 年軌跡'
         : isZh
@@ -268,6 +268,11 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         : tx(language, 'Daily curve unlocks when practitioner updates'),
       rhythmStrip: isHant ? '近30日過午節奏' : isZh ? '近30日过午节奏' : tx(language, 'Daily Noon-Fast Rhythm'),
       emptyHint: isHant ? '暫無修行紀錄' : isZh ? '暂无修行记录' : tx(language, 'No practice records yet'),
+      offlineRetryHint: isHant
+        ? '雲端曲線暫未同步，點擊下方重試'
+        : isZh
+        ? '云端曲线暂未同步，点击下方重试'
+        : tx(language, 'Offline · Tap to reconnect'),
       syncing: isHant ? '正在獲取雲端曲線...' : isZh ? '正在读取云端修行曲线...' : tx(language, 'Syncing practice curve...'),
       retrySync: isHant ? '↻ 重新讀取曲線' : isZh ? '↻ 重新读取曲线' : `↻ ${tx(language, 'Sync Now')}`,
     }),
@@ -401,7 +406,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   timeframe === '30d' && { backgroundColor: safeHexAlpha(primaryHex, '22') },
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
+                  void Haptics.selectionAsync().catch(() => {});
                   setTimeframe('30d');
                 }}
               >
@@ -425,7 +430,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   timeframe === 'journey' && { backgroundColor: safeHexAlpha(primaryHex, '22') },
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
+                  void Haptics.selectionAsync().catch(() => {});
                   setTimeframe('journey');
                 }}
               >
@@ -455,7 +460,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               metric === 'meditation' && { backgroundColor: safeHexAlpha(primaryHex, '22') },
             ]}
             onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
+              void Haptics.selectionAsync().catch(() => {});
               setMetric('meditation');
             }}
           >
@@ -477,7 +482,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               metric === 'fasting' && { backgroundColor: safeHexAlpha(fastingGold, '22', '#C68B33') },
             ]}
             onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
+              void Haptics.selectionAsync().catch(() => {});
               setMetric('fasting');
             }}
           >
@@ -524,7 +529,9 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         </View>
       ) : series.points.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{labels.emptyHint}</Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {onRetryRemote ? labels.offlineRetryHint : labels.emptyHint}
+          </Text>
         </View>
       ) : (
         <View style={styles.chartStage}>
@@ -683,7 +690,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 const nextIdx = Math.max(0, Math.min(series.points.length - 1, baseIdx + delta));
                 if (nextIdx === lastScrubIdxRef.current && nextIdx === selectedIndex) return;
                 lastScrubIdxRef.current = nextIdx;
-                Haptics.selectionAsync().catch(() => {});
+                void Haptics.selectionAsync().catch(() => {});
                 setSelectedIndex(nextIdx);
               }}
               accessibilityLabel={
@@ -708,7 +715,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             ))}
           </View>
 
-          {series.peakValue === 0 && !isLoadingRemote && (
+          {series.peakValue === 0 && !isLoadingRemote && !onRetryRemote && (
             <Text style={[styles.zeroActivityHint, { color: colors.textSecondary }]}>
               {labels.emptyHint}
             </Text>
@@ -742,7 +749,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                       accessibilityState={{ selected: isSel }}
                       accessibilityLabel={`${pt.fullLabel} ${pt.fastingDone ? labels.fastDone : labels.noFast}`}
                       onPress={() => {
-                        Haptics.selectionAsync().catch(() => {});
+                        void Haptics.selectionAsync().catch(() => {});
                         lastScrubIdxRef.current = idx;
                         setSelectedIndex(idx);
                       }}
@@ -774,7 +781,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
           disabled={peakIdx < 0}
           onPress={() => {
             if (peakIdx < 0) return;
-            Haptics.selectionAsync().catch(() => {});
+            void Haptics.selectionAsync().catch(() => {});
             lastScrubIdxRef.current = peakIdx;
             setSelectedIndex(peakIdx);
           }}
@@ -817,7 +824,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             accessibilityState={{ selected: isComparing }}
             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
+              void Haptics.selectionAsync().catch(() => {});
               setShowCompare((prev) => !prev);
             }}
             style={[
@@ -852,7 +859,10 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
           accessibilityRole="button"
           accessibilityLabel={labels.retrySync}
           hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-          onPress={onRetryRemote}
+          onPress={() => {
+            void Haptics.selectionAsync().catch(() => {});
+            onRetryRemote();
+          }}
           style={[
             styles.retrySyncBtn,
             {

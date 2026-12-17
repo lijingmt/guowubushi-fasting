@@ -19839,6 +19839,46 @@ async function main() {
     }
   );
 
+  await runSection(
+    '364. Sprint 272 — PractitionerCurveChart Cumulative Unit Polish, Offline-Retry Empty-State Clarity & Haptic Discipline',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const chartSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        chartSrc.includes("tx(language, 'Cumulative')") &&
+          !chartSrc.includes("tx(language, 'Cumulative Days')") &&
+          chartSrc.includes('offlineRetryHint') &&
+          chartSrc.includes('{onRetryRemote ? labels.offlineRetryHint : labels.emptyHint}') &&
+          chartSrc.includes('series.peakValue === 0 && !isLoadingRemote && !onRetryRemote') &&
+          /onPress=\{\(\) => \{\s*void Haptics\.selectionAsync\(\)\.catch\(\(\) => \{\}\);\s*onRetryRemote\(\);\s*\}\}/.test(
+            chartSrc
+          ),
+        'PractitionerCurveChart.tsx missing Cumulative key, offlineRetryHint empty state, zeroActivity guard, or retry haptic'
+      );
+
+      const bareHaptics = chartSrc
+        .split(/\r?\n/)
+        .filter((line) => line.includes('Haptics.selectionAsync()') && !line.includes('void Haptics.selectionAsync()'));
+      assert.equal(
+        bareHaptics.length,
+        0,
+        `PractitionerCurveChart.tsx has bare Haptics.selectionAsync() without void:\n${bareHaptics.join('\n')}`
+      );
+
+      assert.equal(tx('en', 'Cumulative'), 'Cumulative');
+      for (const loc of ['ja', 'ko', 'es', 'fr', 'de', 'ar', 'th', 'vi', 'hi']) {
+        const translated = tx(loc as any, 'Cumulative');
+        assert.ok(
+          typeof translated === 'string' && translated.length > 0 && translated !== 'Cumulative',
+          `tx(${loc}, 'Cumulative') missing translation`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
