@@ -26273,6 +26273,73 @@ async function main() {
     }
   );
 
+  // 546. 100% App-Wide Accessibility Role, TextInput, Switch, Keyboard Scroll & Animation Cleanup Invariant
+  await runSection(
+    '546. 100% App-Wide Accessibility Role, TextInput, Switch, Keyboard Scroll & Animation Cleanup Invariant',
+    async () => {
+      const walkFiles = (dir: string, exts: string[]): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkFiles(full, exts));
+          else if (exts.some((ext) => full.endsWith(ext))) out.push(full);
+        }
+        return out;
+      };
+
+      const tsxFiles = walkFiles(path.join(process.cwd(), 'src'), ['.tsx']);
+      for (const absPath of tsxFiles) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+
+        for (const m of src.matchAll(/<TouchableOpacity\b([^>]*?)>/gs)) {
+          if (!m[1].includes('accessible={false}')) {
+            assert.ok(
+              m[1].includes('accessibilityRole'),
+              `${rel} has <TouchableOpacity> without accessibilityRole`
+            );
+          }
+        }
+
+        for (const m of src.matchAll(/<Pressable\b([^>]*?)>/gs)) {
+          if (!m[1].includes('accessible={false}')) {
+            assert.ok(
+              m[1].includes('accessibilityRole'),
+              `${rel} has <Pressable> without accessibilityRole`
+            );
+          }
+        }
+
+        for (const m of src.matchAll(/<TextInput[\s\S]*?\/>/g)) {
+          assert.ok(
+            m[0].includes('accessibilityLabel') && m[0].includes('maxLength'),
+            `${rel} has <TextInput> missing accessibilityLabel or maxLength`
+          );
+        }
+
+        for (const m of src.matchAll(/<Switch[\s\S]*?\/>/g)) {
+          assert.ok(m[0].includes('accessibilityLabel'), `${rel} has <Switch> missing accessibilityLabel`);
+        }
+
+        if (src.includes('<TextInput') && src.includes('<ScrollView')) {
+          assert.ok(
+            src.includes('keyboardShouldPersistTaps'),
+            `${rel} has <TextInput> + <ScrollView> without keyboardShouldPersistTaps`
+          );
+        }
+      }
+
+      const allSrcFiles = walkFiles(path.join(process.cwd(), 'src'), ['.ts', '.tsx']);
+      for (const absPath of allSrcFiles) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        if (src.includes('Animated.loop')) {
+          assert.ok(src.includes('.stop()'), `${rel} uses Animated.loop without .stop()`);
+        }
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
