@@ -22710,6 +22710,34 @@ async function main() {
     }
   );
 
+  await runSection(
+    '434. Sprint 342 — VitalityTransmutationModal Tab/Stage/CTA Fit & ListeningPosterModal Scrollable Compact Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const vitSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/VitalityTransmutationModal.tsx'),
+        'utf8'
+      );
+      const lpSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ListeningPosterModal.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        vitSrc.includes('minimumFontScale={0.78}') &&
+          vitSrc.includes('minimumFontScale={0.72}') &&
+          vitSrc.includes('minimumFontScale={0.82}') &&
+          vitSrc.includes('paddingHorizontal: rs(12),')
+      );
+      assert.ok(
+        lpSrc.includes("maxHeight: '88%'") &&
+          lpSrc.includes('<ScrollView') &&
+          lpSrc.includes('flex: 1, minWidth: 0') &&
+          lpSrc.includes('adjustsFontSizeToFit minimumFontScale={0.82}')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -414,7 +414,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       void updateSettings({ vitalityProfile: item.id }).catch(() => {});
                     }}
                   >
-                    <Text style={[styles.modeChipText, { color: active ? colors.primary : colors.textSecondary }]}>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.78}
+                      style={[styles.modeChipText, { color: active ? colors.primary : colors.textSecondary }]}
+                    >
                       {itemLabel}
                     </Text>
                   </TouchableOpacity>
@@ -761,6 +766,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                           <Text style={styles.stageIcon}>{st.icon}</Text>
                           <Text
                             numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.72}
                             style={[
                               styles.stagePillText,
                               { color: current ? colors.primary : colors.textSecondary },
@@ -829,7 +836,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                             }
                           }}
                         >
-                          <Text style={styles.primaryBtnText}>
+                          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={styles.primaryBtnText}>
                             {breathActionLabel}
                           </Text>
                         </TouchableOpacity>
@@ -1181,6 +1188,7 @@ const styles = StyleSheet.create({
   primaryBtn: {
     borderRadius: rs(14),
     paddingVertical: vs(14),
+    paddingHorizontal: rs(12),
     alignItems: 'center',
   },
   primaryBtnText: {

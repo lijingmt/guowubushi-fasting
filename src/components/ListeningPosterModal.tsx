@@ -4,6 +4,7 @@ import {
   Alert,
   Modal,
   Pressable,
+  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -139,15 +140,23 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
               backgroundColor: colors.card,
               borderColor: colors.border,
               maxWidth: Math.min(rl.modalMaxWidth, 480),
+              maxHeight: '88%',
               marginBottom: Math.max(0, insets.bottom),
             },
+            rl.isNarrowCover && { padding: rs(10) },
           ]}
         >
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+            contentContainerStyle={{ gap: vs(12) }}
+          >
           <View
             ref={cardRef}
             collapsable={false}
             style={[
               styles.poster,
+              rl.isNarrowCover && { padding: rs(13) },
               {
                 backgroundColor: '#FBF7EF',
                 borderColor: '#D6C7AE',
@@ -184,7 +193,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
             </View>
 
             <View style={styles.footerRow}>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.footerHeadline}>
                   {isHant ? '過午不食 App' : isZh ? '过午不食 App' : tx(language, "NoonFast App")}
                 </Text>
@@ -192,7 +201,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
                   {isZh ? copy.footerLine : tx(language, "Calm circadian fasting & mindful eastern classics")}
                 </Text>
               </View>
-              <View style={styles.sealStamp}>
+              <View style={[styles.sealStamp, { flexShrink: 0 }]}>
                 <Text style={styles.sealText}>
                   {isHant ? '聞\n思' : isZh ? '闻\n思' : tx(language, "ZEN")}
                 </Text>
@@ -212,7 +221,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
               {sharing ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Text style={styles.primaryBtnText}>{shareLabel}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={styles.primaryBtnText}>{shareLabel}</Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -225,11 +234,12 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
               }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
             >
-              <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={[styles.closeBtnText, { color: colors.textSecondary }]}>
                 {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -262,17 +272,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: rs(8),
   },
   headerBadge: {
     fontSize: fs(11.5),
     fontWeight: '800',
     color: '#9E382E',
+    flex: 1,
+    flexShrink: 1,
   },
   dateText: {
     fontSize: fs(11),
     fontWeight: '700',
     color: '#7C6D59',
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   classicTitle: {
     fontSize: fs(19),
