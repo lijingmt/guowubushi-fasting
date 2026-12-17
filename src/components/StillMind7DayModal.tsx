@@ -143,6 +143,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  if (!visible) return null;
+
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
@@ -446,8 +448,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       setIsSitting(false);
                     } else {
                       const nextSec = secondsLeft <= 0 ? sitMinutes * 60 : secondsLeft;
+                      completedSitRef.current = false;
                       if (secondsLeft <= 0) {
-                        completedSitRef.current = false;
                         setSecondsLeft(nextSec);
                       }
                       sitEndAtRef.current = Date.now() + nextSec * 1000;

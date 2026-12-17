@@ -193,6 +193,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
   useEffect(() => {
     if (!isRunning || step !== 'session') {
+      lastPhaseRef.current = '';
       orbAnimRef.current?.stop();
       orbAnimRef.current = null;
       return;
@@ -303,6 +304,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       }
     }
   };
+
+  if (!visible) return null;
 
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>

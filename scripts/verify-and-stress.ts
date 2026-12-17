@@ -10874,7 +10874,8 @@ async function main() {
     assert.ok(
       refeedSrc.includes('safeFastingHours') &&
       refeedSrc.includes('loggingRef') &&
-      refeedSrc.includes('setCheckedSteps({})') &&
+      (refeedSrc.includes('setCheckedSteps({})') ||
+        refeedSrc.includes('setCheckedSteps(Object.create(null))')) &&
       refeedSrc.includes('開食儀式'),
       'RefeedRitualModal.tsx missing safeFastingHours, loggingRef double-tap guard, state reset on reopen, or zh-Hant parity'
     );
@@ -18471,6 +18472,47 @@ async function main() {
           sundialSrc.includes('Number.isFinite(settings.customCutoffHour)') &&
           sundialSrc.includes('settings.customFastingHours > 0'),
         'SundialCompassCard missing numeric midnight customCutoffHour === 0 guard'
+      );
+    }
+  );
+
+  await runSection(
+    '343. Sprint 251 — VitalityTransmutation Resume-Orb Unfreeze, StillMind Resume Completion Reset, RefeedRitual Null-Proto & Hidden-Modal Early Return',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const vitSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/VitalityTransmutationModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        vitSrc.includes("if (!isRunning || step !== 'session') {\n      lastPhaseRef.current = '';") &&
+          vitSrc.includes('if (!visible) return null;\n\n  return (\n    <Modal visible={visible}'),
+        'VitalityTransmutationModal missing resume-orb lastPhaseRef reset or hidden early return'
+      );
+
+      const stillSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/StillMind7DayModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        stillSrc.includes('if (!visible) return null;\n\n  return (\n    <Modal visible={visible}') &&
+          stillSrc.includes(
+            'const nextSec = secondsLeft <= 0 ? sitMinutes * 60 : secondsLeft;\n                      completedSitRef.current = false;'
+          ),
+        'StillMind7DayModal missing hidden early return or unconditional completedSitRef reset on resume'
+      );
+
+      const refeedSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/RefeedRitualModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        refeedSrc.includes('useState<Record<string, boolean>>(() => Object.create(null))') &&
+          refeedSrc.includes('setCheckedSteps(Object.create(null));') &&
+          refeedSrc.includes('return Object.assign(Object.create(null), prev, { [id]: !wasDone });') &&
+          refeedSrc.includes('if (!visible) return null;\n\n  return (\n    <Modal visible={visible}'),
+        'RefeedRitualModal missing null-prototype checkedSteps or hidden early return'
       );
     }
   );

@@ -46,7 +46,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
     typeof plan.solarTermColor === 'string' && plan.solarTermColor.startsWith('#')
       ? plan.solarTermColor
       : colors.primary;
-  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(() => Object.create(null));
   const [loggedMeal, setLoggedMeal] = useState(false);
   const [logging, setLogging] = useState(false);
   const loggingRef = useRef(false);
@@ -61,7 +61,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
 
   useEffect(() => {
     if (visible) {
-      setCheckedSteps({});
+      setCheckedSteps(Object.create(null));
       setLoggedMeal(false);
       setLogging(false);
       loggingRef.current = false;
@@ -72,7 +72,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
     Haptics.selectionAsync().catch(() => {});
     setCheckedSteps((prev) => {
       const wasDone = Object.prototype.hasOwnProperty.call(prev, id) && Boolean(prev[id]);
-      return { ...prev, [id]: !wasDone };
+      return Object.assign(Object.create(null), prev, { [id]: !wasDone });
     });
   };
 
@@ -148,6 +148,8 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
     : isEs
     ? 'Listo · Cerrar'
     : tx(language, "Done · Close");
+
+  if (!visible) return null;
 
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
