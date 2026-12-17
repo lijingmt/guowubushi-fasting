@@ -9656,6 +9656,29 @@ async function main() {
     );
   });
 
+  await runSection('176. Sprint 84: FriendDetail Live Header Sync + FriendsScreen Duplicate Disambiguation & Empty-Code Guard', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const fdSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      fdSrc.includes("const { userId: friendId = '', nickname = '' } = route.params || {};") &&
+      fdSrc.includes('const liveNickname = stats?.nickname || lbEntry?.nickname || nickname;') &&
+      fdSrc.includes('navigation.setOptions({ title: displayName });'),
+      'FriendDetailScreen.tsx missing safe route params, liveNickname resolution, or stack header title sync'
+    );
+
+    const frSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      frSrc.includes('getUserShortTag') &&
+      frSrc.includes('normalizeNicknameForCompare') &&
+      frSrc.includes('friendNameCounts') &&
+      frSrc.includes('canSendRequest') &&
+      frSrc.includes('accessibilityState={{ disabled: !canSendRequest }}') &&
+      frSrc.includes('selectable style={[styles.codeValue'),
+      'FriendsScreen.tsx missing duplicate friend #tag disambiguation, disabled empty-code guard, or selectable friend code'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

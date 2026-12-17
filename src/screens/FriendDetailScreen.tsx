@@ -34,7 +34,7 @@ interface Props {
 }
 
 export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
-  const { userId: friendId, nickname } = route.params;
+  const { userId: friendId = '', nickname = '' } = route.params || {};
   const { colors, t, language, isDarkMode, retentionState, checkInRecords, practiceRecords, stats: myAppStats } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const onlinePillBg = isDarkMode ? 'rgba(74, 222, 128, 0.16)' : '#2E7D321F';
@@ -65,10 +65,26 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   );
 
   const stats = friendStatsMap[friendId] || null;
-  const displayName = resolvePractitionerName(nickname, friendId, language);
-  const avatarVisual = getAvatarVisual(friendId, displayName);
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
+
+  const lbEntry = useMemo(
+    () =>
+      leaderboardData.meditation.yearly.find((e) => e.userId === friendId) ||
+      leaderboardData.fasting.yearly.find((e) => e.userId === friendId) ||
+      null,
+    [leaderboardData, friendId]
+  );
+
+  const liveNickname = stats?.nickname || lbEntry?.nickname || nickname;
+  const displayName = resolvePractitionerName(liveNickname, friendId, language);
+  const avatarVisual = getAvatarVisual(friendId, displayName);
+
+  useEffect(() => {
+    if (displayName) {
+      navigation.setOptions({ title: displayName });
+    }
+  }, [navigation, displayName]);
 
   const onlineUser = useMemo(
     () => onlineUsers.find((u) => u.id === friendId) || null,
@@ -97,14 +113,6 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       monthlyCurve: localCurve.monthlyCurve,
     };
   }, [checkInRecords, practiceRecords, myAppStats]);
-
-  const lbEntry = useMemo(
-    () =>
-      leaderboardData.meditation.yearly.find((e) => e.userId === friendId) ||
-      leaderboardData.fasting.yearly.find((e) => e.userId === friendId) ||
-      null,
-    [leaderboardData, friendId]
-  );
 
   const liveActivityLabel =
     onlineUser?.activity === 'meditation'

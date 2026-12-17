@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -21,7 +21,12 @@ import { Card } from '../components/Card';
 import { rs, vs, fs } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { tx, txf } from '../i18n/uiPhrasebook';
-import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
+import {
+  getAvatarVisual,
+  getUserShortTag,
+  normalizeNicknameForCompare,
+  resolvePractitionerName,
+} from '../utils/leaderboardDisplay';
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
@@ -56,6 +61,17 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const today = getLocalDateString();
   const encouragedToday = retentionState.friendEncouragementsSent[today] || [];
+  const canSendRequest = addCode.trim().length > 0;
+
+  const friendNameCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const f of friends) {
+      const resolved = resolvePractitionerName(f.nickname, f.userId, language);
+      const key = normalizeNicknameForCompare(resolved);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  }, [friends, language]);
 
   useEffect(
     () => () => {
@@ -199,7 +215,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       <Card variant="compact">
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.friendCode}</Text>
         <View style={styles.codeRow}>
-          <Text style={[styles.codeValue, { color: colors.primary }]}>{userId}</Text>
+          <Text selectable style={[styles.codeValue, { color: colors.primary }]}>{userId}</Text>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t.copyFriendCode}
@@ -241,8 +257,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t.sendRequest}
+            accessibilityState={{ disabled: !canSendRequest }}
+            disabled={!canSendRequest}
             hitSlop={HIT_SLOP}
-            style={[styles.addBtn, { backgroundColor: colors.primary }]}
+            style={[styles.addBtn, { backgroundColor: colors.primary, opacity: canSendRequest ? 1 : 0.45 }]}
             onPress={handleAddFriend}
           >
             <Text style={styles.addBtnText}>{t.sendRequest}</Text>
@@ -379,8 +397,13 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                 : `✅ ${tx(language, 'Practicing now')}`
               : t.onlineStatus;
             const encouraged = encouragedToday.includes(friend.userId);
-            const friendDisplayName = resolvePractitionerName(friend.nickname, friend.userId, language);
-            const visual = getAvatarVisual(friend.userId, friendDisplayName);
+            const baseFriendName = resolvePractitionerName(friend.nickname, friend.userId, language);
+            const isDupFriendName =
+              (friendNameCounts.get(normalizeNicknameForCompare(baseFriendName)) || 0) > 1;
+            const friendDisplayName = isDupFriendName
+              ? `${baseFriendName} #${getUserShortTag(friend.userId)}`
+              : baseFriendName;
+            const visual = getAvatarVisual(friend.userId, baseFriendName);
             return (
               <View key={friend.userId} style={[styles.friendRow, { borderBottomColor: colors.border }]}>
                 <View style={styles.friendTopRow}>
