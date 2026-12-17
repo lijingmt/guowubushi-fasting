@@ -68,6 +68,25 @@ const AppContent: React.FC = () => {
     setShowSplash(false);
   }, []);
 
+  const handleRequestTrial = useCallback(() => {
+    if (trialTimerRef.current) clearTimeout(trialTimerRef.current);
+    trialTimerRef.current = setTimeout(() => {
+      trialTimerRef.current = null;
+      if (mountedRef.current) openProStore(undefined, 'pro');
+    }, 250);
+  }, [openProStore]);
+
+  const handleWelcomeComplete = useCallback(
+    async (prefs: Parameters<typeof updateSettings>[0]) => {
+      await updateSettings(prefs);
+    },
+    [updateSettings]
+  );
+
+  const handleWelcomeDismiss = useCallback(() => {
+    setShowWelcome(false);
+  }, []);
+
   // 显示启动画面
   if (showSplash) {
     return <SplashScreen onFinished={handleSplashFinished} />;
@@ -89,17 +108,9 @@ const AppContent: React.FC = () => {
         colors={colors}
         language={language}
         showTrialOffer={isBillingEnabled && !isProUnlocked}
-        onRequestTrial={() => {
-          if (trialTimerRef.current) clearTimeout(trialTimerRef.current);
-          trialTimerRef.current = setTimeout(() => {
-            trialTimerRef.current = null;
-            if (mountedRef.current) openProStore(undefined, 'pro');
-          }, 250);
-        }}
-        onComplete={async (prefs) => {
-          await updateSettings(prefs);
-        }}
-        onDismiss={() => setShowWelcome(false)}
+        onRequestTrial={handleRequestTrial}
+        onComplete={handleWelcomeComplete}
+        onDismiss={handleWelcomeDismiss}
       />
     );
   }
@@ -113,19 +124,19 @@ const AppContent: React.FC = () => {
   );
 };
 
-const ThemedErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const ThemedErrorBoundary: React.FC<{ children: React.ReactNode }> = React.memo(({ children }) => {
   const { colors, language } = useApp();
   return (
     <AppErrorBoundary colors={colors} language={language}>
       {children}
     </AppErrorBoundary>
   );
-};
+});
 
-const ThemedStatusBar: React.FC = () => {
+const ThemedStatusBar: React.FC = React.memo(() => {
   const { isDarkMode } = useApp();
   return <StatusBar style={isDarkMode ? 'light' : 'dark'} />;
-};
+});
 
 export default function App() {
   return (

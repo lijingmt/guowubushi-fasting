@@ -26629,6 +26629,22 @@ async function main() {
     }
   );
 
+  // 558. App.tsx WelcomeScreen Callback Stabilization & Memoized Root Wrappers
+  await runSection(
+    '558. App.tsx WelcomeScreen Callback Stabilization & Memoized Root Wrappers',
+    async () => {
+      const appSrc = fs.readFileSync(path.join(process.cwd(), 'App.tsx'), 'utf8');
+      assert.ok(appSrc.includes('const handleRequestTrial = useCallback('));
+      assert.ok(appSrc.includes('const handleWelcomeComplete = useCallback('));
+      assert.ok(appSrc.includes('const handleWelcomeDismiss = useCallback('));
+      assert.ok(
+        /const ThemedErrorBoundary[^=]*=\s*React\.memo\(/.test(appSrc) &&
+          /const ThemedStatusBar[^=]*=\s*React\.memo\(/.test(appSrc),
+        'App.tsx root wrappers missing React.memo'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
