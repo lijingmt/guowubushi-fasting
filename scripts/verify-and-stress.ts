@@ -26752,6 +26752,45 @@ async function main() {
     }
   );
 
+  // 563. 100% Native iOS Swift & Android Kotlin Zero-Force-Unwrap Crash-Safety Invariant
+  await runSection(
+    '563. 100% Native iOS Swift & Android Kotlin Zero-Force-Unwrap Crash-Safety Invariant',
+    async () => {
+      const walkNative = (dir: string, ext: string): string[] => {
+        const out: string[] = [];
+        if (!fs.existsSync(dir)) return out;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            if (['Pods', 'build', '.gradle', 'DerivedData'].includes(entry.name)) continue;
+            out.push(...walkNative(full, ext));
+          } else if (full.endsWith(ext)) {
+            out.push(full);
+          }
+        }
+        return out;
+      };
+
+      const swiftFiles = walkNative(path.join(process.cwd(), 'ios'), '.swift');
+      assert.ok(swiftFiles.length >= 20, `Expected >= 20 Swift files, got ${swiftFiles.length}`);
+      for (const absPath of swiftFiles) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        assert.ok(!src.includes('try!'), `${rel} contains unsafe try!`);
+        assert.ok(!src.includes('as!'), `${rel} contains unsafe as!`);
+        assert.ok(!src.includes('fatalError('), `${rel} contains unsafe fatalError(`);
+      }
+
+      const ktFiles = walkNative(path.join(process.cwd(), 'android/app/src'), '.kt');
+      assert.ok(ktFiles.length >= 15, `Expected >= 15 Kotlin files, got ${ktFiles.length}`);
+      for (const absPath of ktFiles) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        assert.ok(!src.includes('!!'), `${rel} contains unsafe Kotlin !! force-unwrap`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
