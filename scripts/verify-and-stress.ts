@@ -20434,6 +20434,27 @@ async function main() {
     }
   );
 
+  await runSection(
+    '375. Sprint 283 — Synced Classic Reader Font Scaling (A-/A+), Manual-Scroll Recenter Pill & Centered Foldable Reader Layout',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const bedSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedSrc.includes('READER_FONT_SCALE_KEY') &&
+          bedSrc.includes('adjustReaderFontScale') &&
+          bedSrc.includes('readerAutoFollowPaused') &&
+          bedSrc.includes('onScrollBeginDrag') &&
+          bedSrc.includes('scrollToActiveLineNow') &&
+          bedSrc.includes('回到当前句') &&
+          bedSrc.includes('maxWidth: rl.singleColumnMaxWidth'),
+        'BedtimeListeningScreen.tsx missing Reader font scale, manual-scroll recenter pill, or centered reader layout'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

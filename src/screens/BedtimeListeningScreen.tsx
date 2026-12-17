@@ -121,6 +121,8 @@ const WOODEN_FISH_KEY = '@guowu_listening_wooden_fish_v1';
 const WOODEN_FISH_TEMPO_KEY = '@guowu_listening_wooden_fish_tempo_v1';
 const SINGLE_LOOP_KEY = '@guowu_listening_single_loop_v1';
 const SYNC_OFFSET_MAP_KEY = '@guowu_listening_sync_offset_v1';
+const READER_FONT_SCALE_KEY = '@guowu_listening_reader_font_scale_v1';
+const READER_FONT_SCALES = [0.85, 1, 1.15, 1.3, 1.45] as const;
 
 type ListeningMokugyoTempo = Exclude<MokugyoTempoId, 'off'>;
 const LISTENING_MOKUGYO_TEMPOS = MOKUGYO_TEMPO_OPTIONS.filter(
@@ -340,6 +342,8 @@ export const BedtimeListeningScreen: React.FC = () => {
   const [durationMs, setDurationMs] = useState(0);
   const [showSyncPanel, setShowSyncPanel] = useState(false);
   const [readerModalVisible, setReaderModalVisible] = useState(false);
+  const [readerFontScale, setReaderFontScale] = useState<number>(1);
+  const [readerAutoFollowPaused, setReaderAutoFollowPaused] = useState(false);
   const [posterModalVisible, setPosterModalVisible] = useState(false);
   const [heatCounts, setHeatCounts] = useState<Record<string, number>>({});
   const [heatTodayCounts, setHeatTodayCounts] = useState<Record<string, number>>({});
@@ -387,6 +391,8 @@ export const BedtimeListeningScreen: React.FC = () => {
   const readerScrollRef = useRef<ScrollView | null>(null);
   const lineYMapRef = useRef<Record<number, number>>({});
   const lastScrolledLineRef = useRef<number>(-1);
+  const readerAutoFollowPausedRef = useRef(false);
+  readerAutoFollowPausedRef.current = readerAutoFollowPaused;
   const filteredItemsRef = useRef<ClassicCatalogEntry[]>([]);
   const resumeMapRef = useRef<Record<string, ClassicResumeEntry>>({});
   const lastResumeSaveAtRef = useRef<number>(0);
@@ -491,8 +497,13 @@ export const BedtimeListeningScreen: React.FC = () => {
   useEffect(() => {
     if (!readerModalVisible) {
       lastScrolledLineRef.current = -1;
+      if (readerAutoFollowPausedRef.current) {
+        readerAutoFollowPausedRef.current = false;
+        setReaderAutoFollowPaused(false);
+      }
       return;
     }
+    if (readerAutoFollowPaused || readerAutoFollowPausedRef.current) return;
     if (!isPlaying && lastScrolledLineRef.current === activeLineIndex) return;
     lastScrolledLineRef.current = activeLineIndex;
     const y = lineYMapRef.current[activeLineIndex];
@@ -502,7 +513,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         animated: true,
       });
     }
-  }, [activeLineIndex, isPlaying, readerModalVisible]);
+  }, [activeLineIndex, isPlaying, readerModalVisible, readerAutoFollowPaused]);
 
   const openPosterSafely = useCallback(() => {
     if (posterTimerRef.current) {
@@ -759,6 +770,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       WOODEN_FISH_TEMPO_KEY,
       SINGLE_LOOP_KEY,
       SYNC_OFFSET_MAP_KEY,
+      READER_FONT_SCALE_KEY,
     ])
       .then((entries) => {
         if (!mounted) return;
@@ -838,6 +850,13 @@ export const BedtimeListeningScreen: React.FC = () => {
             }
           } catch {
             // Ignore corrupt cache
+          }
+        }
+        const rawFontScale = map.get(READER_FONT_SCALE_KEY);
+        if (rawFontScale) {
+          const parsedScale = Number.parseFloat(rawFontScale);
+          if (Number.isFinite(parsedScale) && parsedScale >= 0.85 && parsedScale <= 1.45) {
+            setReaderFontScale(parsedScale);
           }
         }
         if (savedAmb === 'wooden_fish') {
@@ -1066,6 +1085,32 @@ export const BedtimeListeningScreen: React.FC = () => {
     syncOffsetMapRef.current = nextMap;
     setSyncOffsetMap(nextMap);
     void AsyncStorage.setItem(SYNC_OFFSET_MAP_KEY, JSON.stringify(nextMap)).catch(() => {});
+  };
+
+  const adjustReaderFontScale = (delta: -1 | 1) => {
+    void Haptics.selectionAsync().catch(() => {});
+    setReaderFontScale((prev) => {
+      let currentIdx = READER_FONT_SCALES.findIndex((s) => Math.abs(s - prev) < 0.05);
+      if (currentIdx < 0) currentIdx = 1;
+      const nextIdx = Math.max(0, Math.min(READER_FONT_SCALES.length - 1, currentIdx + delta));
+      const nextVal = READER_FONT_SCALES[nextIdx];
+      void AsyncStorage.setItem(READER_FONT_SCALE_KEY, String(nextVal)).catch(() => {});
+      return nextVal;
+    });
+  };
+
+  const scrollToActiveLineNow = () => {
+    void Haptics.selectionAsync().catch(() => {});
+    readerAutoFollowPausedRef.current = false;
+    setReaderAutoFollowPaused(false);
+    lastScrolledLineRef.current = activeLineIndex;
+    const y = lineYMapRef.current[activeLineIndex];
+    if (typeof y === 'number' && readerScrollRef.current) {
+      readerScrollRef.current.scrollTo({
+        y: Math.max(0, y - 120),
+        animated: true,
+      });
+    }
   };
 
   const toggleWoodenFish = async () => {
@@ -1395,6 +1440,8 @@ export const BedtimeListeningScreen: React.FC = () => {
     setSelectedItem(item);
     lineYMapRef.current = Object.create(null);
     lastScrolledLineRef.current = -1;
+    readerAutoFollowPausedRef.current = false;
+    setReaderAutoFollowPaused(false);
     lastUiPosUpdateRef.current = -1000;
     lastNowPlayingRef.current = { key: '', at: 0 };
     setRecentIds((prev) => {
@@ -1711,6 +1758,8 @@ export const BedtimeListeningScreen: React.FC = () => {
   const handleTapSentenceLine = async (line: TimedClassicLine) => {
     if (line.isEditorial) return;
     void Haptics.selectionAsync().catch(() => {});
+    readerAutoFollowPausedRef.current = false;
+    setReaderAutoFollowPaused(false);
     if (!mainSoundRef.current) {
       await playItem(selectedItem, line.startRatio);
       return;
@@ -3117,6 +3166,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               borderBottomWidth: 1,
               borderBottomColor: colors.border,
               gap: rs(8),
+              maxWidth: rl.singleColumnMaxWidth,
+              width: '100%',
+              alignSelf: 'center',
             }}
           >
             <TouchableOpacity
@@ -3228,10 +3280,17 @@ export const BedtimeListeningScreen: React.FC = () => {
           </View>
 
           {/* Immersive Scrollable Highlighted Full Text */}
+          <View style={{ flex: 1, maxWidth: rl.singleColumnMaxWidth, width: '100%', alignSelf: 'center' }}>
           <ScrollView
             ref={readerScrollRef}
             showsVerticalScrollIndicator={false}
             style={{ flex: 1 }}
+            onScrollBeginDrag={() => {
+              if (!readerAutoFollowPausedRef.current) {
+                readerAutoFollowPausedRef.current = true;
+                setReaderAutoFollowPaused(true);
+              }
+            }}
             contentContainerStyle={{
               paddingHorizontal: rl.horizontalPadding,
               paddingVertical: vs(14),
@@ -3274,8 +3333,8 @@ export const BedtimeListeningScreen: React.FC = () => {
                   >
                     <Text
                       style={{
-                        fontSize: fs(12.5),
-                        lineHeight: fs(18),
+                        fontSize: fs(Math.round(12.5 * readerFontScale)),
+                        lineHeight: fs(Math.round(18 * readerFontScale)),
                         fontWeight: '500',
                         color: colors.textSecondary,
                       }}
@@ -3296,6 +3355,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     lineYMapRef.current[line.index] = y;
                     if (
                       readerModalVisible &&
+                      !readerAutoFollowPausedRef.current &&
                       line.index === activeLineIndex &&
                       lastScrolledLineRef.current !== activeLineIndex &&
                       readerScrollRef.current
@@ -3320,8 +3380,8 @@ export const BedtimeListeningScreen: React.FC = () => {
                 >
                   <Text
                     style={{
-                      fontSize: isActive ? fs(16) : fs(14),
-                      lineHeight: isActive ? fs(24) : fs(22),
+                      fontSize: fs(Math.round((isActive ? 16 : 14) * readerFontScale)),
+                      lineHeight: fs(Math.round((isActive ? 24 : 22) * readerFontScale)),
                       fontWeight: isActive ? '800' : '500',
                       color: isActive ? colors.text : colors.textSecondary,
                     }}
@@ -3356,6 +3416,35 @@ export const BedtimeListeningScreen: React.FC = () => {
               </Text>
             </View>
           </ScrollView>
+          {readerAutoFollowPaused && timedLines.length > 0 && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                isHant ? '回到當前朗讀句' : isZh ? '回到当前朗读句' : tx(language, 'Playing')
+              }
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={scrollToActiveLineNow}
+              style={{
+                position: 'absolute',
+                right: rl.horizontalPadding,
+                bottom: vs(12),
+                paddingHorizontal: rs(12),
+                paddingVertical: vs(7),
+                borderRadius: 999,
+                backgroundColor: colors.primary,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 3 },
+                shadowOpacity: 0.22,
+                shadowRadius: 6,
+                elevation: 5,
+              }}
+            >
+              <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#FFFFFF' }}>
+                {isHant ? '📍 回到當前句' : isZh ? '📍 回到当前句' : `📍 ${tx(language, 'Playing')}`}
+              </Text>
+            </TouchableOpacity>
+          )}
+          </View>
 
           {/* Bottom Full Playback Control Deck */}
           <View
@@ -3366,6 +3455,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               borderTopColor: colors.border,
               backgroundColor: colors.card,
               gap: vs(8),
+              maxWidth: rl.singleColumnMaxWidth,
+              width: '100%',
+              alignSelf: 'center',
             }}
           >
             <View style={{ height: 4, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
@@ -3538,6 +3630,46 @@ export const BedtimeListeningScreen: React.FC = () => {
               >
                 <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                   {'+1s'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isHant ? '縮小經文字體' : isZh ? '缩小经文字体' : 'A-'}
+                accessibilityState={{ disabled: readerFontScale <= READER_FONT_SCALES[0] }}
+                disabled={readerFontScale <= READER_FONT_SCALES[0]}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => adjustReaderFontScale(-1)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  backgroundColor: colors.backgroundSecondary,
+                  opacity: readerFontScale <= READER_FONT_SCALES[0] ? 0.45 : 1,
+                }}
+              >
+                <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.textSecondary }}>
+                  {'A−'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isHant ? '放大經文字體' : isZh ? '放大经文字体' : 'A+'}
+                accessibilityState={{ disabled: readerFontScale >= READER_FONT_SCALES[READER_FONT_SCALES.length - 1] }}
+                disabled={readerFontScale >= READER_FONT_SCALES[READER_FONT_SCALES.length - 1]}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => adjustReaderFontScale(1)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  backgroundColor: colors.backgroundSecondary,
+                  opacity: readerFontScale >= READER_FONT_SCALES[READER_FONT_SCALES.length - 1] ? 0.45 : 1,
+                }}
+              >
+                <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.textSecondary }}>
+                  {'A+'}
                 </Text>
               </TouchableOpacity>
             </ScrollView>
