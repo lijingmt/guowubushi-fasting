@@ -26190,6 +26190,55 @@ async function main() {
     }
   );
 
+  // 544. Global PractitionerCurveChart Prop-Stability, Foreground Interval Bailout & FlatList Invariant
+  await runSection(
+    '544. Global PractitionerCurveChart Prop-Stability, Foreground Interval Bailout & FlatList Invariant',
+    async () => {
+      const walkSrc = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkSrc(full));
+          else if (full.endsWith('.ts') || full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      const allSrcFiles = walkSrc(path.join(process.cwd(), 'src'));
+
+      for (const relPath of [
+        'src/screens/FriendDetailScreen.tsx',
+        'src/components/PractitionerCardModal.tsx',
+        'src/screens/StatsScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+        const chartMatches = [...src.matchAll(/<PractitionerCurveChart[\s\S]*?\/>/g)];
+        assert.ok(chartMatches.length > 0, `Expected <PractitionerCurveChart> in ${relPath}`);
+        for (const m of chartMatches) {
+          assert.ok(
+            !m[0].includes('containerStyle={{') && !m[0].includes('containerStyle={['),
+            `${relPath} passes inline containerStyle to <PractitionerCurveChart>`
+          );
+        }
+      }
+
+      for (const absPath of allSrcFiles) {
+        const src = fs.readFileSync(absPath, 'utf8');
+        assert.ok(
+          !src.includes('useForegroundInterval(() => setNow(new Date())'),
+          `${path.relative(process.cwd(), absPath)} still uses un-guarded useForegroundInterval(() => setNow(new Date())`
+        );
+      }
+      const lampSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/HeartLampPool.tsx'), 'utf8');
+      assert.ok(lampSrc.includes('prev.getMinutes() === nextNow.getMinutes() &&'));
+
+      for (const relPath of ['src/screens/BedtimeListeningScreen.tsx', 'src/screens/LeaderboardScreen.tsx']) {
+        const src = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+        assert.ok(!src.includes('renderItem={({'), `${relPath} uses inline renderItem arrow`);
+        assert.ok(src.includes('removeClippedSubviews'), `${relPath} missing removeClippedSubviews`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -77,7 +77,16 @@ export const HeartLampPool: React.FC = React.memo(() => {
       langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language);
 
-  useForegroundInterval(() => setNow(new Date()), 60000);
+  useForegroundInterval(() => {
+    const nextNow = new Date();
+    setNow((prev) =>
+      prev.getMinutes() === nextNow.getMinutes() &&
+      prev.getHours() === nextNow.getHours() &&
+      prev.getDate() === nextNow.getDate()
+        ? prev
+        : nextNow
+    );
+  }, 60000);
 
   useEffect(() => {
     isMountedRef.current = true;
