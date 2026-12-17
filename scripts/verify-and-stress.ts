@@ -27901,6 +27901,87 @@ async function main() {
     }
   );
 
+  // 586. Global 100% Spinner-Button accessibilityState={{ busy }} Parity Invariant
+  await runSection(
+    '586. Global 100% Spinner-Button accessibilityState={{ busy }} Parity Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const findOpeningTags = (src: string, tagName: string): Array<{ index: number; end: number; tag: string }> => {
+        const results: Array<{ index: number; end: number; tag: string }> = [];
+        const re = new RegExp(`<${tagName}\\b(?=[\\s/>])`, 'g');
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          let i = m.index + m[0].length;
+          let brace = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === '\'' || ch === '`') inStr = ch;
+              else if (ch === '{') brace++;
+              else if (ch === '}') brace = Math.max(0, brace - 1);
+              else if (ch === '>' && brace === 0) {
+                results.push({ index: m.index, end: i + 1, tag: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return results;
+      };
+
+      let spinnerBtnCount = 0;
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const clean = stripComments(fs.readFileSync(absPath, 'utf8'));
+
+        for (const tagName of ['TouchableOpacity', 'Pressable'] as const) {
+          const nestedRe = new RegExp(`<${tagName}\\b(?=[\\s/>])`);
+          const closeTag = `</${tagName}>`;
+          for (const { index, end, tag } of findOpeningTags(clean, tagName)) {
+            if (tag.endsWith('/>')) continue;
+            const closeIdx = clean.indexOf(closeTag, end);
+            if (closeIdx === -1) continue;
+            const body = clean.slice(end, closeIdx);
+            if (body.includes('<ActivityIndicator') && !nestedRe.test(body)) {
+              spinnerBtnCount++;
+              const line = clean.slice(0, index).split('\n').length;
+              assert.ok(
+                tag.includes('accessibilityState') && /\bbusy\s*:/.test(tag),
+                `${rel}:${line} <${tagName}> containing <ActivityIndicator> missing accessibilityState={{ busy }}`
+              );
+            }
+          }
+        }
+      }
+
+      assert.ok(
+        spinnerBtnCount >= 14,
+        `Expected >= 14 spinner buttons with busy state checked, got ${spinnerBtnCount}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
