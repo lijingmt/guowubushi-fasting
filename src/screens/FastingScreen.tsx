@@ -424,13 +424,14 @@ export const FastingScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowSharePreview(false)}
       >
-        <View style={styles.sharePreviewOverlay}>
+        <View style={[styles.sharePreviewOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowSharePreview(false)}
           />
-          <View style={[styles.sharePreviewContent, { marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.sharePreviewContent, { maxHeight: '92%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
             <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享禁食成就' : isEs ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
             </Text>
@@ -549,6 +550,7 @@ export const FastingScreen: React.FC = () => {
             <Text style={[styles.sharePreviewHint, { color: 'rgba(255, 255, 255, 0.85)' }]}>
               {isHant ? '提示：也可以直接截圖分享' : isZh ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
             </Text>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -564,13 +566,14 @@ export const FastingScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareCardModal(false)}
       >
-        <View style={styles.shareCardModalOverlay}>
+        <View style={[styles.shareCardModalOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowShareCardModal(false)}
           />
-          <View style={[styles.shareCardModalContent, { marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.shareCardModalContent, { maxHeight: '92%', width: '100%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
             <Text style={[styles.shareCardModalTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享禁食成就' : isEs ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
             </Text>
@@ -696,6 +699,7 @@ export const FastingScreen: React.FC = () => {
                 )}
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>

@@ -25600,6 +25600,31 @@ async function main() {
     }
   );
 
+  // 521. Non-Settings Screen Inline Modals Landscape Insets & Vertical Scroll
+  await runSection(
+    '521. Non-Settings Screen Inline Modals Landscape Insets & Vertical Scroll',
+    async () => {
+      const statsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/StatsScreen.tsx'), 'utf8');
+      const fastingSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/FastingScreen.tsx'), 'utf8');
+      const historySrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HistoryScreen.tsx'), 'utf8');
+      const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
+
+      assert.ok(statsSrc.includes('padding: 22, paddingLeft: Math.max(22, insets.left), paddingRight: Math.max(22, insets.right)'));
+      assert.ok(statsSrc.includes('padding: 20, paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right)'));
+      assert.ok(statsSrc.includes("maxHeight: '90%'"));
+      const reportModalBlock = statsSrc.slice(statsSrc.indexOf('visible={showReportModal}'));
+      assert.ok(reportModalBlock.slice(0, reportModalBlock.indexOf('</Modal>')).includes('<ScrollView'));
+
+      assert.ok(fastingSrc.includes('[styles.sharePreviewOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]'));
+      assert.ok(fastingSrc.includes('[styles.shareCardModalOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]'));
+      assert.ok(fastingSrc.includes("[styles.sharePreviewContent, { maxHeight: '92%'"));
+      assert.ok(fastingSrc.includes("[styles.shareCardModalContent, { maxHeight: '92%', width: '100%'"));
+
+      assert.ok(historySrc.includes('padding: 20, paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right)'));
+      assert.ok(medSrc.includes('[styles.modalOverlay, { paddingLeft: Math.max(rs(20), insets.left), paddingRight: Math.max(rs(20), insets.right) }]'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -357,7 +357,7 @@ export const HistoryScreen: React.FC = () => {
           supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => setEditingFast(null)}
         >
-          <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20, paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }}>
             <Pressable
               accessible={false}
               style={StyleSheet.absoluteFill}

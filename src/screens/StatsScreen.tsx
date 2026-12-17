@@ -1549,7 +1549,7 @@ export const StatsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22 }}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22, paddingLeft: Math.max(22, insets.left), paddingRight: Math.max(22, insets.right) }}
         >
           <Pressable
             accessible={false}
@@ -1693,13 +1693,14 @@ export const StatsScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowReportModal(false)}
       >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20, paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowReportModal(false)}
           />
-          <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 480), marginBottom: Math.max(0, insets.bottom) }}>
+          <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 480), maxHeight: '90%', marginBottom: Math.max(0, insets.bottom) }}>
+            <ScrollView showsVerticalScrollIndicator={false}>
             <View
               ref={reportCardRef}
               collapsable={false}
@@ -1830,6 +1831,7 @@ export const StatsScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>

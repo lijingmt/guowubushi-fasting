@@ -4996,7 +4996,7 @@ export const MeditationScreen = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowSoundPicker(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingLeft: Math.max(rs(20), insets.left), paddingRight: Math.max(rs(20), insets.right) }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
