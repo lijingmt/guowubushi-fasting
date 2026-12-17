@@ -56,9 +56,10 @@ export const CantongqiScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
-  const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const langKey = isZh ? 'zh' : isEs ? 'es' : 'en';
   const togglingAnchorRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -102,7 +103,10 @@ export const CantongqiScreen: React.FC = () => {
         return;
       }
       const parsed = JSON.parse(raw);
-      const entry = parsed?.[today];
+      const entry =
+        parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, today)
+          ? parsed[today]
+          : undefined;
       setDayLog({
         anchors: Array.isArray(entry?.anchors) ? entry.anchors : [],
         shichens: Array.isArray(entry?.shichens) ? entry.shichens : [],
@@ -133,7 +137,7 @@ export const CantongqiScreen: React.FC = () => {
       void loadTodayLog();
       void loadPersistedScripturePrefs()
         .then((prefs) => {
-          if (!active) return;
+          if (!active || !isMountedRef.current) return;
           setScriptureId(prefs.scriptureId);
           setMokugyoTempo(prefs.mokugyoTempo);
         })
@@ -169,7 +173,7 @@ export const CantongqiScreen: React.FC = () => {
       const parsed = raw ? JSON.parse(raw) : {};
       const map: Record<string, CantongqiDayLog> =
         parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-      const rawEntry = map[today];
+      const rawEntry = Object.prototype.hasOwnProperty.call(map, today) ? map[today] : undefined;
       const existingAnchors = Array.isArray(rawEntry?.anchors) ? rawEntry.anchors : [];
       const existingShichens = Array.isArray(rawEntry?.shichens) ? rawEntry.shichens : [];
       const exists = existingAnchors.includes(anchorId);
@@ -642,11 +646,11 @@ export const CantongqiScreen: React.FC = () => {
                 accentColor={fireMeta.color}
                 onSelectScripture={(nextId) => {
                   setScriptureId(nextId);
-                  void savePersistedScripturePrefs({ scriptureId: nextId });
+                  void savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {});
                 }}
                 onSelectTempo={(nextTempo) => {
                   setMokugyoTempo(nextTempo);
-                  void savePersistedScripturePrefs({ mokugyoTempo: nextTempo });
+                  void savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {});
                 }}
               />
 

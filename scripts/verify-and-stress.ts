@@ -17206,6 +17206,44 @@ async function main() {
     );
   });
 
+  await runSection('319. Sprint 227 — Cantongqi, TempleMap, FastingTimerCard & CheckInCard Regional BCP-47, Proto-Safety, Catch & StrictMode Mount Guards', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const ctSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+    assert.ok(
+      ctSrc.includes("langLower.startsWith('zh-tw')") &&
+        ctSrc.includes('Object.prototype.hasOwnProperty.call(parsed, today)') &&
+        ctSrc.includes('if (!active || !isMountedRef.current) return;') &&
+        ctSrc.includes('Object.prototype.hasOwnProperty.call(map, today)') &&
+        ctSrc.includes('savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {})') &&
+        ctSrc.includes('savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {})'),
+      'CantongqiScreen.tsx missing regional zh-TW, prototype-safe log lookup, mount guard, or prefs catch'
+    );
+
+    const mapSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/TempleMapScreen.tsx'), 'utf8');
+    assert.ok(
+      mapSrc.includes("langLower.startsWith('zh-tw')") &&
+        mapSrc.includes('Object.create(null) as Record<string, { x: number; y: number }>') &&
+        mapSrc.includes('if (active && isMountedRef.current) setCheckIns(records);'),
+      'TempleMapScreen.tsx missing regional zh-TW, null-prototype spreadMapPoints map, or mounted checkIns guard'
+    );
+
+    const timerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    assert.ok(
+      timerSrc.includes("langLower.startsWith('zh-tw')") &&
+        /const updateTimeLeft = \(\) => \{\s*if \(!mountedRef\.current\) return;/.test(timerSrc) &&
+        timerSrc.includes('if (mountedRef.current) setInitialized(true);'),
+      'FastingTimerCard.tsx missing regional zh-TW or mounted timer guards'
+    );
+
+    const checkInSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CheckInCard.tsx'), 'utf8');
+    assert.ok(
+      checkInSrc.includes("langLower.startsWith('zh-tw')") &&
+        /useEffect\(\(\)\s*=>\s*\{\s*mountedRef\.current\s*=\s*true;/.test(checkInSrc),
+      'CheckInCard.tsx missing regional zh-TW or StrictMode mountedRef reset'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

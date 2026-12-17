@@ -165,7 +165,7 @@ const spreadMapPoints = (sites: SacredSite[]): Record<string, { x: number; y: nu
   return points.reduce<Record<string, { x: number; y: number }>>((acc, point) => {
     acc[point.id] = { x: point.x, y: point.y };
     return acc;
-  }, {});
+  }, Object.create(null) as Record<string, { x: number; y: number }>);
 };
 
 export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
@@ -176,9 +176,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const landFillId = `landFill_${rawSvgId}`;
   const globeClipId = `globeClip_${rawSvgId}`;
   const { colors, isDarkMode, language, recordShareAction, stats, settings, updateSettings } = useApp();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const isDarkTheme = isDarkMode;
   const checkingInRef = useRef(false);
   const sharingRef = useRef(false);
@@ -253,7 +254,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     (async () => {
       try {
         const records = await getSacredSiteCheckIns();
-        if (active) setCheckIns(records);
+        if (active && isMountedRef.current) setCheckIns(records);
       } catch {
         // ignore check-in hydration failure
       }

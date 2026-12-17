@@ -40,9 +40,10 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     todayWellness,
     saveDailyWellness,
   } = useApp();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
   const [showBackfillModal, setShowBackfillModal] = useState(false);
@@ -104,6 +105,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     }
 
     const updateTimeLeft = () => {
+      if (!mountedRef.current) return;
       const now = Date.now();
       const diff = activeFasting.endTime - now;
 
@@ -122,7 +124,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     updateTimeLeft();
 
     const initTimer = setTimeout(() => {
-      setInitialized(true);
+      if (mountedRef.current) setInitialized(true);
     }, 50);
 
     let interval: ReturnType<typeof setInterval> | null = setInterval(updateTimeLeft, 1000);
@@ -1138,9 +1140,10 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   onRequirePro,
 }) => {
   const insets = useSafeAreaInsets();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [selectedHours, setSelectedHours] = useState(initialHours);
   const [warningAcknowledged, setWarningAcknowledged] = useState(false);
   const startingRef = useRef(false);

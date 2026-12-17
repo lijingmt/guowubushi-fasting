@@ -75,8 +75,9 @@ export const CheckInCard: React.FC = () => {
   const [isAbstinence, setIsAbstinence] = useState(false);
   const [selectedWater, setSelectedWater] = useState<number | null>(null);
   const [showTraditionalOptions, setShowTraditionalOptions] = useState(Boolean(settings.traditionalMode));
-  const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
   const revealTraditional = Boolean(settings.traditionalMode) || showTraditionalOptions;
   const [todayDateStr, setTodayDateStr] = useState(() => getLocalDateString());
   useForegroundInterval(() => {
@@ -126,6 +127,7 @@ export const CheckInCard: React.FC = () => {
 
   // Unmount cleanup
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       unfreezeAnimRef.current?.stop();
