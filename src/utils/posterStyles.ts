@@ -3,6 +3,7 @@ import type { PosterStyleId } from '../types';
 export interface PosterStyleMeta {
   id: PosterStyleId;
   nameZh: string;
+  nameZhHant?: string;
   nameEn: string;
   nameEs: string;
   paperBg: string;
@@ -24,6 +25,7 @@ export const POSTER_STYLES: PosterStyleMeta[] = [
   {
     id: 'xuan_paper',
     nameZh: '素雅宣纸',
+    nameZhHant: '素雅宣紙',
     nameEn: 'Xuan Paper',
     nameEs: 'Papel Xuan',
     paperBg: '#F8F3E6',

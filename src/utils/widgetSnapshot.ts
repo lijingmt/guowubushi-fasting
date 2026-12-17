@@ -67,7 +67,7 @@ export async function saveWidgetSnapshot(params: {
       : undefined;
 
   const snapshot: WidgetSnapshot = {
-    updatedAt: Date.now(),
+    updatedAt: now.getTime(),
     tier: state.tier.id,
     mode: state.mode,
     cutoffHour: state.tier.cutoffHour,
@@ -95,10 +95,13 @@ export async function saveWidgetSnapshot(params: {
       params.activeFasting &&
       Number.isFinite(params.activeFasting.durationHours) &&
       params.activeFasting.durationHours > 0
-        ? Math.round(params.activeFasting.durationHours)
-        : 16,
+        ? Math.max(1, Math.min(168, Math.round(params.activeFasting.durationHours)))
+        : Math.max(
+            12,
+            Math.min(48, Math.round(Number.isFinite(state.tier.fastingHours) ? state.tier.fastingHours : 16))
+          ),
     currentStreak: safeStreak,
-    hasCheckedToday: params.hasCheckedToday,
+    hasCheckedToday: Boolean(params.hasCheckedToday),
     todayWaterMl: safeWater,
     dailyWaterGoalMl: safeWaterGoal,
     language: params.language || 'zh',

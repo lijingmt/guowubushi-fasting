@@ -8,6 +8,7 @@ import {
   formatClockHour,
   getLocalDateString,
   getLocalWeekKey,
+  isChineseLanguage,
   isValidDateString,
   parseLocalDate,
 } from '../src/utils/date';
@@ -15698,6 +15699,79 @@ async function main() {
       pausePassesRemaining: 0,
     });
     assert.ok(mxPlan.schedule[0].title.includes('Guardia Nocturna'), 'es-MX did not resolve to Spanish');
+  });
+
+  await runSection('294. Sprint 202 — Tier-Accurate Watch & Widget Target Hours, Watch Inbound Bounds, Regional Chinese Locale & Ultra-Narrow Layout', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const now = new Date(2026, 11, 16, 14, 0, 0);
+
+    const beginnerSnap = buildWatchSyncSnapshot({
+      tier: 'beginner',
+      activeFasting: null,
+      currentStreak: 2,
+      hasCheckedToday: true,
+      todayWaterMl: 500,
+      todayMeditationMinutes: 10,
+      todayCravingSurvivedCount: 0,
+      now,
+    });
+    assert.equal(beginnerSnap.targetDurationHours, 14);
+
+    const intermediateSnap = buildWatchSyncSnapshot({
+      tier: 'intermediate',
+      activeFasting: null,
+      currentStreak: 2,
+      hasCheckedToday: true,
+      todayWaterMl: 500,
+      todayMeditationMinutes: 10,
+      todayCravingSurvivedCount: 0,
+      now,
+    });
+    assert.equal(intermediateSnap.targetDurationHours, 16);
+
+    const classicSnap = buildWatchSyncSnapshot({
+      tier: 'classic',
+      activeFasting: null,
+      currentStreak: 2,
+      hasCheckedToday: true,
+      todayWaterMl: 500,
+      todayMeditationMinutes: 10,
+      todayCravingSurvivedCount: 0,
+      now,
+    });
+    assert.equal(classicSnap.targetDurationHours, 18);
+
+    const negWater = parseWatchInboundAction(JSON.stringify({ type: 'add_water', amountMl: -250 }));
+    assert.equal(negWater?.amountMl, undefined);
+    const extremeFast = parseWatchInboundAction(JSON.stringify({ type: 'start_fasting', durationHours: 999 }));
+    assert.equal(extremeFast?.durationHours, undefined);
+    const negMed = parseWatchInboundAction(JSON.stringify({ type: 'complete_meditation', durationMinutes: -5, hour: 26 }));
+    assert.equal(negMed?.durationMinutes, undefined);
+    assert.equal(negMed?.hour, 2);
+    const negHourMed = parseWatchInboundAction(JSON.stringify({ type: 'complete_meditation', durationMinutes: 15, hour: -1 }));
+    assert.equal(negHourMed?.hour, 23);
+
+    const widgetSnapSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/widgetSnapshot.ts'), 'utf8');
+    assert.ok(
+      widgetSnapSrc.includes('state.tier.fastingHours') && widgetSnapSrc.includes('Boolean(params.hasCheckedToday)'),
+      'widgetSnapshot.ts missing tier-accurate idle targetDurationHours or boolean hasCheckedToday coercion'
+    );
+
+    for (const tag of ['zh', 'zh-Hant', 'zh-TW', 'zh-HK', 'zh-CN', 'zh_SG']) {
+      assert.equal(isChineseLanguage(tag), true, `Expected isChineseLanguage(${tag}) to be true`);
+    }
+    for (const tag of ['en', 'ja', 'ko', undefined]) {
+      assert.equal(isChineseLanguage(tag), false, `Expected isChineseLanguage(${String(tag)}) to be false`);
+    }
+
+    const ultraNarrow = computeResponsiveLayout(260, 560);
+    assert.ok(ultraNarrow.effectiveContentWidth <= 260 && ultraNarrow.chartWidth <= 260);
+    const phone = computeResponsiveLayout(390, 844);
+    assert.equal(phone.effectiveContentWidth, 358);
+    assert.equal(phone.chartWidth, 326);
+
+    const xuanStyle = POSTER_STYLES.find((p) => p.id === 'xuan_paper');
+    assert.equal(xuanStyle?.nameZhHant, '素雅宣紙');
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

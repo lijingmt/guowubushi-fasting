@@ -47,15 +47,15 @@ export function computeResponsiveLayout(width: number, height: number): Responsi
   const horizontalPadding = isDualColumn ? 20 : isDuoCover ? 18 : 16;
   const contentMaxWidth = isDualColumn ? Math.min(safeWidth, 960) : Math.min(safeWidth, 540);
   const singleColumnMaxWidth = Math.min(safeWidth, 720);
-  const effectiveContentWidth = Math.max(
-    280,
-    Math.min(safeWidth, contentMaxWidth) - horizontalPadding * 2
+  const effectiveContentWidth = Math.min(
+    safeWidth,
+    Math.max(Math.min(280, safeWidth), Math.min(safeWidth, contentMaxWidth) - horizontalPadding * 2)
   );
   const columnWidth = isDualColumn
     ? Math.floor((effectiveContentWidth - hingeGutter) / 2)
     : effectiveContentWidth;
   const chartWidth = Math.max(
-    240,
+    Math.min(240, Math.max(120, safeWidth - 16)),
     Math.min(singleColumnMaxWidth - horizontalPadding * 2 - 32, safeWidth - 64)
   );
   const verticalScale = Number(Math.max(0.78, Math.min(safeHeight / 844, 1.12)).toFixed(3));

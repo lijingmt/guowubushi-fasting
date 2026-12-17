@@ -94,7 +94,9 @@ export function getLocalWeekKey(dateStr: string = getLocalDateString()): string 
  * Checks whether the active UI language is Simplified or Traditional Chinese.
  */
 export function isChineseLanguage(lang?: string): boolean {
-  return lang === 'zh' || lang === 'zh-Hant';
+  if (typeof lang !== 'string') return false;
+  const lower = lang.toLowerCase();
+  return lower === 'zh' || lower.startsWith('zh-') || lower.startsWith('zh_');
 }
 
 /**

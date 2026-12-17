@@ -74,6 +74,9 @@ const safeRound = (v: unknown, min = 0, fallback = 0): number =>
 const finiteOpt = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 
+const boundedOpt = (v: unknown, min: number, max: number): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined;
+
 export function buildWatchSyncSnapshot(params: {
   tier: FastingTier;
   cutoffHour?: number;
@@ -109,7 +112,9 @@ export function buildWatchSyncSnapshot(params: {
     cutoffHour: hasCustomCutoff ? params.cutoffHour! : rhythm.tier.cutoffHour,
     fastStartEpochMs: finiteOpt(params.activeFasting?.startTime) ?? null,
     fastEndEpochMs: finiteOpt(params.activeFasting?.endTime) ?? null,
-    targetDurationHours: params.activeFasting ? safeRound(params.activeFasting.durationHours, 1, 16) : 16,
+    targetDurationHours: params.activeFasting
+      ? Math.min(168, safeRound(params.activeFasting.durationHours, 1, 16))
+      : Math.min(48, safeRound(rhythm.tier.fastingHours, 12, 16)),
     stageTitleZh: rhythm.stage.titleZh,
     stageTitleEn: rhythm.stage.titleEn,
     shichenZh: shichen.nameZh,
@@ -141,18 +146,21 @@ export function parseWatchInboundAction(rawJson: string): WatchInboundAction | n
           : `${parsed.type}_${safeTimestamp}`,
       type: parsed.type as WatchActionType,
       timestamp: safeTimestamp,
-      durationHours: finiteOpt(parsed.durationHours),
+      durationHours: boundedOpt(parsed.durationHours, 1, 168),
       completed: typeof parsed.completed === 'boolean' ? parsed.completed : undefined,
-      amountMl: finiteOpt(parsed.amountMl),
+      amountMl: boundedOpt(parsed.amountMl, 1, 5000),
       drinkType:
         typeof parsed.drinkType === 'string' && VALID_WATCH_DRINK_TYPES.has(parsed.drinkType)
           ? (parsed.drinkType as WatchInboundAction['drinkType'])
           : undefined,
       survived: typeof parsed.survived === 'boolean' ? parsed.survived : undefined,
-      durationSec: finiteOpt(parsed.durationSec),
-      durationMinutes: finiteOpt(parsed.durationMinutes),
+      durationSec: boundedOpt(parsed.durationSec, 0, 86400),
+      durationMinutes: boundedOpt(parsed.durationMinutes, 1, 720),
       mode: typeof parsed.mode === 'string' ? parsed.mode : undefined,
-      hour: finiteOpt(parsed.hour),
+      hour:
+        typeof parsed.hour === 'number' && Number.isFinite(parsed.hour)
+          ? ((Math.floor(parsed.hour) % 24) + 24) % 24
+          : undefined,
       savedToHealthOnWatch: typeof parsed.savedToHealthOnWatch === 'boolean' ? parsed.savedToHealthOnWatch : undefined,
     };
   } catch {
