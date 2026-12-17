@@ -20,6 +20,11 @@ import {
   startScripturePlayback,
   stopScripturePlayback,
 } from '../services/meditationScriptureAudio';
+import {
+  claimAudioChannel,
+  registerAudioChannel,
+  releaseAudioChannel,
+} from '../services/audioCoordinator';
 import { fs, rs, vs } from '../theme/responsive';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -64,24 +69,37 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const rainSoundRef = useRef<Audio.Sound | null>(null);
   const bellSoundRef = useRef<Audio.Sound | null>(null);
   const breathScale = useRef(new Animated.Value(0.85)).current;
+  const audioGenRef = useRef(0);
+  const hapticBreathRef = useRef(hapticBreath);
+  hapticBreathRef.current = hapticBreath;
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const stopAllAudioRef = useRef<() => Promise<void>>(async () => {});
 
   const stopAllAudio = async () => {
+    audioGenRef.current += 1;
+    const rain = rainSoundRef.current;
+    rainSoundRef.current = null;
+    const bell = bellSoundRef.current;
+    bellSoundRef.current = null;
+    setRainPlaying(false);
+    releaseAudioChannel('hunger_rescue');
     try {
       await stopScripturePlayback().catch(() => {});
-      if (rainSoundRef.current) {
-        await rainSoundRef.current.stopAsync().catch(() => {});
-        await rainSoundRef.current.unloadAsync().catch(() => {});
-        rainSoundRef.current = null;
+      if (rain) {
+        await rain.stopAsync().catch(() => {});
+        await rain.unloadAsync().catch(() => {});
       }
-      if (bellSoundRef.current) {
-        await bellSoundRef.current.unloadAsync().catch(() => {});
-        bellSoundRef.current = null;
+      if (bell) {
+        await bell.unloadAsync().catch(() => {});
       }
     } catch {
       // ignore cleanup errors
     }
-    setRainPlaying(false);
   };
+  stopAllAudioRef.current = stopAllAudio;
+
+  useEffect(() => registerAudioChannel('hunger_rescue', () => stopAllAudioRef.current()), []);
 
   useEffect(() => {
     if (!visible) {
@@ -94,7 +112,15 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
     setWaterAdded(false);
 
     if (rescueMode === 'zen2m') {
-      void startScripturePlayback('qingjing_jing', 0.35, undefined, { mokugyoTempo: 'off' });
+      const myGen = ++audioGenRef.current;
+      void (async () => {
+        if (!(await claimAudioChannel('hunger_rescue'))) return;
+        if (audioGenRef.current !== myGen) return;
+        await startScripturePlayback('qingjing_jing', 0.35, undefined, {
+          mokugyoTempo: 'off',
+          language: languageRef.current,
+        });
+      })();
     } else {
       void stopScripturePlayback();
     }
@@ -103,7 +129,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
       setBreathTick((prev) => {
         const nextTick = prev + 1;
-        if (hapticBreath) {
+        if (hapticBreathRef.current) {
           const sec = nextTick % CYCLE_SECONDS;
           if (sec === 0 || sec === 2) {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -131,7 +157,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       breathLoop.stop();
       void stopAllAudio();
     };
-  }, [visible, breathScale, hapticBreath, rescueMode]);
+  }, [visible, breathScale, rescueMode]);
 
   const toggleRainSound = async () => {
     Haptics.selectionAsync();
@@ -139,12 +165,20 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       await stopAllAudio();
       return;
     }
+    const myGen = ++audioGenRef.current;
+    if (!(await claimAudioChannel('hunger_rescue'))) return;
+    if (audioGenRef.current !== myGen) return;
     try {
       await Audio.setAudioModeAsync({ playsInSilentModeIOS: true });
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/rain.mp3'),
         { isLooping: true, shouldPlay: true, volume: 0.45 }
       );
+      if (audioGenRef.current !== myGen) {
+        await sound.stopAsync().catch(() => {});
+        await sound.unloadAsync().catch(() => {});
+        return;
+      }
       rainSoundRef.current = sound;
       setRainPlaying(true);
     } catch {
@@ -154,14 +188,21 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
   const playBell = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const myGen = audioGenRef.current;
     try {
       if (bellSoundRef.current) {
         await bellSoundRef.current.unloadAsync().catch(() => {});
+        bellSoundRef.current = null;
       }
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/temple_bell.mp3'),
         { shouldPlay: true, volume: 0.5 }
       );
+      if (audioGenRef.current !== myGen) {
+        await sound.stopAsync().catch(() => {});
+        await sound.unloadAsync().catch(() => {});
+        return;
+      }
       bellSoundRef.current = sound;
     } catch {
       // ignore

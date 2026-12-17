@@ -10282,6 +10282,64 @@ async function main() {
     );
   });
 
+  await runSection('185. Sprint 93: App-Wide Modal Audio Coordination — HungerRescue, BreathworkNap & AudioGuide', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. Runtime audioCoordinator mutual interruption with 'hunger_rescue'
+    resetAudioCoordinatorForTest();
+    let medStops = 0;
+    let listenStops = 0;
+    let rescueStops = 0;
+    const unregMed = registerAudioChannel('meditation', () => {
+      medStops += 1;
+    });
+    const unregListen = registerAudioChannel('listening', () => {
+      listenStops += 1;
+    });
+    const unregRescue = registerAudioChannel('hunger_rescue', () => {
+      rescueStops += 1;
+    });
+    try {
+      const wonRescue = await claimAudioChannel('hunger_rescue');
+      assert.strictEqual(wonRescue, true);
+      assert.strictEqual(medStops, 1);
+      assert.strictEqual(listenStops, 1);
+      assert.strictEqual(rescueStops, 0);
+
+      const wonMed = await claimAudioChannel('meditation');
+      assert.strictEqual(wonMed, true);
+      assert.strictEqual(rescueStops, 1);
+    } finally {
+      unregMed();
+      unregListen();
+      unregRescue();
+      resetAudioCoordinatorForTest();
+    }
+
+    // 2. Source regression checks
+    const rescueSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(
+      rescueSrc.includes("registerAudioChannel('hunger_rescue'") &&
+      rescueSrc.includes("claimAudioChannel('hunger_rescue')") &&
+      rescueSrc.includes('hapticBreathRef') &&
+      rescueSrc.includes('audioGenRef'),
+      'HungerRescueModal.tsx missing audioCoordinator wiring, hapticBreathRef, or audioGenRef'
+    );
+
+    const napSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(
+      napSrc.includes('napSessionGenRef'),
+      'BreathworkNapModal.tsx missing napSessionGenRef generation guard'
+    );
+
+    const guideSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    assert.ok(
+      guideSrc.includes('setSleepMin(0);') &&
+      guideSrc.includes('const currentSound = soundRef.current;\n        if (!currentSound) return;'),
+      'AudioGuideLibraryModal.tsx missing sleep-timer pill reset or post-claim null guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,4 +1,4 @@
-export type AudioChannelId = 'meditation' | 'listening' | 'audio_guide' | 'breathwork';
+export type AudioChannelId = 'meditation' | 'listening' | 'audio_guide' | 'breathwork' | 'hunger_rescue';
 
 type InterruptHandler = () => void | Promise<void>;
 

@@ -143,6 +143,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         void soundRef.current.setVolumeAsync(Math.max(0.05, rem / 8)).catch(() => {});
       }
       if (rem <= 0) {
+        setSleepMin(0);
         void unloadPlayer();
       }
     }, 1000);
@@ -239,7 +240,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         releaseAudioChannel('audio_guide');
       } else {
         if (!(await claimAudioChannel('audio_guide'))) return;
-        await soundRef.current.playAsync();
+        const currentSound = soundRef.current;
+        if (!currentSound) return;
+        await currentSound.playAsync();
       }
     } catch {
       await playGuide(selectedGuide);
