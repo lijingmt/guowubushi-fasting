@@ -31,6 +31,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
   const smokeAnim = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0.6)).current;
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
     if (!isRunning) {
@@ -61,22 +62,27 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
   }, [glowAnim, isRunning, smokeAnim]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (hideTimeoutRef.current) {
         clearTimeout(hideTimeoutRef.current);
+        hideTimeoutRef.current = null;
       }
     };
   }, []);
 
+  const safePrimary = typeof colors?.primary === 'string' && colors.primary.startsWith('#') ? colors.primary : '#2E7D32';
   const safeTotal = Number.isFinite(totalSeconds) && totalSeconds > 0 ? totalSeconds : 0;
   const safeTimeLeft = Number.isFinite(timeLeft) && timeLeft >= 0 ? Math.floor(timeLeft) : 0;
   const progress =
     safeTotal > 0
       ? Math.max(0, Math.min(1, (safeTotal - safeTimeLeft) / safeTotal))
       : 0;
-  const remainingRatio = Math.max(0.06, 1 - progress);
+  const trueRemainingRatio = Math.max(0, Math.min(1, 1 - progress));
+  const visualRemainingRatio = Math.max(0.06, trueRemainingRatio);
   const fullHeight = 108;
-  const stickHeight = Math.round(fullHeight * remainingRatio);
+  const stickHeight = Math.round(fullHeight * visualRemainingRatio);
   const tipY = 148 - stickHeight;
 
   const mins = Math.floor(safeTimeLeft / 60);
@@ -97,9 +103,9 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
     ? '一炷沉香 · 轻触炉身窥余时'
     : tx(language, "Incense Mode · Tap censer to peek");
   const peekLabel = isHant
-    ? `尚餘香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`
+    ? `尚餘香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(trueRemainingRatio * 100)}%`
     : isZh
-    ? `尚余香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`
+    ? `尚余香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(trueRemainingRatio * 100)}%`
     : txf(language, "{0}:{1} remaining", String(mins).padStart(2, '0'), String(secs).padStart(2, '0'));
 
   return (
@@ -111,7 +117,12 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
         Haptics.selectionAsync().catch(() => {});
         setPeekTime(true);
         if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
-        hideTimeoutRef.current = setTimeout(() => setPeekTime(false), 3200);
+        hideTimeoutRef.current = setTimeout(() => {
+          hideTimeoutRef.current = null;
+          if (isMountedRef.current) {
+            setPeekTime(false);
+          }
+        }, 3200);
       }}
       style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: vs(6) }}
     >
@@ -131,7 +142,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
           <Svg width={44} height={54} viewBox="0 0 44 54">
             <Path
               d="M22 50 C14 38, 30 28, 20 14 C16 8, 24 4, 22 0"
-              stroke={colors.textLight || '#8C8478'}
+              stroke={colors?.textLight || '#8C8478'}
               strokeWidth={1.8}
               strokeLinecap="round"
               fill="none"
@@ -139,7 +150,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
             />
             <Path
               d="M25 52 C32 42, 18 30, 26 18"
-              stroke={colors.primary}
+              stroke={safePrimary}
               strokeWidth={1.1}
               strokeLinecap="round"
               fill="none"
@@ -151,7 +162,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
         <Svg width={160} height={192} viewBox="0 0 160 192">
           <Defs>
             <LinearGradient id="censerGrad" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.92" />
+              <Stop offset="0%" stopColor={safePrimary} stopOpacity="0.92" />
               <Stop offset="100%" stopColor="#1B3C32" stopOpacity="1" />
             </LinearGradient>
             <LinearGradient id="stickGrad" x1="0" y1="0" x2="0" y2="1">
@@ -161,7 +172,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
           </Defs>
 
           {/* Subtle Song porcelain halo */}
-          <Circle cx={80} cy={96} r={74} stroke={colors.primary + '24'} strokeWidth={1.2} fill="none" />
+          <Circle cx={80} cy={96} r={74} stroke={safePrimary + '24'} strokeWidth={1.2} fill="none" />
 
           {/* Remaining agarwood incense stick */}
           <Rect x={77.5} y={tipY} width={5} height={stickHeight} rx={2.5} fill="url(#stickGrad)" />
@@ -175,7 +186,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
           )}
 
           {/* Celadon incense burner */}
-          <Ellipse cx={80} cy={150} rx={28} ry={7} fill="#E4DCD0" stroke={colors.primary + '55'} strokeWidth={1.2} />
+          <Ellipse cx={80} cy={150} rx={28} ry={7} fill="#E4DCD0" stroke={safePrimary + '55'} strokeWidth={1.2} />
           <Path
             d="M48 150 Q52 178 80 180 Q108 178 112 150 Z"
             fill="url(#censerGrad)"

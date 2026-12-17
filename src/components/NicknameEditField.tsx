@@ -25,14 +25,16 @@ export const NicknameEditField: React.FC = () => {
   const handleSave = () => {
     if (savedRef.current) return;
     savedRef.current = true;
-    const name = stripInvisibleChars(draft)
+    const name = stripInvisibleChars(draft || '')
       .replace(/[\r\n\t]+/g, ' ')
       .replace(/\s{2,}/g, ' ')
-      .trim();
+      .trim()
+      .slice(0, 20);
     Haptics.selectionAsync().catch(() => {});
-    if (name !== stripInvisibleChars(nickname)) {
+    if (name !== stripInvisibleChars(nickname || '')) {
       updateNickname(name);
     }
+    setDraft(name);
     setEditing(false);
   };
 

@@ -61,7 +61,10 @@ export const HeartLampPool: React.FC = () => {
   const bellRef = useRef<Audio.Sound | null>(null);
   const bellSeqRef = useRef(0);
   const lastGestureAtRef = useRef(0);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(true);
+  const safeOnlineUsers = Array.isArray(onlineUsers) ? onlineUsers : [];
+  const safeRecentGestures = Array.isArray(recentSilentGestures) ? recentSilentGestures : [];
 
   const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
@@ -80,6 +83,10 @@ export const HeartLampPool: React.FC = () => {
     return () => {
       isMountedRef.current = false;
       bellSeqRef.current += 1;
+      if (hintTimerRef.current) {
+        clearTimeout(hintTimerRef.current);
+        hintTimerRef.current = null;
+      }
       loop.stop();
       rippleAnimRef.current?.stop();
       rippleAnimRef.current = null;
@@ -105,10 +112,10 @@ export const HeartLampPool: React.FC = () => {
   };
 
   useEffect(() => {
-    if (recentSilentGestures.length > 0) {
+    if (safeRecentGestures.length > 0) {
       playRipple();
     }
-  }, [recentSilentGestures[0]?.id]);
+  }, [safeRecentGestures[0]?.id]);
 
   const playBellSound = async () => {
     if (getActiveAudioChannel() !== null) return;
@@ -156,17 +163,17 @@ export const HeartLampPool: React.FC = () => {
   const todayTotal = safeBow + safeLamp + safeBell;
 
   const lamps = useMemo(() => {
-    const count = Math.max(5, Math.min(18, safeOnlineCount || onlineUsers.length || 5));
+    const count = Math.max(5, Math.min(18, safeOnlineCount || safeOnlineUsers.length || 5));
     return Array.from({ length: count }).map((_, idx) => {
       const angle = (idx / count) * Math.PI * 2;
       const rx = 28 + (idx % 3) * 14;
       const ry = 18 + ((idx + 1) % 3) * 10;
       const cx = 140 + Math.cos(angle) * rx * 1.45;
       const cy = 54 + Math.sin(angle) * ry;
-      const user = onlineUsers[idx];
+      const user = safeOnlineUsers[idx];
       return { key: `${user?.id || 'lamp'}_${idx}`, cx, cy, isLive: idx < safeOnlineCount };
     });
-  }, [safeOnlineCount, onlineUsers]);
+  }, [safeOnlineCount, safeOnlineUsers]);
 
   const triggerGesture = (gesture: SilentGestureType, labelZh: string, labelHant: string, labelEn: string) => {
     Haptics.impactAsync(
@@ -187,9 +194,18 @@ export const HeartLampPool: React.FC = () => {
         ? `已${labelZh} · 与同修共鸣`
         : txf(language, "{0} sent", tx(language, labelEn))
     );
+    if (hintTimerRef.current) {
+      clearTimeout(hintTimerRef.current);
+    }
+    hintTimerRef.current = setTimeout(() => {
+      hintTimerRef.current = null;
+      if (isMountedRef.current) {
+        setLastGestureHint('');
+      }
+    }, 4500);
   };
 
-  const latestEvent = recentSilentGestures[0];
+  const latestEvent = safeRecentGestures[0];
   const latestActor = latestEvent
     ? resolvePractitionerName(latestEvent.nickname, latestEvent.userId, language)
     : '';

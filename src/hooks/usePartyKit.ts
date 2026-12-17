@@ -44,6 +44,20 @@ function closeSocketSilently(ws: WebSocket | null) {
   }
 }
 
+function safeSend(ws: WebSocket, payload: Record<string, unknown>): boolean {
+  if (ws.readyState !== WebSocket.OPEN) return false;
+  try {
+    ws.send(JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return Boolean(val && typeof val === 'object' && !Array.isArray(val));
+}
+
 const debugLog = (...args: unknown[]) => {
   if (__DEV__) {
     console.log(...args);
@@ -143,9 +157,12 @@ export function usePartyKit(): UsePartyKitReturn {
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectDelayRef = useRef(1000);
   const isMountedRef = useRef(true);
-  const isBackgroundRef = useRef(false);
+  const isBackgroundRef = useRef(AppState.currentState === 'background');
   const isIntentionalCloseRef = useRef(false);
   const pendingQueueRef = useRef<Array<Record<string, unknown>>>([]);
+  const hasLiveLeaderboardRef = useRef(false);
+  const hasLiveEncouragementsRef = useRef(false);
+  const cacheSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isConnected, setIsConnected] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
@@ -168,18 +185,20 @@ export function usePartyKit(): UsePartyKitReturn {
     (async () => {
       try {
         const cached = await AsyncStorage.getItem('@guowu_leaderboard_cache');
-        if (cached) {
+        if (!isMountedRef.current) return;
+        if (cached && !hasLiveLeaderboardRef.current) {
           const parsedLb = normalizeCachedLeaderboard(JSON.parse(cached));
-          if (parsedLb) {
+          if (parsedLb && isMountedRef.current && !hasLiveLeaderboardRef.current) {
             setLeaderboardData(parsedLb);
           }
         }
       } catch (e) { /* ignore */ }
       try {
         const cachedEncouragements = await AsyncStorage.getItem('@guowu_friend_encouragements');
-        if (cachedEncouragements) {
+        if (!isMountedRef.current) return;
+        if (cachedEncouragements && !hasLiveEncouragementsRef.current) {
           const parsedEnc = JSON.parse(cachedEncouragements);
-          if (Array.isArray(parsedEnc)) {
+          if (Array.isArray(parsedEnc) && isMountedRef.current && !hasLiveEncouragementsRef.current) {
             setFriendEncouragements(parsedEnc);
           }
         }
@@ -187,11 +206,15 @@ export function usePartyKit(): UsePartyKitReturn {
     })();
   }, []);
 
-  // Save leaderboard to cache whenever it changes
-  const saveLeaderboardCache = useCallback(async (data: LeaderboardData) => {
-    try {
-      await AsyncStorage.setItem('@guowu_leaderboard_cache', JSON.stringify(data));
-    } catch (e) { /* ignore */ }
+  // Save leaderboard to cache whenever it changes (debounced so 6-way connect burst coalesces)
+  const saveLeaderboardCache = useCallback((data: LeaderboardData) => {
+    if (cacheSaveTimerRef.current) {
+      clearTimeout(cacheSaveTimerRef.current);
+    }
+    cacheSaveTimerRef.current = setTimeout(() => {
+      cacheSaveTimerRef.current = null;
+      AsyncStorage.setItem('@guowu_leaderboard_cache', JSON.stringify(data)).catch(() => {});
+    }, 300);
   }, []);
 
   const clearReconnect = useCallback(() => {
@@ -225,34 +248,32 @@ export function usePartyKit(): UsePartyKitReturn {
 
         // Restore online status on reconnect
         const online = pendingOnlineRef.current || lastOnlineRef.current;
-        if (online) {
-          ws.send(JSON.stringify({
-            type: 'online',
-            payload: { id: online.userId, nickname: online.nickname, activity: online.activity, startedAt: Date.now() },
-          }));
+        if (online && safeSend(ws, {
+          type: 'online',
+          payload: { id: online.userId, nickname: online.nickname, activity: online.activity, startedAt: Date.now() },
+        })) {
           pendingOnlineRef.current = null;
         }
 
         // Request default leaderboards
-        ws.send(JSON.stringify({ type: 'getLeaderboard', category: 'fasting', period: 'weekly' }));
-        ws.send(JSON.stringify({ type: 'getLeaderboard', category: 'fasting', period: 'monthly' }));
-        ws.send(JSON.stringify({ type: 'getLeaderboard', category: 'fasting', period: 'yearly' }));
-        ws.send(JSON.stringify({ type: 'getLeaderboard', category: 'meditation', period: 'weekly' }));
-        ws.send(JSON.stringify({ type: 'getLeaderboard', category: 'meditation', period: 'monthly' }));
-        ws.send(JSON.stringify({ type: 'getLeaderboard', category: 'meditation', period: 'yearly' }));
-        ws.send(JSON.stringify({ type: 'getFriends', userId }));
-        ws.send(JSON.stringify({ type: 'getFriendEncouragements', userId }));
-        ws.send(JSON.stringify({ type: 'getBuddyState', userId }));
+        safeSend(ws, { type: 'getLeaderboard', category: 'fasting', period: 'weekly' });
+        safeSend(ws, { type: 'getLeaderboard', category: 'fasting', period: 'monthly' });
+        safeSend(ws, { type: 'getLeaderboard', category: 'fasting', period: 'yearly' });
+        safeSend(ws, { type: 'getLeaderboard', category: 'meditation', period: 'weekly' });
+        safeSend(ws, { type: 'getLeaderboard', category: 'meditation', period: 'monthly' });
+        safeSend(ws, { type: 'getLeaderboard', category: 'meditation', period: 'yearly' });
+        safeSend(ws, { type: 'getFriends', userId });
+        safeSend(ws, { type: 'getFriendEncouragements', userId });
+        safeSend(ws, { type: 'getBuddyState', userId });
 
         // Flush any queued high-value user actions missed during reconnect
         if (pendingQueueRef.current.length > 0 && ws.readyState === WebSocket.OPEN) {
           const queued = pendingQueueRef.current;
           pendingQueueRef.current = [];
-          for (const msg of queued) {
-            try {
-              ws.send(JSON.stringify(msg));
-            } catch {
-              // ignore individual flush errors
+          for (let i = 0; i < queued.length; i++) {
+            if (!safeSend(ws, queued[i])) {
+              pendingQueueRef.current = [...queued.slice(i), ...pendingQueueRef.current].slice(0, 24);
+              break;
             }
           }
         }
@@ -260,24 +281,32 @@ export function usePartyKit(): UsePartyKitReturn {
 
       ws.onmessage = (event) => {
         if (wsRef.current !== ws || !isMountedRef.current) return;
+        if (typeof event.data !== 'string') return;
         try {
-          const data = JSON.parse(event.data);
+          const parsed: unknown = JSON.parse(event.data);
+          if (!isPlainRecord(parsed)) return;
+          const data = parsed as Record<string, any>;
 
           switch (data.type) {
             case 'init':
-              setOnlineUsers(data.onlineUsers || []);
-              setOnlineCount(data.onlineCount || 0);
-              if (data.leaderboard) {
+              setOnlineUsers(Array.isArray(data.onlineUsers) ? data.onlineUsers : []);
+              setOnlineCount(
+                typeof data.onlineCount === 'number' && Number.isFinite(data.onlineCount) && data.onlineCount >= 0
+                  ? data.onlineCount
+                  : 0
+              );
+              if (Array.isArray(data.leaderboard)) {
+                hasLiveLeaderboardRef.current = true;
                 setLeaderboardData((prev) => ({
                   ...prev,
                   fasting: { ...prev.fasting, weekly: data.leaderboard },
                 }));
               }
-              if (data.silentRoomCounts) {
-                setSilentRoomCounts(data.silentRoomCounts);
+              if (isPlainRecord(data.silentRoomCounts)) {
+                setSilentRoomCounts(data.silentRoomCounts as unknown as SilentRoomCounts);
               }
-              if (data.silentRoomTodayCounts) {
-                setSilentRoomTodayCounts(data.silentRoomTodayCounts);
+              if (isPlainRecord(data.silentRoomTodayCounts)) {
+                setSilentRoomTodayCounts(data.silentRoomTodayCounts as unknown as SilentRoomCounts);
               }
               if (Array.isArray(data.recentSilentGestures)) {
                 setRecentSilentGestures(data.recentSilentGestures);
@@ -285,8 +314,12 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'onlineUpdate':
-              setOnlineUsers(data.onlineUsers || []);
-              setOnlineCount(data.onlineCount || 0);
+              setOnlineUsers(Array.isArray(data.onlineUsers) ? data.onlineUsers : []);
+              setOnlineCount(
+                typeof data.onlineCount === 'number' && Number.isFinite(data.onlineCount) && data.onlineCount >= 0
+                  ? data.onlineCount
+                  : 0
+              );
               break;
 
             case 'nicknameUpdate':
@@ -355,13 +388,13 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'friendshipUpdate':
-              if (Array.isArray(data.users) && data.users.includes(userIdRef.current) && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ type: 'getFriends', userId: userIdRef.current }));
+              if (Array.isArray(data.users) && data.users.includes(userIdRef.current)) {
+                safeSend(ws, { type: 'getFriends', userId: userIdRef.current });
               }
               break;
 
             case 'friendsList':
-              setRemoteFriends(data.friends || []);
+              setRemoteFriends(Array.isArray(data.friends) ? data.friends : []);
               break;
 
             case 'userStats':
@@ -393,6 +426,7 @@ export function usePartyKit(): UsePartyKitReturn {
                 (data.category === 'fasting' || data.category === 'meditation') &&
                 (data.period === 'weekly' || data.period === 'monthly' || data.period === 'yearly')
               ) {
+                hasLiveLeaderboardRef.current = true;
                 const cat = data.category as 'fasting' | 'meditation';
                 const per = data.period as 'weekly' | 'monthly' | 'yearly';
                 const entries = Array.isArray(data.entries) ? data.entries : [];
@@ -415,18 +449,21 @@ export function usePartyKit(): UsePartyKitReturn {
 
             case 'friendEncouragementReceived':
               if (
-                data.encouragement &&
+                isPlainRecord(data.encouragement) &&
                 (data.encouragement.toUserId === userIdRef.current || data.encouragement.fromUserId === userIdRef.current)
               ) {
+                hasLiveEncouragementsRef.current = true;
+                const enc = data.encouragement as unknown as FriendEncouragement;
                 setFriendEncouragements((prev) => {
-                  if (prev.find((item) => item.id === data.encouragement.id)) return prev;
-                  return [data.encouragement, ...prev].slice(0, 100);
+                  if (prev.find((item) => item.id === enc.id)) return prev;
+                  return [enc, ...prev].slice(0, 100);
                 });
               }
               break;
 
             case 'friendEncouragementHistory':
               if (Array.isArray(data.encouragements)) {
+                hasLiveEncouragementsRef.current = true;
                 setFriendEncouragements((prev) => {
                   const existingIds = new Set(prev.map((item) => item.id));
                   const next = [
@@ -441,11 +478,11 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'silentRoomUpdate':
-              if (data.counts) {
-                setSilentRoomCounts(data.counts);
+              if (isPlainRecord(data.counts)) {
+                setSilentRoomCounts(data.counts as unknown as SilentRoomCounts);
               }
-              if (data.todayCounts) {
-                setSilentRoomTodayCounts(data.todayCounts);
+              if (isPlainRecord(data.todayCounts)) {
+                setSilentRoomTodayCounts(data.todayCounts as unknown as SilentRoomCounts);
               }
               if (Array.isArray(data.recentEvents)) {
                 setRecentSilentGestures(data.recentEvents);
@@ -493,10 +530,11 @@ export function usePartyKit(): UsePartyKitReturn {
           userIdRef.current
         ) {
           const delay = reconnectDelayRef.current;
+          const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
           reconnectTimerRef.current = setTimeout(() => {
             reconnectDelayRef.current = Math.min(delay * 2, 30000);
             connect(userIdRef.current, '');
-          }, delay);
+          }, jitteredDelay);
         }
       };
 
@@ -506,7 +544,7 @@ export function usePartyKit(): UsePartyKitReturn {
     } catch (err) {
       console.error('[PartyKit] Connection error:', err);
     }
-  }, [clearReconnect]);
+  }, [clearReconnect, saveLeaderboardCache]);
 
   const disconnect = useCallback(() => {
     isIntentionalCloseRef.current = true;
@@ -676,6 +714,10 @@ export function usePartyKit(): UsePartyKitReturn {
       isMountedRef.current = false;
       isIntentionalCloseRef.current = true;
       clearReconnect();
+      if (cacheSaveTimerRef.current) {
+        clearTimeout(cacheSaveTimerRef.current);
+        cacheSaveTimerRef.current = null;
+      }
       if (wsRef.current) {
         closeSocketSilently(wsRef.current);
         wsRef.current = null;

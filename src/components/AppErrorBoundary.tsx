@@ -23,6 +23,7 @@ interface AppErrorBoundaryProps {
 interface AppErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
+  retryCount: number;
 }
 
 const DEFAULT_COLORS: ErrorBoundaryColors = {
@@ -42,9 +43,10 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
   state: AppErrorBoundaryState = {
     hasError: false,
     error: null,
+    retryCount: 0,
   };
 
-  static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<AppErrorBoundaryState> {
     return { hasError: true, error };
   }
 
@@ -56,12 +58,12 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
 
   private handleReset = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    this.setState({ hasError: false, error: null });
+    this.setState((prev) => ({ hasError: false, error: null, retryCount: prev.retryCount + 1 }));
   };
 
   render() {
     if (!this.state.hasError) {
-      return this.props.children;
+      return <React.Fragment key={this.state.retryCount}>{this.props.children}</React.Fragment>;
     }
 
     const lang: Language = this.props.language || 'en';

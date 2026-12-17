@@ -12637,6 +12637,61 @@ async function main() {
     );
   });
 
+  await runSection('231. Sprint 139 — PartyKit Networking & Core Interactive Components Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const pkSrc = fs.readFileSync(path.join(repoRoot, 'src/hooks/usePartyKit.ts'), 'utf8');
+    assert.ok(
+      pkSrc.includes('function safeSend(') &&
+      pkSrc.includes('hasLiveLeaderboardRef') &&
+      pkSrc.includes('cacheSaveTimerRef') &&
+      pkSrc.includes("AppState.currentState === 'background'") &&
+      pkSrc.includes('jitteredDelay'),
+      'usePartyKit.ts missing safeSend, live-sync precedence ref, debounced cache save, or reconnect jitter'
+    );
+
+    const welcomeSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WelcomeScreen.tsx'), 'utf8');
+    assert.ok(
+      welcomeSrc.includes('scrollRef') &&
+      welcomeSrc.includes('accessibilityViewIsModal') &&
+      welcomeSrc.includes('safePct') &&
+      welcomeSrc.includes('第一步 · 選擇你的核心目標') &&
+      welcomeSrc.includes('開啟我的 28 天節律之旅（免費）'),
+      'WelcomeScreen.tsx missing scrollRef reset, modal a11y, finite curve pct guard, or zh-Hant parity'
+    );
+
+    const lampSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HeartLampPool.tsx'), 'utf8');
+    assert.ok(
+      lampSrc.includes('hintTimerRef') &&
+      lampSrc.includes('safeOnlineUsers') &&
+      lampSrc.includes('safeRecentGestures'),
+      'HeartLampPool.tsx missing hint auto-clear timer or defensive array guards'
+    );
+
+    const incenseSrc = fs.readFileSync(path.join(repoRoot, 'src/components/IncenseBurnTimer.tsx'), 'utf8');
+    assert.ok(
+      incenseSrc.includes('trueRemainingRatio') &&
+      incenseSrc.includes('visualRemainingRatio') &&
+      incenseSrc.includes('isMountedRef') &&
+      incenseSrc.includes('safePrimary'),
+      'IncenseBurnTimer.tsx missing separated true vs visual remaining ratio, mount guard, or safePrimary fallback'
+    );
+
+    const nickSrc = fs.readFileSync(path.join(repoRoot, 'src/components/NicknameEditField.tsx'), 'utf8');
+    assert.ok(
+      nickSrc.includes('.slice(0, 20)') &&
+      nickSrc.includes("stripInvisibleChars(nickname || '')"),
+      'NicknameEditField.tsx missing hard 20-char clamp or safe nickname fallback'
+    );
+
+    const ebSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AppErrorBoundary.tsx'), 'utf8');
+    assert.ok(
+      ebSrc.includes('retryCount') &&
+      ebSrc.includes('key={this.state.retryCount}'),
+      'AppErrorBoundary.tsx missing retryCount remount key'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
