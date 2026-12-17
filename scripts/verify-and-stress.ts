@@ -9450,6 +9450,66 @@ async function main() {
     }
   });
 
+  await runSection('171. Sprint 79: LocalHealthAdvisor Menstrual/NaN Fix, RhythmCoach Sort/NaN, WeeklyInsight Dedupe & MeditationModes zh-Hant', () => {
+    const menstrualOnly = buildLocalHealthAdvice(
+      { recentMenstrualFlowDetected: true, lastNightSleepHours: Number.NaN },
+      'en'
+    );
+    assert.strictEqual(menstrualOnly.hasPersonalSignals, true, 'Menstrual-only signal must set hasPersonalSignals=true');
+    assert.strictEqual(menstrualOnly.readinessTier, 'gentle_recovery');
+    assert.strictEqual(menstrualOnly.signalPills.length, 0, 'NaN sleepHours must not emit a pill');
+
+    const coachMenstrual = buildDailyCoachInsight({
+      stats: { completedDays: 5, currentStreak: 5 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: { fastingTier: 'intermediate' },
+      healthMetrics: { recentMenstrualFlowDetected: true },
+      now: new Date(2026, 11, 16, 15, 0, 0),
+      language: 'en',
+    });
+    assert.strictEqual(coachMenstrual.id, 'fatigue_flex', 'Menstrual-only HealthKit signal must trigger gentle_recovery in RhythmCoach');
+
+    const coachUnsorted = buildDailyCoachInsight({
+      stats: { completedDays: 5, currentStreak: 5 },
+      wellnessRecords: [
+        { id: 'w3', date: '2026-12-14', energy: Number.NaN, hunger: 3, mood: 3, sleep: 2, timestamp: 3 },
+        { id: 'w4', date: '2026-12-15', energy: 4, hunger: 3, mood: 3, sleep: 2, timestamp: 4 },
+        { id: 'w5', date: '2026-12-16', energy: 4, hunger: 3, mood: 3, sleep: 2, timestamp: 5 },
+        { id: 'w1', date: '2026-12-01', energy: 5, hunger: 3, mood: 4, sleep: 5, timestamp: 1 },
+        { id: 'w2', date: '2026-12-02', energy: 5, hunger: 3, mood: 4, sleep: 5, timestamp: 2 },
+      ],
+      cravingEvents: [],
+      settings: { fastingTier: 'intermediate' },
+      now: new Date(2026, 11, 16, 15, 0, 0),
+      language: 'en',
+    });
+    assert.strictEqual(coachUnsorted.id, 'fatigue_flex', 'Unsorted wellnessRecords + NaN energy must still detect low sleep on latest date');
+
+    const weeklyDupes = buildWeeklyInsightReport({
+      today: '2026-12-16',
+      checkInRecords: [
+        { id: 'c1', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'c2', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        { id: 'c3', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 3 },
+      ],
+      practiceRecords: [
+        { id: 'p1', date: '2026-12-16', type: 'meditation', duration: 20, timestamp: 1 },
+        { id: 'p2', date: '2026-12-16', type: 'meditation', duration: Number.NaN, timestamp: 2 },
+      ],
+      fastingSessions: [],
+      cravingEvents: [],
+      language: 'en',
+    });
+    assert.strictEqual(weeklyDupes.fastingDaysCompleted, 1);
+    assert.strictEqual(weeklyDupes.totalCheckInDays, 1);
+    assert.strictEqual(weeklyDupes.totalMeditationMinutes, 20);
+
+    assert.strictEqual(formatMeditationDurationLabel(90, 'zh-Hant'), '1.5 小時');
+    assert.strictEqual(formatMeditationDurationLabel(20, 'zh-Hant'), '20 分鐘');
+    assert.strictEqual(formatMeditationDurationLabel(Number.NaN, 'en'), '0m');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

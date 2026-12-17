@@ -42,6 +42,9 @@ export interface LocalHealthAdvice {
  * Pure on-device health advisor: derives fasting & meditation adjustments locally from
  * Apple HealthKit / user-entered biometric metrics with zero cloud transmission.
  */
+const finiteMetric = (v: unknown, min = 0): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min ? v : null;
+
 export function buildLocalHealthAdvice(
   metrics: LocalHealthSignalSnapshot | null | undefined,
   language: Language = 'zh'
@@ -49,12 +52,12 @@ export function buildLocalHealthAdvice(
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
 
-  const sleep = typeof metrics?.lastNightSleepHours === 'number' ? metrics.lastNightSleepHours : null;
-  const rhr = typeof metrics?.restingHeartRateBpm === 'number' ? metrics.restingHeartRateBpm : null;
-  const hrv = typeof metrics?.hrvMs === 'number' ? metrics.hrvMs : null;
-  const steps = typeof metrics?.todaySteps === 'number' ? metrics.todaySteps : null;
-  const kcal = typeof metrics?.activeCaloriesKcal === 'number' ? metrics.activeCaloriesKcal : null;
-  const bodyFat = typeof metrics?.bodyFatPct === 'number' ? metrics.bodyFatPct : null;
+  const sleep = finiteMetric(metrics?.lastNightSleepHours, 0.1);
+  const rhr = finiteMetric(metrics?.restingHeartRateBpm, 25);
+  const hrv = finiteMetric(metrics?.hrvMs, 1);
+  const steps = finiteMetric(metrics?.todaySteps, 0);
+  const kcal = finiteMetric(metrics?.activeCaloriesKcal, 0);
+  const bodyFat = finiteMetric(metrics?.bodyFatPct, 2);
 
   const signalPills: LocalHealthSignalPill[] = [];
   if (sleep !== null) {
@@ -106,6 +109,7 @@ export function buildLocalHealthAdvice(
   const highRhr = rhr !== null && rhr >= 78;
   const menstrualPeriod = Boolean(metrics?.recentMenstrualFlowDetected);
   const highActivity = (steps !== null && steps >= 10000) || (kcal !== null && kcal >= 550);
+  const hasSignals = signalPills.length > 0 || menstrualPeriod;
 
   if (lowSleep) score -= 22;
   else if (sleep !== null && sleep >= 7.2) score += 8;
@@ -177,7 +181,7 @@ export function buildLocalHealthAdvice(
         : 'Take a calm 10–15 min sit with Qingjing Jing or soft breath stillness to restore vagal tone.',
       recommendedScriptureId: 'qingjing_jing',
       signalPills,
-      hasPersonalSignals: signalPills.length > 0,
+      hasPersonalSignals: hasSignals,
     };
   }
 
@@ -203,11 +207,11 @@ export function buildLocalHealthAdvice(
         : 'Wind down tonight with 15 min of the Heart Sutra or Shurangama Ear-Organ chapter.',
       recommendedScriptureId: 'ear_organ_sutra',
       signalPills,
-      hasPersonalSignals: signalPills.length > 0,
+      hasPersonalSignals: hasSignals,
     };
   }
 
-  if (readinessTier === 'optimal' && signalPills.length > 0) {
+  if (readinessTier === 'optimal' && hasSignals) {
     return {
       readinessScore,
       readinessTier,
@@ -229,7 +233,7 @@ export function buildLocalHealthAdvice(
         : 'Great energy for a deeper 20–30 min sit paired with the Diamond Sutra or Cantongqi.',
       recommendedScriptureId: 'diamond_sutra',
       signalPills,
-      hasPersonalSignals: signalPills.length > 0,
+      hasPersonalSignals: hasSignals,
     };
   }
 
@@ -254,6 +258,6 @@ export function buildLocalHealthAdvice(
       : 'Pair your afternoon with 10–15 min of still breath or soft scripture chanting.',
     recommendedScriptureId: 'amitabha_chant',
     signalPills,
-    hasPersonalSignals: signalPills.length > 0,
+    hasPersonalSignals: hasSignals,
   };
 }

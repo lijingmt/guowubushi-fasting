@@ -88,15 +88,15 @@ export function buildWeeklyInsightReport(params: {
 
   for (let offset = 0; offset < 7; offset += 1) {
     const dayStr = addLocalDays(weekStart, offset);
-    const ci = windowCheckIns.find((r) => r.date === dayStr);
+    const dayCheckIns = windowCheckIns.filter((r) => r.date === dayStr);
     const hasCompletedSession = windowFasts.some((s) => s.date === dayStr);
-    const fastDone = Boolean(ci?.completed) || hasCompletedSession;
+    const fastDone = dayCheckIns.some((c) => c.completed) || hasCompletedSession;
     const isMedDay = meditationDateSet.has(dayStr);
 
     if (isMedDay) {
       medDaysTotal += 1;
       if (fastDone) medDaysFastDone += 1;
-    } else if (ci) {
+    } else if (dayCheckIns.length > 0) {
       nonMedDaysTotal += 1;
       if (fastDone) nonMedDaysFastDone += 1;
     }
@@ -114,7 +114,7 @@ export function buildWeeklyInsightReport(params: {
       : 0;
 
   const totalMeditationMinutes = windowMedPractices.reduce(
-    (sum, p) => sum + (p.duration && p.duration > 0 ? p.duration : 0),
+    (sum, p) => sum + (typeof p.duration === 'number' && Number.isFinite(p.duration) && p.duration > 0 ? p.duration : 0),
     0
   );
 
@@ -181,7 +181,8 @@ export function buildWeeklyInsightReport(params: {
     ? 'Silencio Puro'
     : 'Silent Breath';
 
-  const fastingDaysCompleted = windowCheckIns.filter((c) => c.completed).length;
+  const fastingDaysCompleted = new Set(windowCheckIns.filter((c) => c.completed).map((c) => c.date)).size;
+  const totalCheckInDays = new Set(windowCheckIns.map((c) => c.date)).size;
 
   let headline = '';
   let insightBody = '';
@@ -218,7 +219,7 @@ export function buildWeeklyInsightReport(params: {
     weekStart,
     weekEnd: today,
     fastingDaysCompleted,
-    totalCheckInDays: windowCheckIns.length,
+    totalCheckInDays,
     fastingSessionsCompleted: windowFasts.length,
     meditationDaysCount: medDaysTotal,
     nonMeditationDaysCount: nonMedDaysTotal,

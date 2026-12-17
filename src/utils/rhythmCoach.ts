@@ -133,14 +133,18 @@ export function buildDailyCoachInsight({
   const solarTerm = getSolarTermInfo(now);
   const cravingTide = analyzeCravingTide(cravingEvents);
   const localHealthAdvice = buildLocalHealthAdvice(healthMetrics, language);
-  const recentWellness = wellnessRecords.slice(-3);
+  const recentWellness = [...wellnessRecords]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-3);
+  const finiteEnergies = recentWellness.map((r) => r.energy).filter((v) => typeof v === 'number' && Number.isFinite(v));
+  const finiteSleeps = recentWellness.map((r) => r.sleep).filter((v) => typeof v === 'number' && Number.isFinite(v));
   const avgEnergy =
-    recentWellness.length > 0
-      ? recentWellness.reduce((sum, r) => sum + r.energy, 0) / recentWellness.length
+    finiteEnergies.length > 0
+      ? finiteEnergies.reduce((sum, v) => sum + v, 0) / finiteEnergies.length
       : null;
   const avgSleep =
-    recentWellness.length > 0
-      ? recentWellness.reduce((sum, r) => sum + r.sleep, 0) / recentWellness.length
+    finiteSleeps.length > 0
+      ? finiteSleeps.reduce((sum, v) => sum + v, 0) / finiteSleeps.length
       : null;
 
   // 0.8 On-device biometric recovery guard (HRV / RHR / Apple Health sleep stored strictly locally)

@@ -328,13 +328,16 @@ export const EAR_ORGAN_DURATIONS_MIN = [15, 30, 60, 90, 120, 180] as const;
 
 export function formatMeditationDurationLabel(
   mins: number,
-  lang: 'zh' | 'en' | 'es' = 'zh'
+  lang: string = 'zh'
 ): string {
-  if (mins >= 60) {
-    const hours = Number((mins / 60).toFixed(1));
+  const safeMins = Number.isFinite(mins) && mins > 0 ? mins : 0;
+  if (safeMins >= 60) {
+    const hours = Number((safeMins / 60).toFixed(1));
+    if (lang === 'zh-Hant') return `${hours} 小時`;
     return lang === 'zh' ? `${hours} 小时` : `${hours}h`;
   }
-  return lang === 'zh' ? `${mins} 分钟` : `${mins}m`;
+  if (lang === 'zh-Hant') return `${safeMins} 分鐘`;
+  return lang === 'zh' ? `${safeMins} 分钟` : `${safeMins}m`;
 }
 
 /**
