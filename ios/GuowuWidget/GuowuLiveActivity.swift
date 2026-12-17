@@ -30,6 +30,7 @@ struct GuowuFastingLiveActivity: Widget {
       let validRange = hasValidInterval(startMs: context.state.startTimeMs, endMs: context.state.endTimeMs)
       let safeHours = safeTargetHoursInt(context.state.targetHours)
       let isZh = context.state.language.hasPrefix("zh")
+      let isHant = context.state.language.lowercased().contains("hant")
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
       let playingNow = context.state.isPlaying != false
@@ -46,7 +47,7 @@ struct GuowuFastingLiveActivity: Widget {
       VStack(spacing: 8) {
         if isListening {
           HStack(spacing: 8) {
-            Text(isZh ? "经" : "♪")
+            Text(isZh ? (isHant ? "經" : "经") : "♪")
               .font(.system(size: 11, weight: .bold))
               .foregroundColor(inkPrimary)
               .frame(width: 20, height: 20)
@@ -62,7 +63,7 @@ struct GuowuFastingLiveActivity: Widget {
                 .font(.caption.bold().monospacedDigit())
                 .foregroundColor(jadeBright)
             } else {
-              Text(isZh ? "已暂停" : "Paused")
+              Text(isZh ? (isHant ? "已暫停" : "已暂停") : "Paused")
                 .font(.caption.bold())
                 .foregroundColor(inkSecondary)
             }
@@ -102,7 +103,7 @@ struct GuowuFastingLiveActivity: Widget {
           HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
               HStack(spacing: 6) {
-                Text(isZh ? (isMeditation ? "禅" : "日") : (isMeditation ? "Z" : "F"))
+                Text(isZh ? (isMeditation ? (isHant ? "禪" : "禅") : "日") : (isMeditation ? "Z" : "F"))
                   .font(.system(size: 11, weight: .bold))
                   .foregroundColor(inkPrimary)
                   .frame(width: 18, height: 18)
@@ -128,7 +129,7 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.system(size: 22, weight: .heavy, design: .rounded))
                   .monospacedDigit()
                   .foregroundColor(goldBright)
-                Text(isZh ? "打坐倒计时" : "Zen Timer")
+                Text(isZh ? (isHant ? "打坐倒計時" : "打坐倒计时") : "Zen Timer")
                   .font(.caption2)
                   .foregroundColor(inkSecondary)
               } else {
@@ -136,7 +137,7 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.system(size: 22, weight: .heavy, design: .rounded))
                   .monospacedDigit()
                   .foregroundColor(jadeBright)
-                Text(isZh ? "目标 \(safeHours)h" : "Goal \(safeHours)h")
+                Text(isZh ? (isHant ? "目標 \(safeHours)h" : "目标 \(safeHours)h") : "Goal \(safeHours)h")
                   .font(.caption2)
                   .foregroundColor(inkSecondary)
               }
@@ -154,7 +155,7 @@ struct GuowuFastingLiveActivity: Widget {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(
         isListening
-          ? (isZh ? "听经：\(context.state.stageTitleZh)" : "Listening: \(context.state.stageTitleEn)")
+          ? (isZh ? (isHant ? "聽經：\(context.state.stageTitleZh)" : "听经：\(context.state.stageTitleZh)") : "Listening: \(context.state.stageTitleEn)")
           : (isZh
               ? "\(context.attributes.sessionLabel)，\(context.state.stageTitleZh)"
               : "\(context.attributes.sessionLabel), \(context.state.stageTitleEn)")
@@ -167,6 +168,7 @@ struct GuowuFastingLiveActivity: Widget {
       let validRange = hasValidInterval(startMs: context.state.startTimeMs, endMs: context.state.endTimeMs)
       let safeHours = safeTargetHoursInt(context.state.targetHours)
       let isZh = context.state.language.hasPrefix("zh")
+      let isHant = context.state.language.lowercased().contains("hant")
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
       let playingNow = context.state.isPlaying != false
@@ -189,7 +191,7 @@ struct GuowuFastingLiveActivity: Widget {
             }
           } else {
             HStack(spacing: 4) {
-              Text(isZh ? (isMeditation ? "禅修" : "午") : (isMeditation ? "Zen" : "Fast"))
+              Text(isHant && isMeditation ? "禪修" : (isZh ? (isMeditation ? "禅修" : "午") : (isMeditation ? "Zen" : "Fast")))
                 .font(.caption.bold())
                 .foregroundColor(isMeditation ? goldTint : jadeTint)
               Text(isZh ? context.state.shichenZh : context.state.shichenEn)
@@ -248,8 +250,8 @@ struct GuowuFastingLiveActivity: Widget {
                 Spacer()
                 Text(
                   isMeditation
-                    ? (isZh ? "观息入定" : "Zen Sit")
-                    : (isZh ? "过午修心 · \(safeHours)h" : "NoonFast · \(safeHours)h")
+                    ? (isZh ? (isHant ? "觀息入定" : "观息入定") : "Zen Sit")
+                    : (isZh ? (isHant ? "過午修心 · \(safeHours)h" : "过午修心 · \(safeHours)h") : "NoonFast · \(safeHours)h")
                 )
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -270,15 +272,15 @@ struct GuowuFastingLiveActivity: Widget {
               .font(.caption2.bold())
               .foregroundColor(goldTint)
           } else {
-            Text(isZh ? (isMeditation ? "禅" : "午") : (isMeditation ? "Z" : "F"))
+            Text(isZh ? (isMeditation ? (isHant ? "禪" : "禅") : "午") : (isMeditation ? "Z" : "F"))
               .font(.caption2.bold())
               .foregroundColor(isMeditation ? goldTint : jadeTint)
           }
         }
         .accessibilityLabel(
           isListening
-            ? (isZh ? "听经播放中" : "Listening")
-            : (isMeditation ? (isZh ? "打坐静修中" : "Zen sitting") : (isZh ? "过午修整中" : "Fasting"))
+            ? (isZh ? (isHant ? "聽經播放中" : "听经播放中") : "Listening")
+            : (isMeditation ? (isZh ? (isHant ? "打坐靜修中" : "打坐静修中") : "Zen sitting") : (isZh ? (isHant ? "過午修整中" : "过午修整中") : "Fasting"))
         )
       } compactTrailing: {
         if isListening {
@@ -310,15 +312,15 @@ struct GuowuFastingLiveActivity: Widget {
               .font(.caption2.bold())
               .foregroundColor(goldTint)
           } else {
-            Text(isZh ? (isMeditation ? "禅" : "午") : (isMeditation ? "Z" : "F"))
+            Text(isZh ? (isMeditation ? (isHant ? "禪" : "禅") : "午") : (isMeditation ? "Z" : "F"))
               .font(.caption2.bold())
               .foregroundColor(isMeditation ? goldTint : jadeTint)
           }
         }
         .accessibilityLabel(
           isListening
-            ? (isZh ? "听经播放中" : "Listening")
-            : (isMeditation ? (isZh ? "打坐静修" : "Zen sit") : (isZh ? "过午断食" : "NoonFast"))
+            ? (isZh ? (isHant ? "聽經播放中" : "听经播放中") : "Listening")
+            : (isMeditation ? (isZh ? (isHant ? "打坐靜修" : "打坐静修") : "Zen sit") : (isZh ? (isHant ? "過午斷食" : "过午断食") : "NoonFast"))
         )
       }
     }

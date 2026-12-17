@@ -15443,6 +15443,47 @@ async function main() {
     );
   });
 
+  await runSection('289. Sprint 197 — iOS Live Activity & Widget zh-Hant Parity + Apple Watch Dynamic Fasting Target Hours', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const liveActivity = fs.readFileSync(
+      path.join(repoRoot, 'ios/GuowuWidget/GuowuLiveActivity.swift'),
+      'utf8'
+    );
+    assert.ok(
+      liveActivity.includes('let isHant = context.state.language.lowercased().contains("hant")') &&
+        liveActivity.includes('打坐倒計時') &&
+        liveActivity.includes('目標 \\(safeHours)h') &&
+        liveActivity.includes('觀息入定') &&
+        liveActivity.includes('過午修心') &&
+        liveActivity.includes('聽經播放中'),
+      'GuowuLiveActivity.swift missing isHant or zh-Hant localized labels'
+    );
+
+    const widgetSwift = fs.readFileSync(
+      path.join(repoRoot, 'ios/GuowuWidget/GuowuWidget.swift'),
+      'utf8'
+    );
+    assert.ok(
+      widgetSwift.includes('private var isHant: Bool') &&
+        widgetSwift.includes('斷食已過') &&
+        widgetSwift.includes('+250ml 溫水') &&
+        widgetSwift.includes('過午日晷') &&
+        widgetSwift.includes('早午進食窗'),
+      'GuowuWidget.swift missing isHant or zh-Hant localized labels'
+    );
+
+    const watchView = fs.readFileSync(
+      path.join(repoRoot, 'ios/GuowuWatch/FastingWatchView.swift'),
+      'utf8'
+    );
+    assert.ok(
+      watchView.includes('let startHours = st.targetDurationHours.isFinite') &&
+        watchView.includes('sessionManager.startFasting(durationHours: startHours)') &&
+        /todayMeditationMinutes[\s\S]{0,160}\.monospacedDigit\(\)/.test(watchView),
+      'FastingWatchView.swift missing dynamic startHours or monospacedDigit on todayMeditationMinutes'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

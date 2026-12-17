@@ -108,10 +108,11 @@ struct FastingWatchView: View {
               }
             }
           } else {
+            let startHours = st.targetDurationHours.isFinite ? max(12, min(48, Int(st.targetDurationHours.rounded()))) : 16
             Button {
-              sessionManager.startFasting(durationHours: 16)
+              sessionManager.startFasting(durationHours: startHours)
             } label: {
-              Label(zh ? "开启 16h 过午" : "Start 16h Fast", systemImage: "play.fill")
+              Label(zh ? "开启 \(startHours)h 过午" : "Start \(startHours)h Fast", systemImage: "play.fill")
                 .font(.footnote.weight(.semibold))
                 .frame(maxWidth: .infinity)
             }
@@ -178,6 +179,7 @@ struct FastingWatchView: View {
               Image(systemName: "figure.mind.and.body")
               Text(zh ? "打坐 · 今日 \(st.todayMeditationMinutes) 分" : "Sit · \(st.todayMeditationMinutes)m")
                 .font(.caption2.weight(.medium))
+                .monospacedDigit()
             }
             .frame(maxWidth: .infinity)
           }

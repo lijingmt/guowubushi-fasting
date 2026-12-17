@@ -182,6 +182,10 @@ struct GuowuFastingWidgetView: View {
     (entry.snapshot.language ?? "").hasPrefix("zh")
   }
 
+  private var isHant: Bool {
+    (entry.snapshot.language ?? "").lowercased().contains("hant")
+  }
+
   private var isFasting: Bool {
     (entry.snapshot.mode ?? "fasting") == "fasting"
   }
@@ -247,7 +251,7 @@ struct GuowuFastingWidgetView: View {
       ZStack {
         AccessoryWidgetBackground()
         Gauge(value: progressRatio) {
-          Text(isFasting ? (isZh ? "断" : "F") : (isZh ? "食" : "E"))
+          Text(isFasting ? (isZh ? (isHant ? "斷" : "断") : "F") : (isZh ? "食" : "E"))
         } currentValueLabel: {
           Text(
             isFasting
@@ -262,7 +266,7 @@ struct GuowuFastingWidgetView: View {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(
         isZh
-          ? "\(isFasting ? "过午修整中" : "进食窗")，\(isFasting ? elapsedFormatted : countdownFormatted)，进度 \(Int(progressRatio * 100))%"
+          ? "\(isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "進食窗" : "进食窗"))，\(isFasting ? elapsedFormatted : countdownFormatted)，\(isHant ? "進度" : "进度") \(Int(progressRatio * 100))%"
           : "\(isFasting ? "Fasting" : "Eating window"), \(isFasting ? elapsedFormatted : countdownFormatted), \(Int(progressRatio * 100)) percent"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: true)
@@ -270,7 +274,7 @@ struct GuowuFastingWidgetView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
         HStack {
-          Text(isZh ? (isFasting ? "过午修整中" : "早午进食窗") : (isFasting ? "NoonFast Active" : "Nourish Window"))
+          Text(isZh ? (isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "早午進食窗" : "早午进食窗")) : (isFasting ? "NoonFast Active" : "Nourish Window"))
             .font(.headline)
             .lineLimit(1)
           Spacer()
@@ -278,7 +282,7 @@ struct GuowuFastingWidgetView: View {
             .font(.caption2.bold())
             .monospacedDigit()
         }
-        Text(isZh ? (entry.snapshot.stageTitleZh ?? "轻断食节律") : (entry.snapshot.stageTitleEn ?? "Circadian Rhythm"))
+        Text(isZh ? (entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食節律" : "轻断食节律")) : (entry.snapshot.stageTitleEn ?? "Circadian Rhythm"))
           .font(.caption)
           .lineLimit(1)
         if let start = fastStartDate, isFasting {
@@ -292,7 +296,7 @@ struct GuowuFastingWidgetView: View {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(
         isZh
-          ? "\(isFasting ? "过午修整中" : "早午进食窗")，\(entry.snapshot.stageTitleZh ?? "轻断食节律")，连胜 \(safeStreak) 天"
+          ? "\(isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "早午進食窗" : "早午进食窗"))，\(entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食節律" : "轻断食节律"))，\(isHant ? "連勝" : "连胜") \(safeStreak) 天"
           : "\(isFasting ? "NoonFast Active" : "Nourish Window"), \(entry.snapshot.stageTitleEn ?? "Circadian Rhythm"), streak \(safeStreak)"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: true)
@@ -300,7 +304,7 @@ struct GuowuFastingWidgetView: View {
     case .accessoryInline:
       Text(
         isZh
-          ? "\(isFasting ? "过午修整" : "进食窗") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
+          ? "\(isFasting ? (isHant ? "過午修整" : "过午修整") : (isHant ? "進食窗" : "进食窗")) \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
           : "\(isFasting ? "Fast" : "Eat") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
       )
       .monospacedDigit()
@@ -315,7 +319,7 @@ struct GuowuFastingWidgetView: View {
             .stroke(accentColor, style: StrokeStyle(lineWidth: 9, lineCap: .round))
             .rotationEffect(.degrees(-90))
           VStack(spacing: 2) {
-            Text(isZh ? (isFasting ? "断食已过" : "距止食") : (isFasting ? "Fasted" : "Window"))
+            Text(isZh ? (isFasting ? (isHant ? "斷食已過" : "断食已过") : "距止食") : (isFasting ? "Fasted" : "Window"))
               .font(.system(size: 10, weight: .semibold))
               .foregroundColor(secondaryInk)
             if let start = fastStartDate, isFasting {
@@ -336,13 +340,13 @@ struct GuowuFastingWidgetView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
           isZh
-            ? "\(isFasting ? "断食已过" : "距止食") \(isFasting ? elapsedFormatted : countdownFormatted)，进度 \(Int(progressRatio * 100))%"
+            ? "\(isFasting ? (isHant ? "斷食已過" : "断食已过") : "距止食") \(isFasting ? elapsedFormatted : countdownFormatted)，\(isHant ? "進度" : "进度") \(Int(progressRatio * 100))%"
             : "\(isFasting ? "Fasted" : "Eating window") \(isFasting ? elapsedFormatted : countdownFormatted), \(Int(progressRatio * 100)) percent"
         )
 
         VStack(alignment: .leading, spacing: 5) {
           HStack {
-            Text(isZh ? (entry.snapshot.stageTitleZh ?? "糖原稳态期") : (entry.snapshot.stageTitleEn ?? "Steady Glucose"))
+            Text(isZh ? (entry.snapshot.stageTitleZh ?? (isHant ? "糖原穩態期" : "糖原稳态期")) : (entry.snapshot.stageTitleEn ?? "Steady Glucose"))
               .font(.system(size: 15, weight: .bold))
               .foregroundColor(accentColor)
               .lineLimit(1)
@@ -353,13 +357,13 @@ struct GuowuFastingWidgetView: View {
               .monospacedDigit()
           }
           Text(isZh
-               ? "\(entry.snapshot.shichenZh ?? "戌时") · \(entry.snapshot.solarTermZh ?? "节气")"
+               ? "\(entry.snapshot.shichenZh ?? (isHant ? "戌時" : "戌时")) · \(entry.snapshot.solarTermZh ?? (isHant ? "節氣" : "节气"))"
                : "\(entry.snapshot.shichenEn ?? "Circadian") · \(entry.snapshot.solarTermEn ?? "Season")")
             .font(.system(size: 12, weight: .medium))
             .foregroundColor(secondaryInk)
             .lineLimit(1)
           Text(isZh
-               ? (entry.snapshot.solarTermQuoteZh ?? "心静身轻，顺时而养。")
+               ? (entry.snapshot.solarTermQuoteZh ?? (isHant ? "心靜身輕，順時而養。" : "心静身轻，顺时而养。"))
                : (entry.snapshot.solarTermQuoteEn ?? "Light digestion, calm spirit."))
             .font(.system(size: 11))
             .foregroundColor(secondaryInk)
@@ -369,7 +373,7 @@ struct GuowuFastingWidgetView: View {
           if #available(iOSApplicationExtension 17.0, *) {
             HStack(spacing: 6) {
               Button(intent: GuowuQuickWaterIntent()) {
-                Label(isZh ? "+250ml 温水" : "+250ml", systemImage: "drop.fill")
+                Label(isZh ? (isHant ? "+250ml 溫水" : "+250ml 温水") : "+250ml", systemImage: "drop.fill")
                   .font(.system(size: 10.5, weight: .bold))
                   .padding(.horizontal, 8)
                   .padding(.vertical, 4)
@@ -378,10 +382,10 @@ struct GuowuFastingWidgetView: View {
                   .clipShape(Capsule())
               }
               .buttonStyle(.plain)
-              .accessibilityLabel(isZh ? "记录 250 毫升温水" : "Log 250ml warm water")
+              .accessibilityLabel(isZh ? (isHant ? "記錄 250 毫升溫水" : "记录 250 毫升温水") : "Log 250ml warm water")
 
               Button(intent: GuowuToggleFastIntent()) {
-                Label(isZh ? (isFasting ? "收窗" : "起断") : (isFasting ? "End" : "Start"), systemImage: isFasting ? "checkmark.circle.fill" : "play.circle.fill")
+                Label(isZh ? (isFasting ? "收窗" : (isHant ? "起斷" : "起断")) : (isFasting ? "End" : "Start"), systemImage: isFasting ? "checkmark.circle.fill" : "play.circle.fill")
                   .font(.system(size: 10.5, weight: .bold))
                   .padding(.horizontal, 8)
                   .padding(.vertical, 4)
@@ -390,7 +394,7 @@ struct GuowuFastingWidgetView: View {
                   .clipShape(Capsule())
               }
               .buttonStyle(.plain)
-              .accessibilityLabel(isZh ? (isFasting ? "结束本次断食" : "开始过午断食") : (isFasting ? "End fasting session" : "Start fasting session"))
+              .accessibilityLabel(isZh ? (isFasting ? (isHant ? "結束本次斷食" : "结束本次断食") : (isHant ? "開始過午斷食" : "开始过午断食")) : (isFasting ? "End fasting session" : "Start fasting session"))
             }
           }
           #endif
@@ -402,7 +406,7 @@ struct GuowuFastingWidgetView: View {
     default:
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          Text(isZh ? "过午日晷" : "NoonFast")
+          Text(isZh ? (isHant ? "過午日晷" : "过午日晷") : "NoonFast")
             .font(.system(size: 12, weight: .bold))
             .foregroundColor(accentColor)
           Spacer()
@@ -423,11 +427,11 @@ struct GuowuFastingWidgetView: View {
             .monospacedDigit()
             .foregroundColor(accentColor)
         }
-        Text(isZh ? (entry.snapshot.stageTitleZh ?? "轻断食") : (entry.snapshot.stageTitleEn ?? "Circadian"))
+        Text(isZh ? (entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食" : "轻断食")) : (entry.snapshot.stageTitleEn ?? "Circadian"))
           .font(.system(size: 12, weight: .semibold))
           .foregroundColor(primaryInk)
           .lineLimit(1)
-        Text(isZh ? (entry.snapshot.solarTermSeal ?? "清静自持") : (entry.snapshot.solarTermEn ?? "Mindful"))
+        Text(isZh ? (entry.snapshot.solarTermSeal ?? (isHant ? "清靜自持" : "清静自持")) : (entry.snapshot.solarTermEn ?? "Mindful"))
           .font(.system(size: 10))
           .foregroundColor(secondaryInk)
           .lineLimit(1)
@@ -436,7 +440,7 @@ struct GuowuFastingWidgetView: View {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(
         isZh
-          ? "过午日晷，\(isFasting ? elapsedFormatted : countdownFormatted)，\(entry.snapshot.stageTitleZh ?? "轻断食")，连胜 \(safeStreak) 天"
+          ? "\(isHant ? "過午日晷" : "过午日晷")，\(isFasting ? elapsedFormatted : countdownFormatted)，\(entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食" : "轻断食"))，\(isHant ? "連勝" : "连胜") \(safeStreak) 天"
           : "NoonFast, \(isFasting ? elapsedFormatted : countdownFormatted), \(entry.snapshot.stageTitleEn ?? "Circadian"), streak \(safeStreak)"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: false)
