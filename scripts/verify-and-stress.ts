@@ -25380,6 +25380,21 @@ async function main() {
     }
   );
 
+  // 511. Navigation Chrome Landscape Safe-Area Insets (TabBar & CustomStackHeader)
+  await runSection(
+    '511. Navigation Chrome Landscape Safe-Area Insets (TabBar & CustomStackHeader)',
+    async () => {
+      const tabsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/navigation/Tabs.tsx'),
+        'utf8'
+      );
+      assert.ok(tabsSrc.includes('paddingLeft: Math.max(baseTabPadX, insets.left)'));
+      assert.ok(tabsSrc.includes('paddingRight: Math.max(baseTabPadX, insets.right)'));
+      assert.ok(tabsSrc.includes('paddingLeft: insets.left,'));
+      assert.ok(tabsSrc.includes('paddingRight: insets.right,'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

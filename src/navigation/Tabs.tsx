@@ -131,6 +131,9 @@ const TabNavigator = () => {
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
   const tabIconSize = rl.isNarrowCover ? 20 : rl.isTablet ? 24 : 22;
   const tabLabelFontSize = rl.isNarrowCover ? 9 : rl.isTablet ? 11 : 10;
+  const baseTabPadX = rl.isDualColumn
+    ? Math.max(24, Math.floor((rl.width - Math.min(rl.contentMaxWidth, 760)) / 2))
+    : 0;
   const showMealsThirdTab =
     settings.thirdTabMode === 'meals' ||
     ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern');
@@ -152,9 +155,8 @@ const TabNavigator = () => {
           height: baseHeight + bottomPad,
           paddingBottom: bottomPad,
           paddingTop: rl.isCompactHeight ? 6 : 8,
-          paddingHorizontal: rl.isDualColumn
-            ? Math.max(24, Math.floor((rl.width - Math.min(rl.contentMaxWidth, 760)) / 2))
-            : 0,
+          paddingLeft: Math.max(baseTabPadX, insets.left),
+          paddingRight: Math.max(baseTabPadX, insets.right),
         },
         tabBarActiveTintColor: colors.tabBarActive,
         tabBarInactiveTintColor: colors.tabBarInactive,
@@ -271,6 +273,8 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
     <View
       style={{
         paddingTop: insets.top,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
         backgroundColor: colors.card,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: colors.divider,
