@@ -10627,6 +10627,44 @@ async function main() {
     );
   });
 
+  await runSection('194. Sprint 102: Fix Meditation Voice Overlap Race + Harden Health, NowPlaying & Widget Bridges', () => {
+    const repoRoot = process.cwd();
+
+    const voiceSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationVoice.ts'), 'utf8');
+    assert.ok(
+      voiceSrc.includes('const seq = ++voicePlaybackSeq;') &&
+      voiceSrc.includes('stopVoiceOutputsOnly()') &&
+      voiceSrc.includes('Number.isFinite(params.volume)') &&
+      voiceSrc.includes('const spoken = await nativeSoftSpeech.speak'),
+      'meditationVoice.ts missing synchronous generation claim, stopVoiceOutputsOnly, or spoken fallback guard'
+    );
+
+    const healthSrc = fs.readFileSync(path.join(repoRoot, 'src/services/nativeHealth.ts'), 'utf8');
+    assert.ok(
+      healthSrc.includes('const finiteNum =') &&
+      healthSrc.includes('const finiteRound =') &&
+      healthSrc.includes('!Array.isArray(parsed)') &&
+      healthSrc.includes('const safeTs = Number.isFinite(timestampMs)'),
+      'nativeHealth.ts missing finiteNum/finiteRound helpers, plain-object check, or safeTs guard'
+    );
+
+    const npSrc = fs.readFileSync(path.join(repoRoot, 'src/services/nowPlaying.ts'), 'utf8');
+    assert.ok(
+      npSrc.includes('safeDuration') &&
+      npSrc.includes('safeElapsed') &&
+      npSrc.includes('Number.isFinite(params.durationSec)'),
+      'nowPlaying.ts missing safeDuration/safeElapsed finite guards'
+    );
+
+    const wbSrc = fs.readFileSync(path.join(repoRoot, 'src/services/widgetBridge.ts'), 'utf8');
+    assert.ok(
+      wbSrc.includes('const finiteOr =') &&
+      wbSrc.includes('safeTargetHours') &&
+      wbSrc.includes('safeDurMin'),
+      'widgetBridge.ts missing finiteOr helper on Live Activity calls'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

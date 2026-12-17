@@ -35,6 +35,9 @@ interface GuowuAndroidWidgetNative {
 const nativeModule = NativeModules.GuowuWidgetBridge as GuowuWidgetBridgeNative | undefined;
 const androidWidgetModule = NativeModules.GuowuAndroidWidget as GuowuAndroidWidgetNative | undefined;
 
+const finiteOr = (val: unknown, fallback: number): number =>
+  typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+
 export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot): Promise<void> {
   if (Platform.OS === 'android') {
     if (!androidWidgetModule?.updateSnapshot) return;
@@ -53,12 +56,16 @@ export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot
   }
   try {
     const isSingleFast = Boolean(snapshot.fastStartEpochMs && snapshot.fastEndEpochMs && snapshot.mode === 'fasting');
+    const safeUpdatedAt = finiteOr(snapshot.updatedAt, Date.now());
+    const safeTargetHours = finiteOr(snapshot.targetDurationHours, 16);
+    const safeStartMs = finiteOr(snapshot.fastStartEpochMs, safeUpdatedAt);
+    const safeEndMs = finiteOr(snapshot.fastEndEpochMs, safeStartMs + safeTargetHours * 3600000);
     await nativeModule.syncLiveActivity(
       isSingleFast,
       snapshot.mode,
-      snapshot.fastStartEpochMs || snapshot.updatedAt,
-      snapshot.fastEndEpochMs || snapshot.updatedAt + snapshot.targetDurationHours * 3600000,
-      snapshot.targetDurationHours,
+      safeStartMs,
+      safeEndMs,
+      safeTargetHours,
       snapshot.stageTitleZh,
       snapshot.stageTitleEn,
       snapshot.shichenZh,
@@ -83,12 +90,15 @@ export async function syncMeditationLiveActivity(params: {
 }): Promise<void> {
   if (Platform.OS !== 'ios' || !nativeModule?.syncLiveActivity) return;
   try {
+    const safeStart = finiteOr(params.startTimeMs, Date.now());
+    const safeDurMin = finiteOr(params.durationMinutes, 15);
+    const safeEnd = finiteOr(params.endTimeMs, safeStart + safeDurMin * 60000);
     await nativeModule.syncLiveActivity(
       params.active,
       'meditation',
-      params.startTimeMs,
-      params.endTimeMs,
-      params.durationMinutes / 60,
+      safeStart,
+      safeEnd,
+      safeDurMin / 60,
       params.stageTitleZh,
       params.stageTitleEn,
       params.subtitleZh,
@@ -112,13 +122,15 @@ export async function syncListeningLiveActivity(params: {
 }): Promise<void> {
   if (Platform.OS !== 'ios' || !nativeModule?.syncListeningLiveActivity) return;
   try {
+    const safeStart = finiteOr(params.startTimeMs, Date.now());
+    const safeEnd = finiteOr(params.endTimeMs, safeStart);
     await nativeModule.syncListeningLiveActivity(
       params.active,
       params.trackTitle,
       params.currentLine,
       params.nextLine,
-      params.startTimeMs,
-      params.endTimeMs,
+      safeStart,
+      safeEnd,
       params.isPlaying,
       params.language
     );

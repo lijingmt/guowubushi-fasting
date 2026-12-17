@@ -3,6 +3,12 @@ import { NativeModules, Platform } from 'react-native';
 
 const LOCAL_HEALTH_METRICS_KEY = '@guowu_local_health_metrics_v1';
 
+const finiteNum = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+
+const finiteRound = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null;
+
 export interface NativeHealthMetrics {
   available: boolean;
   authorized: boolean;
@@ -109,17 +115,20 @@ export async function syncAppleHealthMetrics(): Promise<NativeHealthMetrics> {
     const metrics: NativeHealthMetrics = {
       available: true,
       authorized: true,
-      latestWeightKg: typeof raw?.latestWeightKg === 'number' ? raw.latestWeightKg : null,
-      bodyFatPct: typeof raw?.bodyFatPct === 'number' ? raw.bodyFatPct : null,
-      lastNightSleepHours: typeof raw?.lastNightSleepHours === 'number' ? raw.lastNightSleepHours : null,
-      todaySteps: typeof raw?.todaySteps === 'number' ? Math.round(raw.todaySteps) : null,
-      activeCaloriesKcal: typeof raw?.activeCaloriesKcal === 'number' ? Math.round(raw.activeCaloriesKcal) : null,
-      restingHeartRateBpm: typeof raw?.restingHeartRateBpm === 'number' ? Math.round(raw.restingHeartRateBpm) : null,
-      hrvMs: typeof raw?.hrvMs === 'number' ? Math.round(raw.hrvMs) : null,
-      mindfulMinutes7d: typeof raw?.mindfulMinutes7d === 'number' ? Math.round(raw.mindfulMinutes7d) : null,
+      latestWeightKg: finiteNum(raw?.latestWeightKg),
+      bodyFatPct: finiteNum(raw?.bodyFatPct),
+      lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
+      todaySteps: finiteRound(raw?.todaySteps),
+      activeCaloriesKcal: finiteRound(raw?.activeCaloriesKcal),
+      restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
+      hrvMs: finiteRound(raw?.hrvMs),
+      mindfulMinutes7d: finiteRound(raw?.mindfulMinutes7d),
       recentMenstrualFlowDetected: Boolean(raw?.recentMenstrualFlowDetected),
       source: 'apple_health',
-      sleepByDate: raw?.sleepByDate && typeof raw.sleepByDate === 'object' ? raw.sleepByDate : {},
+      sleepByDate:
+        raw?.sleepByDate && typeof raw.sleepByDate === 'object' && !Array.isArray(raw.sleepByDate)
+          ? raw.sleepByDate
+          : {},
       syncedAt: Date.now(),
     };
     await AsyncStorage.setItem(LOCAL_HEALTH_METRICS_KEY, JSON.stringify(metrics)).catch(() => {});
@@ -142,7 +151,9 @@ export async function loadLocalHealthMetrics(): Promise<NativeHealthMetrics | nu
     const raw = await AsyncStorage.getItem(LOCAL_HEALTH_METRICS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as NativeHealthMetrics) : null;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as NativeHealthMetrics)
+      : null;
   } catch {
     return null;
   }
@@ -195,8 +206,9 @@ export async function saveWeightToAppleHealth(
 ): Promise<boolean> {
   if (Platform.OS !== 'ios' || !nativeModule?.saveWeightKg) return false;
   if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 350) return false;
+  const safeTs = Number.isFinite(timestampMs) && timestampMs > 0 ? timestampMs : Date.now();
   try {
-    return await nativeModule.saveWeightKg(weightKg, timestampMs);
+    return await nativeModule.saveWeightKg(weightKg, safeTs);
   } catch {
     return false;
   }
@@ -208,8 +220,9 @@ export async function saveWaterToAppleHealth(
 ): Promise<boolean> {
   if (Platform.OS !== 'ios' || !nativeModule?.saveWaterMl) return false;
   if (!Number.isFinite(waterMl) || waterMl <= 0 || waterMl > 5000) return false;
+  const safeTs = Number.isFinite(timestampMs) && timestampMs > 0 ? timestampMs : Date.now();
   try {
-    return await nativeModule.saveWaterMl(waterMl, timestampMs);
+    return await nativeModule.saveWaterMl(waterMl, safeTs);
   } catch {
     return false;
   }
@@ -256,13 +269,16 @@ export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMet
     const metrics: NativeHealthMetrics = {
       available: Boolean(raw?.available),
       authorized: Boolean(raw?.authorized),
-      latestWeightKg: typeof raw?.latestWeightKg === 'number' ? raw.latestWeightKg : null,
-      lastNightSleepHours: typeof raw?.lastNightSleepHours === 'number' ? raw.lastNightSleepHours : null,
-      todaySteps: typeof raw?.todaySteps === 'number' ? Math.round(raw.todaySteps) : null,
-      restingHeartRateBpm: typeof raw?.restingHeartRateBpm === 'number' ? Math.round(raw.restingHeartRateBpm) : null,
-      hrvMs: typeof raw?.hrvMs === 'number' ? Math.round(raw.hrvMs) : null,
+      latestWeightKg: finiteNum(raw?.latestWeightKg),
+      lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
+      todaySteps: finiteRound(raw?.todaySteps),
+      restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
+      hrvMs: finiteRound(raw?.hrvMs),
       source: 'health_connect',
-      sleepByDate: raw?.sleepByDate && typeof raw.sleepByDate === 'object' ? raw.sleepByDate : {},
+      sleepByDate:
+        raw?.sleepByDate && typeof raw.sleepByDate === 'object' && !Array.isArray(raw.sleepByDate)
+          ? raw.sleepByDate
+          : {},
       syncedAt: Date.now(),
     };
     if (metrics.authorized) {

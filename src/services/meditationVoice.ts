@@ -86,11 +86,7 @@ export async function prefetchMeditationVoiceClips(
   await Promise.all(workers);
 }
 
-/**
- * Stops any ongoing voice MP3 or TTS narration safely.
- */
-export async function stopMeditationVoice(): Promise<void> {
-  voicePlaybackSeq += 1;
+async function stopVoiceOutputsOnly(): Promise<void> {
   await stopActiveVoiceAudio();
   try {
     await nativeSoftSpeech?.stop?.();
@@ -102,6 +98,14 @@ export async function stopMeditationVoice(): Promise<void> {
   } catch {
     // Ignore expo-speech stop errors
   }
+}
+
+/**
+ * Stops any ongoing voice MP3 or TTS narration safely.
+ */
+export async function stopMeditationVoice(): Promise<void> {
+  voicePlaybackSeq += 1;
+  await stopVoiceOutputsOnly();
 }
 
 /**
@@ -119,9 +123,13 @@ export async function speakMeditationOutline(params: {
   onStart?: () => void;
   onDone?: () => void;
 }): Promise<void> {
-  await stopMeditationVoice();
-  const seq = voicePlaybackSeq;
-  const vol = typeof params.volume === 'number' ? Math.max(0.08, Math.min(1, params.volume)) : 0.44;
+  const seq = ++voicePlaybackSeq;
+  await stopVoiceOutputsOnly();
+  if (seq !== voicePlaybackSeq) return;
+  const vol =
+    typeof params.volume === 'number' && Number.isFinite(params.volume)
+      ? Math.max(0.08, Math.min(1, params.volume))
+      : 0.44;
 
   // 1. Resolve bundled offline core asset OR cached/downloaded CDN asset
   let soundSource: number | { uri: string } | null = null;
@@ -178,11 +186,18 @@ export async function speakMeditationOutline(params: {
   if (Platform.OS !== 'web' && nativeSoftSpeech?.speak) {
     try {
       params.onStart?.();
-      await nativeSoftSpeech.speak(params.text, params.bcp47Locale, fallbackVol, 0.86, 0.96);
-      if (seq === voicePlaybackSeq) {
+      const spoken = await nativeSoftSpeech.speak(
+        params.text,
+        params.bcp47Locale,
+        fallbackVol,
+        0.86,
+        0.96
+      );
+      if (seq !== voicePlaybackSeq) return;
+      if (spoken) {
         params.onDone?.();
+        return;
       }
-      return;
     } catch {
       // Continue to expo-speech fallback without prematurely firing onDone
     }
