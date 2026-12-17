@@ -21,6 +21,7 @@ import {
   VITALITY_MEDITATION_STAGES,
   VITALITY_SEATED_DURATIONS_MIN,
   formatMeditationDurationLabel,
+  toZhHantMeditationModeText,
 } from '../utils/meditationModes';
 import {
   getVitalityPhaseAt,
@@ -635,10 +636,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         <Text style={styles.guideIcon}>{st.icon}</Text>
                         <View style={{ flex: 1 }}>
                           <Text style={[styles.guideTitle, { color: colors.text }]}>
-                            {isZh ? st.titleZh : isEs ? st.titleEs : tx(language, st.titleEn)}
+                            {isZh ? (isHant ? toZhHantMeditationModeText(st.titleZh) : st.titleZh) : isEs ? st.titleEs : tx(language, st.titleEn)}
                           </Text>
                           <Text style={[styles.guideDesc, { color: colors.textSecondary }]}>
-                            {isZh ? st.guidanceZh : isEs ? st.guidanceEs : tx(language, st.guidanceEn)}
+                            {isZh ? (isHant ? toZhHantMeditationModeText(st.guidanceZh) : st.guidanceZh) : isEs ? st.guidanceEs : tx(language, st.guidanceEn)}
                           </Text>
                         </View>
                       </View>

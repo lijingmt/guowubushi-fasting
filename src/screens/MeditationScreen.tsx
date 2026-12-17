@@ -46,6 +46,7 @@ import {
   getMeditationModeMeta,
   getMeditationModeStageAt,
   getStageTransitionWoodenFishStrikes,
+  toZhHantMeditationModeText,
   type MeditationModeId,
 } from '../utils/meditationModes';
 import {
@@ -244,6 +245,7 @@ export const MeditationScreen = () => {
       langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhMode = (s: string) => (isHant ? toZhHantMeditationModeText(s) : s);
   const safeHexAlpha = themeSafeHexAlpha;
   const [selectedDuration, setSelectedDuration] = useState(15);
   const [earOrganDurationMin, setEarOrganDurationMin] = useState<number>(30);
@@ -1532,7 +1534,7 @@ export const MeditationScreen = () => {
       const activeScriptureTitleZh =
         scriptureIdRef.current !== 'none'
           ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'zh')
-          : modeMeta.titleZh;
+          : zhMode(modeMeta.titleZh);
       const activeScriptureTitleEn =
         scriptureIdRef.current !== 'none'
           ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'en')
@@ -1542,7 +1544,7 @@ export const MeditationScreen = () => {
         startTimeMs: sessionStartMsRef.current,
         endTimeMs: endTimeRef.current,
         durationMinutes: durationMin,
-        stageTitleZh: modeMeta.titleZh,
+        stageTitleZh: zhMode(modeMeta.titleZh),
         stageTitleEn: modeMeta.titleEn,
         subtitleZh: activeScriptureTitleZh,
         subtitleEn: activeScriptureTitleEn,
@@ -2018,7 +2020,7 @@ export const MeditationScreen = () => {
   };
 
   const handleSavePreset = async (customName: string) => {
-    const modeLabel = getMeditationModeMeta(activeMode).titleZh;
+    const modeLabel = zhMode(getMeditationModeMeta(activeMode).titleZh);
     const scLabel =
       scriptureId === 'none' ? '' : `·${getScriptureShortLabel(getScriptureMeta(scriptureId), 'zh')}`;
     const fallbackZh = `${modeLabel}${scLabel} ${selectedDuration}分`;
@@ -2346,7 +2348,7 @@ export const MeditationScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel={
                     isZh
-                      ? getMeditationModeMeta(activeMode).titleZh.split('·')[0].trim()
+                      ? zhMode(getMeditationModeMeta(activeMode).titleZh.split('·')[0].trim())
                       : tx(language, getMeditationModeMeta(activeMode).titleEn)
                   }
                   onPress={() => {
@@ -2370,7 +2372,7 @@ export const MeditationScreen = () => {
                   <ZenIcon name="lotus" size={15} color={colors.primary} />
                   <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
                     {isZh
-                      ? getMeditationModeMeta(activeMode).titleZh.split('·')[0].trim()
+                      ? zhMode(getMeditationModeMeta(activeMode).titleZh.split('·')[0].trim())
                       : tx(language, getMeditationModeMeta(activeMode).titleEn)}
                   </Text>
                 </TouchableOpacity>
@@ -2678,7 +2680,7 @@ export const MeditationScreen = () => {
                             : '')}
                   </Text>
                   <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                    {isZh ? '调整 ›' : tx(language, "Edit ›")}
+                    {isHant ? '調整 ›' : isZh ? '调整 ›' : tx(language, "Edit ›")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -2963,7 +2965,7 @@ export const MeditationScreen = () => {
                     }}
                   >
                     <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-                      {idx + 1}. {isZh ? st.shortZh : isEs ? st.shortEs : tx(language, st.shortEn)}
+                      {idx + 1}. {isZh ? zhMode(st.shortZh) : isEs ? st.shortEs : tx(language, st.shortEn)}
                     </Text>
                   </View>
                 ))}
@@ -3646,7 +3648,7 @@ export const MeditationScreen = () => {
                       : isEs
                       ? `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiSlot.branchEs} · ${cantongqiSlot.hexagramSymbol}`
                       : `☯️ ${cantongqiHourEntry.timeRange} · ${tx(language, cantongqiHourEntry.keLabelEn)} · ${cantongqiSlot.hexagramSymbol}`
-                    : `${modeMeta.icon} ${isZh ? modeMeta.titleZh : isEs ? modeMeta.titleEs : tx(language, modeMeta.titleEn)}`}
+                    : `${modeMeta.icon} ${isZh ? zhMode(modeMeta.titleZh) : isEs ? modeMeta.titleEs : tx(language, modeMeta.titleEn)}`}
                 </Text>
               </View>
 
@@ -3657,7 +3659,7 @@ export const MeditationScreen = () => {
               <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(6) }}>
                 {(
                   [
-                    { id: 'digital', zh: '⏱️ 数字禅钟', en: '⏱️ Digital' },
+                    { id: 'digital', zh: isHant ? '⏱️ 數字禪鐘' : '⏱️ 数字禅钟', en: '⏱️ Digital' },
                     { id: 'incense', zh: '🕯️ 一炷沉香', en: '🕯️ Incense' },
                   ] as const
                 ).map((modeOpt) => {
@@ -4382,7 +4384,7 @@ export const MeditationScreen = () => {
                               color: current ? stageColor : colors.textSecondary,
                             }}
                           >
-                            {isZh ? st.shortZh : isEs ? st.shortEs : tx(language, st.shortEn)}
+                            {isZh ? (isCantongqi ? st.shortZh : zhMode(st.shortZh)) : isEs ? st.shortEs : tx(language, st.shortEn)}
                           </Text>
                         </View>
                       );
@@ -4411,10 +4413,10 @@ export const MeditationScreen = () => {
                   ) : (
                     <>
                       <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
-                        {guideSnap.stage.icon} {isZh ? guideSnap.stage.titleZh : isEs ? guideSnap.stage.titleEs : tx(language, guideSnap.stage.titleEn)}
+                        {guideSnap.stage.icon} {isZh ? (isCantongqi ? guideSnap.stage.titleZh : zhMode(guideSnap.stage.titleZh)) : isEs ? guideSnap.stage.titleEs : tx(language, guideSnap.stage.titleEn)}
                       </Text>
                       <Text style={{ fontSize: fs(12.5), lineHeight: fs(18.5), color: colors.textSecondary, textAlign: 'center' }}>
-                        {isZh ? guideSnap.stage.guidanceZh : isEs ? guideSnap.stage.guidanceEs : tx(language, guideSnap.stage.guidanceEn)}
+                        {isZh ? (isCantongqi ? guideSnap.stage.guidanceZh : zhMode(guideSnap.stage.guidanceZh)) : isEs ? guideSnap.stage.guidanceEs : tx(language, guideSnap.stage.guidanceEn)}
                       </Text>
                     </>
                   )}
@@ -4505,7 +4507,7 @@ export const MeditationScreen = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary, flex: 1 }}>
-                    {modeMeta.icon} {isHant ? `當前模式：${modeMeta.titleZh}` : isZh ? `当前模式：${modeMeta.titleZh}` : isEs ? `Modo: ${modeMeta.titleEs}` : txf(language, "Mode: {0}", modeMeta.titleEn)}
+                    {modeMeta.icon} {isHant ? `當前模式：${zhMode(modeMeta.titleZh)}` : isZh ? `当前模式：${modeMeta.titleZh}` : isEs ? `Modo: ${modeMeta.titleEs}` : txf(language, "Mode: {0}", modeMeta.titleEn)}
                   </Text>
                   <TouchableOpacity
                     accessibilityRole="button"
@@ -4762,7 +4764,7 @@ export const MeditationScreen = () => {
               </ScrollView>
 
               <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, marginBottom: vs(6) }}>
-                {isZh ? `主音轨 · 音量 ${Math.round(primaryVolume * 100)}%` : txf(language, "Track A · Vol {0}%", Math.round(primaryVolume * 100))}
+                {isHant ? `主音軌 · 音量 ${Math.round(primaryVolume * 100)}%` : isZh ? `主音轨 · 音量 ${Math.round(primaryVolume * 100)}%` : txf(language, "Track A · Vol {0}%", Math.round(primaryVolume * 100))}
               </Text>
               <View style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(8) }}>
                 {VOLUME_STEPS.map((vol) => (

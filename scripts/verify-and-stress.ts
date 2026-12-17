@@ -24556,6 +24556,60 @@ async function main() {
     }
   );
 
+  // 487. MeditationModes, ConfigSheets, VitalityModal & MeditationScreen zh-Hant parity
+  await runSection(
+    '487. MeditationModes, ConfigSheets, VitalityModal & MeditationScreen zh-Hant parity',
+    async () => {
+      const {
+        MEDITATION_MODES,
+        EAR_ORGAN_STAGES,
+        VITALITY_MEDITATION_STAGES,
+        toZhHantMeditationModeText,
+      } = require('../src/utils/meditationModes');
+      const sheetsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/MeditationConfigSheets.tsx'),
+        'utf8'
+      );
+      const modalSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/VitalityTransmutationModal.tsx'),
+        'utf8'
+      );
+      const medSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+
+      const allHant = [
+        ...MEDITATION_MODES.flatMap((m: any) => [m.titleZh, m.subtitleZh, m.descZh]),
+        ...EAR_ORGAN_STAGES.flatMap((s: any) => [s.shortZh, s.titleZh, s.guidanceZh]),
+        ...VITALITY_MEDITATION_STAGES.flatMap((s: any) => [s.shortZh, s.titleZh, s.guidanceZh]),
+      ]
+        .map((s) => toZhHantMeditationModeText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('複用背景音樂') && allHant.includes('《周易參同契》'));
+      assert.ok(allHant.includes('只是如實聽見') && allHant.includes('面龐') && allHant.includes('放鬆'));
+      assert.ok(!allHant.includes('沈'), 'Must preserve 沉 instead of converting to 沈');
+      assert.ok(
+        !/[与专两严为乐于体养内净创别动压参双后听响围圆坏声复实导将尘尽带并庞强归当执抚无时来气松欲浊温满灭炼热现盘着睁础禅稳紧练细绷缓缘脐脑节补见观规觉触让训论设证读谁贪轨转轻还这进远连钟钵长门闭间闻阳阴阶随静顺饱驰]/.test(
+          allHant
+        ),
+        'Simplified leak found in MeditationModes zh-Hant output'
+      );
+
+      assert.ok(sheetsSrc.includes('toZhHantMeditationModeText(m.titleZh)'));
+      assert.ok(sheetsSrc.includes('toZhHantMeditationModeText(m.subtitleZh)'));
+      assert.ok(modalSrc.includes('toZhHantMeditationModeText(st.titleZh)'));
+      assert.ok(modalSrc.includes('toZhHantMeditationModeText(st.guidanceZh)'));
+      assert.ok(medSrc.includes('const zhMode = (s: string) => (isHant ? toZhHantMeditationModeText(s) : s);'));
+      assert.ok(medSrc.includes('zhMode(modeMeta.titleZh)'));
+      assert.ok(medSrc.includes("isHant ? '調整 ›' :"));
+      assert.ok(medSrc.includes("zh: '⏱️ 数字禅钟'") || medSrc.includes("'⏱️ 數字禪鐘'"));
+      assert.ok(medSrc.includes("'⏱️ 數字禪鐘'"));
+      assert.ok(medSrc.includes('主音軌'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

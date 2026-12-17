@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
 import {
   MEDITATION_MODES,
+  toZhHantMeditationModeText,
   type MeditationModeId,
 } from '../utils/meditationModes';
 import {
@@ -453,8 +454,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
               >
                 {MEDITATION_MODES.map((m) => {
                   const active = activeMode === m.id;
-                  const title = isZh ? m.titleZh : isEs ? m.titleEs : tx(language, m.titleEn);
-                  const sub = isZh ? m.subtitleZh : isEs ? m.subtitleEs : tx(language, m.subtitleEn);
+                  const title = isZh ? (isHant ? toZhHantMeditationModeText(m.titleZh) : m.titleZh) : isEs ? m.titleEs : tx(language, m.titleEn);
+                  const sub = isZh ? (isHant ? toZhHantMeditationModeText(m.subtitleZh) : m.subtitleZh) : isEs ? m.subtitleEs : tx(language, m.subtitleEn);
                   return (
                     <TouchableOpacity
                       key={m.id}

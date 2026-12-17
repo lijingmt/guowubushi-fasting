@@ -359,3 +359,35 @@ export function getStageTransitionWoodenFishStrikes(
   if (nextStageIndex < 1 || nextStageIndex <= previousStageIndex) return 0;
   return Math.min(3, Math.floor(nextStageIndex));
 }
+
+const MEDITATION_MODE_HANT_CHAR_MAP: Record<string, string> = {
+  与: '與', 专: '專', 两: '兩', 严: '嚴', 为: '為', 乐: '樂', 于: '於', 体: '體',
+  养: '養', 内: '內', 净: '淨', 创: '創', 别: '別', 动: '動', 压: '壓', 参: '參',
+  双: '雙', 后: '後', 听: '聽', 响: '響', 围: '圍', 圆: '圓', 坏: '壞', 声: '聲',
+  复: '複', 实: '實', 导: '導', 将: '將', 尘: '塵', 尽: '盡', 带: '帶', 并: '並',
+  庞: '龐', 强: '強', 归: '歸', 当: '當', 执: '執', 抚: '撫', 无: '無', 时: '時',
+  来: '來', 气: '氣', 松: '鬆', 欲: '慾', 浊: '濁', 温: '溫', 满: '滿', 灭: '滅',
+  炼: '煉', 热: '熱', 现: '現', 盘: '盤', 着: '著', 睁: '睜', 础: '礎', 禅: '禪',
+  稳: '穩', 紧: '緊', 练: '練', 细: '細', 绷: '繃', 缓: '緩', 缘: '緣', 脐: '臍',
+  脑: '腦', 节: '節', 补: '補', 见: '見', 观: '觀', 规: '規', 觉: '覺', 触: '觸',
+  让: '讓', 训: '訓', 论: '論', 设: '設', 证: '證', 读: '讀', 谁: '誰', 贪: '貪',
+  轨: '軌', 转: '轉', 轻: '輕', 还: '還', 这: '這', 进: '進', 远: '遠', 连: '連',
+  钟: '鐘', 钵: '鉢', 长: '長', 门: '門', 闭: '閉', 间: '間', 闻: '聞', 阳: '陽',
+  阴: '陰', 阶: '階', 随: '隨', 静: '靜', 顺: '順', 饱: '飽', 驰: '馳',
+};
+
+const MEDITATION_MODE_HANT_REGEX = new RegExp(
+  `[${Object.keys(MEDITATION_MODE_HANT_CHAR_MAP).join('')}]`,
+  'g'
+);
+
+/**
+ * Converts meditation mode metadata & guided stage copy into Traditional Chinese while preserving 沉 / 周 / 只是 / 面龐.
+ */
+export function toZhHantMeditationModeText(text: string): string {
+  if (!text) return '';
+  return text.replace(
+    MEDITATION_MODE_HANT_REGEX,
+    (ch) => MEDITATION_MODE_HANT_CHAR_MAP[ch] ?? ch
+  );
+}
