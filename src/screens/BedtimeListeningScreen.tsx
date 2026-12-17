@@ -81,6 +81,7 @@ import {
   type TimedClassicLine,
 } from '../utils/syncedClassicReader';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { ZenIcon } from '../components/ZenIcon';
 import { ListeningPosterModal } from '../components/ListeningPosterModal';
 import {
@@ -1254,7 +1255,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         shouldDuckAndroid: true,
       });
       if (reqId !== playRequestIdRef.current) {
-        setLoadingPct(null);
+        if (mountedRef.current) setLoadingPct(null);
         return;
       }
 
@@ -1264,38 +1265,15 @@ export const BedtimeListeningScreen: React.FC = () => {
         source = bundled;
       } else if (!isZh && intlTrackById.has(item.id)) {
         const downloadedIntl = await getOrDownloadIntlClassicUri(intlTrackById.get(item.id)!, (pct) => {
-          if (reqId === playRequestIdRef.current) setLoadingPct(pct);
+          if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
         });
         if (reqId !== playRequestIdRef.current) {
-          setLoadingPct(null);
+          if (mountedRef.current) setLoadingPct(null);
           return;
         }
         if (downloadedIntl) {
           source = { uri: downloadedIntl };
-          setSyncedFilenames((prev) => {
-            const next = new Set(prev);
-            next.add(item.filename);
-            return next;
-          });
-        }
-      } else {
-        const syncedUri = await getCloudClassicLocalUri(item.filename);
-        if (reqId !== playRequestIdRef.current) {
-          setLoadingPct(null);
-          return;
-        }
-        if (syncedUri) {
-          source = { uri: syncedUri };
-        } else {
-          const downloadedUri = await downloadSingleClassic(item, (pct) => {
-            if (reqId === playRequestIdRef.current) setLoadingPct(pct);
-          });
-          if (reqId !== playRequestIdRef.current) {
-            setLoadingPct(null);
-            return;
-          }
-          if (downloadedUri) {
-            source = { uri: downloadedUri };
+          if (mountedRef.current) {
             setSyncedFilenames((prev) => {
               const next = new Set(prev);
               next.add(item.filename);
@@ -1303,23 +1281,53 @@ export const BedtimeListeningScreen: React.FC = () => {
             });
           }
         }
+      } else {
+        const syncedUri = await getCloudClassicLocalUri(item.filename);
+        if (reqId !== playRequestIdRef.current) {
+          if (mountedRef.current) setLoadingPct(null);
+          return;
+        }
+        if (syncedUri) {
+          source = { uri: syncedUri };
+        } else {
+          const downloadedUri = await downloadSingleClassic(item, (pct) => {
+            if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
+          });
+          if (reqId !== playRequestIdRef.current) {
+            if (mountedRef.current) setLoadingPct(null);
+            return;
+          }
+          if (downloadedUri) {
+            source = { uri: downloadedUri };
+            if (mountedRef.current) {
+              setSyncedFilenames((prev) => {
+                const next = new Set(prev);
+                next.add(item.filename);
+                return next;
+              });
+            }
+          }
+        }
       }
 
       if (reqId !== playRequestIdRef.current) {
-        setLoadingPct(null);
+        if (mountedRef.current) setLoadingPct(null);
         return;
       }
 
       if (!source) {
-        setLoadingPct(null);
-        Alert.alert(
-          isHant ? '雲端拉取失敗' : isZh ? '云端拉取失败' : tx(language, "Stream Unavailable"),
-          isHant
-            ? '目前離線且此卷尚未同步到手機，請連接 Wi-Fi 或先聆聽 426 首已內置離線經典。'
-            : isZh
-            ? '当前离线且此卷尚未同步到手机，请连接 Wi-Fi 或先聆听 426 首已内置离线经典。'
-            : tx(language, "Offline and this track is not cached yet.")
-        );
+        releaseAudioChannel('listening');
+        if (mountedRef.current) {
+          setLoadingPct(null);
+          Alert.alert(
+            isHant ? '雲端拉取失敗' : isZh ? '云端拉取失败' : tx(language, "Stream Unavailable"),
+            isHant
+              ? '目前離線且此卷尚未同步到手機，請連接 Wi-Fi 或先聆聽 426 首已內置離線經典。'
+              : isZh
+              ? '当前离线且此卷尚未同步到手机，请连接 Wi-Fi 或先聆听 426 首已内置离线经典。'
+              : tx(language, "Offline and this track is not cached yet.")
+          );
+        }
         return;
       }
 
@@ -1339,21 +1347,27 @@ export const BedtimeListeningScreen: React.FC = () => {
         volume: 1.0,
         isLooping: item.subType === 'scripture',
       });
-      if (reqId !== playRequestIdRef.current) {
+      if (reqId !== playRequestIdRef.current || !mountedRef.current) {
+        await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
+        if (!mountedRef.current) {
+          releaseAudioChannel('listening');
+        }
         return;
       }
       mainSoundRef.current = sound;
-      setLoadingPct(null);
       isPlayingRef.current = true;
-      setIsPlaying(true);
-      setPositionMs(initialPosMs);
       lastUiPosUpdateRef.current = initialPosMs;
       activePlayMetaRef.current = {
         id: item.id,
         posMs: initialPosMs,
         durMs: item.durationSec * 1000,
       };
+      if (mountedRef.current) {
+        setLoadingPct(null);
+        setIsPlaying(true);
+        setPositionMs(initialPosMs);
+      }
 
       void syncAccompanimentWithPlayback(true);
 
@@ -1367,6 +1381,7 @@ export const BedtimeListeningScreen: React.FC = () => {
 
       sound.setOnPlaybackStatusUpdate((status) => {
         if (reqId !== playRequestIdRef.current || !status.isLoaded) return;
+        if (!mountedRef.current) return;
         const pos = status.positionMillis || 0;
         const dur = status.durationMillis || item.durationSec * 1000;
         const now = Date.now();
@@ -1455,9 +1470,12 @@ export const BedtimeListeningScreen: React.FC = () => {
       }
     } catch {
       if (reqId === playRequestIdRef.current) {
-        setLoadingPct(null);
         isPlayingRef.current = false;
-        setIsPlaying(false);
+        releaseAudioChannel('listening');
+        if (mountedRef.current) {
+          setLoadingPct(null);
+          setIsPlaying(false);
+        }
         void syncAccompanimentWithPlayback(false);
       }
     }
@@ -1481,11 +1499,12 @@ export const BedtimeListeningScreen: React.FC = () => {
           ? Math.max(0, Math.floor(line.startRatio * totalMs))
           : 0;
       await mainSoundRef.current.setPositionAsync(targetMs);
+      if (!mountedRef.current) return;
       setPositionMs(targetMs);
       if (!status.isPlaying) {
         if (!(await claimAudioChannel('listening'))) return;
         const currentMain = mainSoundRef.current;
-        if (!currentMain) return;
+        if (!currentMain || !mountedRef.current) return;
         isPlayingRef.current = true;
         setIsPlaying(true);
         await currentMain.playAsync();
@@ -1507,7 +1526,9 @@ export const BedtimeListeningScreen: React.FC = () => {
       const nextMs = Math.max(0, Math.min(Math.max(0, dur - 500), cur + deltaSec * 1000));
       await mainSoundRef.current.setPositionAsync(nextMs);
       lastUiPosUpdateRef.current = nextMs;
-      setPositionMs(nextMs);
+      if (mountedRef.current) {
+        setPositionMs(nextMs);
+      }
     } catch {
       // Ignore seek errors when track is transitioning
     }
@@ -1737,9 +1758,9 @@ export const BedtimeListeningScreen: React.FC = () => {
             paddingHorizontal: rs(11),
             paddingVertical: vs(8),
             borderRadius: rs(12),
-            backgroundColor: colors.primary + '14',
+            backgroundColor: safeHexAlpha(colors.primary, '14'),
             borderWidth: 1,
-            borderColor: colors.primary + '38',
+            borderColor: safeHexAlpha(colors.primary, '38'),
           }}
         >
           <TouchableOpacity
@@ -1824,7 +1845,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     borderRadius: rs(14),
                     borderWidth: 1.5,
                     borderColor: isCurrent ? colors.primary : colors.border,
-                    backgroundColor: isCurrent ? colors.primary + '16' : colors.card,
+                    backgroundColor: isCurrent ? safeHexAlpha(colors.primary, '16') : colors.card,
                     gap: vs(4),
                   }}
                 >
@@ -1834,7 +1855,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                         paddingHorizontal: rs(6),
                         paddingVertical: 2,
                         borderRadius: rs(6),
-                        backgroundColor: isCurrent ? colors.primary : colors.primary + '18',
+                        backgroundColor: isCurrent ? colors.primary : safeHexAlpha(colors.primary, '18'),
                       }}
                     >
                       <Text
@@ -1886,9 +1907,9 @@ export const BedtimeListeningScreen: React.FC = () => {
             paddingHorizontal: rs(11),
             paddingVertical: vs(7),
             borderRadius: rs(10),
-            backgroundColor: colors.primary + '12',
+            backgroundColor: safeHexAlpha(colors.primary, '12'),
             borderWidth: 1,
-            borderColor: colors.primary + '36',
+            borderColor: safeHexAlpha(colors.primary, '36'),
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flex: 1 }}>
@@ -2011,7 +2032,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 borderRadius: rs(999),
                 borderWidth: 1,
                 borderColor: showSyncPanel ? colors.primary : colors.border,
-                backgroundColor: showSyncPanel ? colors.primary + '16' : colors.card,
+                backgroundColor: showSyncPanel ? safeHexAlpha(colors.primary, '16') : colors.card,
               }}
             >
               <Text
@@ -2126,7 +2147,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     paddingVertical: vs(5),
                     borderRadius: rs(8),
                     borderWidth: 1,
-                    borderColor: colors.primary + '44',
+                    borderColor: safeHexAlpha(colors.primary, '44'),
                     backgroundColor: colors.backgroundSecondary,
                     opacity: checkingRegistry ? 0.6 : 1,
                   }}
@@ -2154,7 +2175,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     borderRadius: rs(8),
                     borderWidth: 1,
                     borderColor: allowCellular ? colors.primary : colors.border,
-                    backgroundColor: allowCellular ? colors.primary + '16' : colors.backgroundSecondary,
+                    backgroundColor: allowCellular ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                   }}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '700', color: allowCellular ? colors.primary : colors.textSecondary }}>
@@ -2405,7 +2426,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 borderRadius: rs(13),
                 borderWidth: 1,
                 borderColor: active ? colors.primary : colors.border,
-                backgroundColor: active ? colors.primary + '12' : colors.card,
+                backgroundColor: active ? safeHexAlpha(colors.primary, '12') : colors.card,
               }}
             >
               <TouchableOpacity
@@ -2429,7 +2450,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                       ? colors.primary
                       : isTop3
                       ? '#D97706'
-                      : colors.primary + '16',
+                      : safeHexAlpha(colors.primary, '16'),
                   }}
                 >
                   <Text
@@ -2491,7 +2512,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   paddingVertical: vs(6),
                   borderRadius: rs(9),
                   borderWidth: 1,
-                  borderColor: colors.primary + '36',
+                  borderColor: safeHexAlpha(colors.primary, '36'),
                   backgroundColor: colors.backgroundSecondary,
                 }}
               >
@@ -2509,7 +2530,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         style={{
           backgroundColor: colors.card,
           borderTopWidth: 1,
-          borderTopColor: colors.primary + '40',
+          borderTopColor: safeHexAlpha(colors.primary, '40'),
         }}
       >
         <View style={{ height: 2.5, backgroundColor: colors.backgroundSecondary }}>
@@ -2546,7 +2567,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   paddingHorizontal: rs(5),
                   paddingVertical: 1,
                   borderRadius: rs(6),
-                  backgroundColor: colors.primary + '1A',
+                  backgroundColor: safeHexAlpha(colors.primary, '1A'),
                 }}
               >
                 <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
@@ -2656,8 +2677,8 @@ export const BedtimeListeningScreen: React.FC = () => {
               paddingVertical: vs(7),
               borderRadius: rs(10),
               borderWidth: 1,
-              borderColor: colors.primary + '44',
-              backgroundColor: colors.primary + '12',
+              borderColor: safeHexAlpha(colors.primary, '44'),
+              backgroundColor: safeHexAlpha(colors.primary, '12'),
             }}
           >
             <Text numberOfLines={1} style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
@@ -2772,7 +2793,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   paddingVertical: vs(6),
                   borderRadius: rs(10),
                   borderWidth: 1,
-                  borderColor: colors.primary + '40',
+                  borderColor: safeHexAlpha(colors.primary, '40'),
                   backgroundColor: colors.card,
                 }}
               >
@@ -2792,7 +2813,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   paddingVertical: vs(6),
                   borderRadius: rs(10),
                   borderWidth: 1,
-                  borderColor: colors.primary + '40',
+                  borderColor: safeHexAlpha(colors.primary, '40'),
                   backgroundColor: colors.card,
                 }}
               >
@@ -2850,7 +2871,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     borderRadius: rs(10),
                     borderLeftWidth: isActive ? 3.5 : 2,
                     borderLeftColor: isActive ? colors.primary : 'transparent',
-                    backgroundColor: isActive ? colors.primary + '20' : 'transparent',
+                    backgroundColor: isActive ? safeHexAlpha(colors.primary, '20') : 'transparent',
                   }}
                 >
                   <Text
@@ -3023,9 +3044,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                       paddingHorizontal: rs(8),
                       paddingVertical: vs(3.5),
                       borderRadius: rs(8),
-                      backgroundColor: selectedAmb ? colors.primary + '24' : colors.backgroundSecondary,
+                      backgroundColor: selectedAmb ? safeHexAlpha(colors.primary, '24') : colors.backgroundSecondary,
                       borderWidth: selectedAmb ? 1 : 0,
-                      borderColor: colors.primary + '55',
+                      borderColor: safeHexAlpha(colors.primary, '55'),
                     }}
                   >
                     <Text
@@ -3155,7 +3176,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                       paddingHorizontal: rs(8),
                       paddingVertical: vs(3),
                       borderRadius: rs(8),
-                      backgroundColor: sleepMin === m ? colors.primary + '24' : colors.backgroundSecondary,
+                      backgroundColor: sleepMin === m ? safeHexAlpha(colors.primary, '24') : colors.backgroundSecondary,
                     }}
                   >
                     <Text

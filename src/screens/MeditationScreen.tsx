@@ -18,6 +18,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { fs, rs, vs, layout, useResponsiveLayout } from '../theme/responsive';
+import { safeHexAlpha as themeSafeHexAlpha } from '../theme/colors';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -230,8 +231,7 @@ export const MeditationScreen = () => {
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
-  const safeHexAlpha = (hex: string | undefined, alpha: string, fallback = '#265947'): string =>
-    `${typeof hex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback}${alpha}`;
+  const safeHexAlpha = themeSafeHexAlpha;
   const [selectedDuration, setSelectedDuration] = useState(15);
   const [earOrganDurationMin, setEarOrganDurationMin] = useState<number>(30);
   const [activeMode, setActiveMode] = useState<MeditationModeId>('standard');
@@ -997,7 +997,10 @@ export const MeditationScreen = () => {
         void (async () => {
           if (!(await claimAudioChannel('meditation'))) return;
           const switchedTrack = await skipScriptureTrack(cmd, (pct) => setScriptureDownloadPct(pct));
-          if (!switchedTrack) return;
+          if (!switchedTrack) {
+            if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
+            return;
+          }
           setIsScripturePausedInSession(false);
           setActiveMixTrackId(switchedTrack);
           if (scriptureIdRef.current !== 'all_mix') {
@@ -1021,6 +1024,7 @@ export const MeditationScreen = () => {
         } else {
           setIsPreviewingScripture(false);
           setActiveMixTrackId(null);
+          releaseAudioChannel('meditation');
         }
         void stopScripturePlayback();
       } else if (cmd === 'play' || (cmd === 'toggle' && isScripturePausedInSessionRef.current)) {
@@ -1046,6 +1050,7 @@ export const MeditationScreen = () => {
         } else {
           setIsPreviewingScripture(false);
           setActiveMixTrackId(null);
+          releaseAudioChannel('meditation');
         }
         void stopScripturePlayback();
       }
@@ -2095,7 +2100,7 @@ export const MeditationScreen = () => {
                         borderRadius: rs(999),
                         borderWidth: 1,
                         borderColor: isSelected ? colors.primary : colors.border,
-                        backgroundColor: isSelected ? colors.primary + '18' : colors.backgroundSecondary,
+                        backgroundColor: isSelected ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
                       }}
                     >
                       <Text
@@ -2168,7 +2173,7 @@ export const MeditationScreen = () => {
                     alignItems: 'center',
                     gap: rs(6),
                     backgroundColor: colors.backgroundSecondary,
-                    borderColor: scriptureId !== 'none' ? colors.primary + '66' : colors.border,
+                    borderColor: scriptureId !== 'none' ? safeHexAlpha(colors.primary, '66') : colors.border,
                     borderWidth: 1,
                     borderRadius: rs(12),
                     paddingHorizontal: rs(10),
@@ -2431,8 +2436,8 @@ export const MeditationScreen = () => {
                     paddingVertical: vs(6),
                     borderRadius: rs(11),
                     borderWidth: 1,
-                    borderColor: colors.primary + '44',
-                    backgroundColor: colors.primary + '12',
+                    borderColor: safeHexAlpha(colors.primary, '44'),
+                    backgroundColor: safeHexAlpha(colors.primary, '12'),
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
@@ -3001,7 +3006,7 @@ export const MeditationScreen = () => {
                     paddingHorizontal: rs(8),
                     paddingVertical: vs(3),
                     borderRadius: rs(8),
-                    backgroundColor: isSpeakingIntro ? colors.warning + '22' : colors.primary + '18',
+                    backgroundColor: isSpeakingIntro ? safeHexAlpha(colors.warning, '22', '#C48329') : safeHexAlpha(colors.primary, '18'),
                   }}
                 >
                   <Text
@@ -3079,7 +3084,7 @@ export const MeditationScreen = () => {
                           borderRadius: rs(999),
                           borderWidth: 1,
                           borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                         }}
                       >
                         <Text
@@ -3188,8 +3193,8 @@ export const MeditationScreen = () => {
                             borderWidth: 1,
                             borderColor: isPreviewingScripture ? colors.warning : colors.primary,
                             backgroundColor: isPreviewingScripture
-                              ? colors.warning + '18'
-                              : colors.primary + '14',
+                              ? safeHexAlpha(colors.warning, '18', '#C48329')
+                              : safeHexAlpha(colors.primary, '14'),
                           }}
                         >
                           <Text
@@ -3213,8 +3218,8 @@ export const MeditationScreen = () => {
                 {scriptureUi.chineseOnlyNotice && (isZh || intlMeditationTrackIds.size === 0) && (
                   <View
                     style={{
-                      backgroundColor: colors.warning + '14',
-                      borderColor: colors.warning + '40',
+                      backgroundColor: safeHexAlpha(colors.warning, '14', '#C48329'),
+                      borderColor: safeHexAlpha(colors.warning, '40', '#C48329'),
                       borderWidth: 1,
                       borderRadius: rs(8),
                       paddingHorizontal: rs(10),
@@ -3274,7 +3279,7 @@ export const MeditationScreen = () => {
                           borderRadius: rs(999),
                           borderWidth: 1,
                           borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                         }}
                       >
                         <Text
@@ -3332,7 +3337,7 @@ export const MeditationScreen = () => {
                               borderRadius: rs(999),
                               borderWidth: 1,
                               borderColor: active ? colors.primary : colors.border,
-                              backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                              backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                             }}
                           >
                             <Text
@@ -3440,8 +3445,8 @@ export const MeditationScreen = () => {
                         paddingVertical: vs(4),
                         borderRadius: rs(999),
                         borderWidth: 1,
-                        borderColor: active ? colors.primary + '55' : colors.border,
-                        backgroundColor: active ? colors.primary + '14' : colors.backgroundSecondary,
+                        borderColor: active ? safeHexAlpha(colors.primary, '55') : colors.border,
+                        backgroundColor: active ? safeHexAlpha(colors.primary, '14') : colors.backgroundSecondary,
                       }}
                     >
                       <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
@@ -3500,8 +3505,8 @@ export const MeditationScreen = () => {
                     paddingVertical: vs(4),
                     borderRadius: rs(999),
                     borderWidth: 1,
-                    borderColor: voiceGuideEnabled ? colors.primary + '44' : colors.border,
-                    backgroundColor: voiceGuideEnabled ? colors.primary + '14' : colors.backgroundSecondary,
+                    borderColor: voiceGuideEnabled ? safeHexAlpha(colors.primary, '44') : colors.border,
+                    backgroundColor: voiceGuideEnabled ? safeHexAlpha(colors.primary, '14') : colors.backgroundSecondary,
                   }}
                 >
                   <Text
@@ -3527,7 +3532,7 @@ export const MeditationScreen = () => {
                       paddingHorizontal: rs(10),
                       paddingVertical: vs(4),
                       borderRadius: rs(999),
-                      backgroundColor: colors.warning + '20',
+                      backgroundColor: safeHexAlpha(colors.warning, '20', '#C48329'),
                     }}
                   >
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1}>
@@ -3555,13 +3560,13 @@ export const MeditationScreen = () => {
                       borderColor:
                         scriptureId === 'none' || isScripturePausedInSession
                           ? showActiveScripturePanel
-                            ? colors.primary + '55'
+                            ? safeHexAlpha(colors.primary, '55')
                             : colors.border
-                          : colors.primary + '44',
+                          : safeHexAlpha(colors.primary, '44'),
                       backgroundColor:
                         scriptureId === 'none' || isScripturePausedInSession
                           ? colors.backgroundSecondary
-                          : colors.primary + '14',
+                          : safeHexAlpha(colors.primary, '14'),
                     }}
                   >
                     <Text
@@ -3866,8 +3871,8 @@ export const MeditationScreen = () => {
                               borderWidth: 1,
                               borderColor: isScripturePausedInSession ? colors.primary : colors.warning,
                               backgroundColor: isScripturePausedInSession
-                                ? colors.primary + '14'
-                                : colors.warning + '18',
+                                ? safeHexAlpha(colors.primary, '14')
+                                : safeHexAlpha(colors.warning, '18', '#C48329'),
                             }}
                           >
                             <Text
@@ -3908,8 +3913,8 @@ export const MeditationScreen = () => {
                   {scriptureUi.chineseOnlyNotice && (isZh || intlMeditationTrackIds.size === 0) && (
                     <View
                       style={{
-                        backgroundColor: colors.warning + '14',
-                        borderColor: colors.warning + '40',
+                        backgroundColor: safeHexAlpha(colors.warning, '14', '#C48329'),
+                        borderColor: safeHexAlpha(colors.warning, '40', '#C48329'),
                         borderWidth: 1,
                         borderRadius: rs(8),
                         paddingHorizontal: rs(9),
@@ -3943,7 +3948,7 @@ export const MeditationScreen = () => {
                             borderRadius: rs(999),
                             borderWidth: 1,
                             borderColor: active ? colors.primary : colors.border,
-                            backgroundColor: active ? colors.primary + '1C' : colors.card,
+                            backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.card,
                           }}
                         >
                           <Text
@@ -4003,7 +4008,7 @@ export const MeditationScreen = () => {
                                 borderRadius: rs(999),
                                 borderWidth: 1,
                                 borderColor: active ? colors.primary : colors.border,
-                                backgroundColor: active ? colors.primary + '1C' : colors.card,
+                                backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.card,
                               }}
                             >
                               <Text
@@ -4118,7 +4123,7 @@ export const MeditationScreen = () => {
                             backgroundColor: current
                               ? stageColor + '18'
                               : done
-                              ? colors.success + '18'
+                              ? safeHexAlpha(colors.success, '18', '#2E7D32')
                               : colors.card,
                           }}
                         >
@@ -4542,7 +4547,7 @@ export const MeditationScreen = () => {
                   style={[
                     styles.soundOption,
                     { backgroundColor: colors.backgroundSecondary, padding: rs(11), marginBottom: vs(5) },
-                    backgroundSound === sound && { backgroundColor: colors.primary + '20' },
+                    backgroundSound === sound && { backgroundColor: safeHexAlpha(colors.primary, '20') },
                   ]}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
@@ -4616,7 +4621,7 @@ export const MeditationScreen = () => {
                   style={[
                     styles.soundOption,
                     { backgroundColor: colors.backgroundSecondary, padding: rs(11), marginBottom: vs(5) },
-                    isLiteUnlocked && secondarySound === sound && { backgroundColor: colors.primary + '20' },
+                    isLiteUnlocked && secondarySound === sound && { backgroundColor: safeHexAlpha(colors.primary, '20') },
                   ]}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});

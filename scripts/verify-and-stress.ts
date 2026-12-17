@@ -13564,6 +13564,29 @@ async function main() {
     }
   });
 
+  await runSection('247. Sprint 155 — Core Audio Screens Channel Release, Zombie-Sound Guard & Zero Raw Hex Concats', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const bedSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(
+      bedSrc.includes("import { safeHexAlpha } from '../theme/colors';") &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(bedSrc) &&
+      bedSrc.includes('reqId !== playRequestIdRef.current || !mountedRef.current') &&
+      bedSrc.includes('await sound.stopAsync().catch(() => {});') &&
+      (bedSrc.match(/releaseAudioChannel\('listening'\)/g) || []).length >= 6,
+      'BedtimeListeningScreen.tsx missing safeHexAlpha, zombie-sound guard, full listening channel release, or still contains raw hex concat'
+    );
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes("import { safeHexAlpha as themeSafeHexAlpha } from '../theme/colors';") &&
+      medSrc.includes('const safeHexAlpha = themeSafeHexAlpha;') &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(medSrc) &&
+      (medSrc.match(/releaseAudioChannel\('meditation'\)/g) || []).length >= 10,
+      'MeditationScreen.tsx missing centralized safeHexAlpha, preview channel release, or still contains raw hex concat'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
