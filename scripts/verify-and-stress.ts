@@ -28863,6 +28863,32 @@ async function main() {
     }
   );
 
+  // 601. UI-Layer Strict Type Safety (SettingsScreen, HomeScreen & BedtimeListeningScreen Pillar Normalization)
+  await runSection(
+    '601. UI-Layer Strict Type Safety (SettingsScreen, HomeScreen & BedtimeListeningScreen Pillar Normalization)',
+    async () => {
+      const root = process.cwd();
+      const settingsSrc = fs.readFileSync(path.join(root, 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        settingsSrc.includes('const LANGUAGE_LIST: ReadonlyArray<{ code: Language;') &&
+        !settingsSrc.includes('lang.code as any'),
+        'SettingsScreen.tsx must type LANGUAGE_LIST strictly and omit lang.code as any'
+      );
+
+      const homeSrc = fs.readFileSync(path.join(root, 'src/screens/HomeScreen.tsx'), 'utf8');
+      assert.ok(!homeSrc.includes("'tier_upgrade' as any"), "HomeScreen.tsx still has dead 'tier_upgrade' as any check");
+
+      const listenSrc = fs.readFileSync(path.join(root, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      assert.ok(
+        listenSrc.includes('function normalizeIntlPillar(pillar: string): ClassicPillarId') &&
+        listenSrc.includes('VALID_CLASSIC_PILLARS') &&
+        listenSrc.includes("pillar === 'tcm' ? 'medical' : pillar") &&
+        !/\bas\s+any\b/.test(listenSrc),
+        'BedtimeListeningScreen.tsx must define normalizeIntlPillar and eliminate all as-any casts'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

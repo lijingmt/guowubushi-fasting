@@ -455,7 +455,7 @@ export const HomeScreen: React.FC = React.memo(() => {
         setShowHungerRescueModal(true);
       } else if (actionType === 'meditation') {
         navigation.navigate('Meditation');
-      } else if (actionType === 'fasting_timer' || actionType === ('tier_upgrade' as any)) {
+      } else if (actionType === 'fasting_timer') {
         navigation.navigate('Fasting');
       } else {
         navigation.navigate('Fasting');

@@ -65,13 +65,14 @@ import {
 } from '../utils/templeAffiliation';
 import * as Haptics from 'expo-haptics';
 import type { FastingGoal, FastingTier } from '../types';
+import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 // 开发者模式
 const IS_DEV = __DEV__;
 
 // 语言列表 - 包含原生名称
-const LANGUAGE_LIST = [
+const LANGUAGE_LIST: ReadonlyArray<{ code: Language; name: string; nativeName: string }> = [
   { code: 'zh', name: '中文', nativeName: '简体中文' },
   { code: 'zh-Hant', name: 'Chinese (Traditional)', nativeName: '繁體中文' },
   { code: 'en', name: 'English', nativeName: 'English' },
@@ -2085,7 +2086,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                     style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
                     onPress={async () => {
                       void Haptics.selectionAsync().catch(() => {});
-                      await updateSettings({ language: lang.code as any, languageManuallySelected: true });
+                      await updateSettings({ language: lang.code, languageManuallySelected: true });
                       if (isMountedRef.current) {
                         setShowLanguagePicker(false);
                       }

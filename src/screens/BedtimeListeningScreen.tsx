@@ -26,6 +26,7 @@ import {
   CLOUD_RELEASE_BASE,
   TOTAL_CLASSICS_COUNT,
   type ClassicCatalogEntry,
+  type ClassicPillarId,
 } from '../data/classics950Catalog';
 import { getBundledClassicAsset } from '../data/bundledClassicsRequires';
 import {
@@ -311,6 +312,26 @@ const RATES = [0.8, 1.0, 1.25] as const;
 const SLEEP_MINUTES = [0, 15, 30, 60] as const;
 const extractClassicItemId = (item: ClassicCatalogEntry) => item.id;
 
+const VALID_CLASSIC_PILLARS: ReadonlySet<ClassicPillarId> = new Set([
+  'core',
+  'buddhist',
+  'daoist',
+  'yijing',
+  'confucian',
+  'medical',
+  'shijing_weijin',
+  'tang_poetry',
+  'song_guwen',
+  'zen_night',
+]);
+
+function normalizeIntlPillar(pillar: string): ClassicPillarId {
+  const mapped = pillar === 'tcm' ? 'medical' : pillar;
+  return VALID_CLASSIC_PILLARS.has(mapped as ClassicPillarId)
+    ? (mapped as ClassicPillarId)
+    : 'core';
+}
+
 export const BedtimeListeningScreen: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
@@ -446,8 +467,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
   const toIntlCatalogEntry = useCallback(
     (t: IntlClassicTrack): DynamicClassicEntry => ({
       id: t.id,
-      pillar: (t.pillar === 'tcm' ? 'medical' : t.pillar) as any,
-      subType: (t.subType === 'scripture' ? 'scripture' : 'classic') as any,
+      pillar: normalizeIntlPillar(t.pillar),
+      subType: t.subType === 'scripture' ? 'scripture' : 'classic',
       titleZh: t.title,
       titleEn: t.title,
       subtitleZh: t.subtitle,
