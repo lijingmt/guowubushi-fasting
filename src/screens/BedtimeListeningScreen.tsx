@@ -968,8 +968,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
     ambientSoundRef.current = null;
     if (!amb) return gen;
     try {
-      await amb.stopAsync();
-      await amb.unloadAsync();
+      await amb.stopAsync().catch(() => {});
+      await amb.unloadAsync().catch(() => {});
     } catch {
       // Ignore cleanup errors
     }
@@ -1016,8 +1016,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
     if (!s) return;
     try {
       s.setOnPlaybackStatusUpdate(null);
-      await s.stopAsync();
-      await s.unloadAsync();
+      await s.stopAsync().catch(() => {});
+      await s.unloadAsync().catch(() => {});
     } catch {
       // Ignore cleanup errors
     }
@@ -1033,8 +1033,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
     woodenFishSoundRef.current = null;
     if (!wf) return gen;
     try {
-      await wf.stopAsync();
-      await wf.unloadAsync();
+      await wf.stopAsync().catch(() => {});
+      await wf.unloadAsync().catch(() => {});
     } catch {
       // Ignore cleanup errors
     }

@@ -671,8 +671,8 @@ export const MeditationScreen: React.FC = React.memo(() => {
     if (existing) {
       try {
         existing.setOnPlaybackStatusUpdate(null);
-        await existing.stopAsync();
-        await existing.unloadAsync();
+        await existing.stopAsync().catch(() => {});
+        await existing.unloadAsync().catch(() => {});
       } catch {
         // Ignore cleanup errors
       }
@@ -872,8 +872,8 @@ export const MeditationScreen: React.FC = React.memo(() => {
         if (!sound) return;
         try {
           sound.setOnPlaybackStatusUpdate(null);
-          await sound.stopAsync();
-          await sound.unloadAsync();
+          await sound.stopAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => {});
         } catch (e) {
           // Ignore
         }

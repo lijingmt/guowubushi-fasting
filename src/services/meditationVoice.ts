@@ -58,8 +58,8 @@ async function stopActiveVoiceAudio(): Promise<void> {
   if (existing) {
     try {
       existing.setOnPlaybackStatusUpdate(null);
-      await existing.stopAsync();
-      await existing.unloadAsync();
+      await existing.stopAsync().catch(() => {});
+      await existing.unloadAsync().catch(() => {});
     } catch {
       // Ignore cleanup errors
     }

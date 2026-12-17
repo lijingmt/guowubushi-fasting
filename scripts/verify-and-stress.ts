@@ -30809,6 +30809,42 @@ async function main() {
     }
   );
 
+  // 639. Global 100% Leak-Proof Audio Teardown (stopAsync().catch -> unloadAsync) Invariant Across Entire src/
+  await runSection(
+    '639. Global 100% Leak-Proof Audio Teardown (stopAsync().catch -> unloadAsync) Invariant Across Entire src/',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      const srcFiles = walkTs(path.join(root, 'src'));
+      let guardedPairs = 0;
+      for (const filePath of srcFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i].includes('stopAsync()')) continue;
+          const nextLines = lines.slice(i + 1, Math.min(lines.length, i + 3)).join('\n');
+          if (!nextLines.includes('unloadAsync()')) continue;
+          assert.ok(
+            lines[i].includes('.catch('),
+            `${rel}:${i + 1} stopAsync() before unloadAsync() missing .catch() guard`
+          );
+          guardedPairs++;
+        }
+      }
+
+      assert.ok(guardedPairs >= 20, `Expected >= 20 guarded stopAsync->unloadAsync pairs across src/, got ${guardedPairs}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

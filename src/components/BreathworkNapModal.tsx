@@ -132,8 +132,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
     ambientSoundRef.current = null;
     if (!s) return;
     try {
-      await s.stopAsync();
-      await s.unloadAsync();
+      await s.stopAsync().catch(() => {});
+      await s.unloadAsync().catch(() => {});
     } catch {
       // Ignore cleanup errors
     }

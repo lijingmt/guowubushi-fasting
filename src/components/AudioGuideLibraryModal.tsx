@@ -122,8 +122,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
     if (!s) return;
     try {
       s.setOnPlaybackStatusUpdate(null);
-      await s.stopAsync();
-      await s.unloadAsync();
+      await s.stopAsync().catch(() => {});
+      await s.unloadAsync().catch(() => {});
     } catch {
       // Ignore cleanup errors
     }
