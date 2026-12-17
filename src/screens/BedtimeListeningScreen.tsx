@@ -3135,6 +3135,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={isPlaying ? (isHant ? '暫停' : isZh ? '暂停' : tx(language, '⏸ Pause')) : isHant ? '開始聆聽' : isZh ? '开始聆听' : tx(language, '▶ Listen')}
+            accessibilityState={{ busy: loadingPct !== null }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => void togglePlayPause()}
             style={{
@@ -4058,6 +4059,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={isPlaying ? (isHant ? '暫停' : isZh ? '暂停' : tx(language, '⏸ Pause')) : isHant ? '開始聆聽' : isZh ? '开始聆听' : tx(language, '▶ Listen')}
+                accessibilityState={{ busy: loadingPct !== null }}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void togglePlayPause()}
                 style={{

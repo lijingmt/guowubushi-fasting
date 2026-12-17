@@ -441,7 +441,12 @@ export const FriendDetailScreen: React.FC<Props> = React.memo(({ route }) => {
             </View>
           ) : isLoadingRemote ? (
             <Card variant="compact">
-              <ActivityIndicator size="small" color={colors.primary} style={{ paddingVertical: vs(20) }} />
+              <ActivityIndicator
+                size="small"
+                color={colors.primary}
+                accessibilityLabel={isHant ? '修行曲線同步中...' : isZh ? '修行曲线同步中...' : tx(language, 'Syncing practice curve...')}
+                style={{ paddingVertical: vs(20) }}
+              />
             </Card>
           ) : (
             <Card variant="compact">

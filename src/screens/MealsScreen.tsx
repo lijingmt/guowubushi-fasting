@@ -1817,7 +1817,13 @@ export const MealsScreen: React.FC = React.memo(() => {
                 </TouchableOpacity>
               </View>
 
-              {scanningBarcode && <ActivityIndicator color={colors.primary} style={{ marginVertical: 8 }} />}
+              {scanningBarcode && (
+                <ActivityIndicator
+                  color={colors.primary}
+                  accessibilityLabel={isHant ? '正在識別條碼與營養成分表…' : isZh ? '正在识别条码与营养成分表…' : tx(language, 'Scanning barcode & nutrition label…')}
+                  style={{ marginVertical: 8 }}
+                />
+              )}
               {Boolean(scanStatusText) && (
                 <Text accessibilityLiveRegion="polite" style={{ fontSize: 12, color: colors.primary, fontWeight: '600', marginBottom: 10 }}>
                   {scanStatusText}

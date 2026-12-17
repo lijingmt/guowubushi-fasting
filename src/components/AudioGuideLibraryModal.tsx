@@ -580,6 +580,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={isPlaying ? (isHant ? '暫停' : isZh ? '暂停' : tx(language, '⏸ Pause')) : isHant ? '收聽' : isZh ? '收听' : tx(language, '▶ Play')}
+                  accessibilityState={{ busy: downloadPct !== null }}
                   onPress={() => void togglePlayPause()}
                   style={{
                     paddingHorizontal: rl.isNarrowCover ? rs(12) : rs(14),

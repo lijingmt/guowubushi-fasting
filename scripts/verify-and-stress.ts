@@ -27870,6 +27870,37 @@ async function main() {
     }
   );
 
+  // 585. Audio Spinner-Button Busy State & Standalone Loading Spinner Labels
+  await runSection(
+    '585. Audio Spinner-Button Busy State & Standalone Loading Spinner Labels',
+    async () => {
+      const guideSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+      assert.ok(
+        guideSrc.includes('accessibilityState={{ busy: downloadPct !== null }}'),
+        'AudioGuideLibraryModal play button missing busy accessibilityState'
+      );
+
+      const bedtimeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      const busyMatches = bedtimeSrc.match(/accessibilityState=\{\{\s*busy:\s*loadingPct\s*!==\s*null\s*\}\}/g) ?? [];
+      assert.ok(
+        busyMatches.length >= 2,
+        `BedtimeListeningScreen expected >= 2 play buttons with busy accessibilityState, got ${busyMatches.length}`
+      );
+
+      const friendDetailSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+      assert.ok(
+        /<ActivityIndicator[\s\S]{0,180}accessibilityLabel=\{[\s\S]{0,120}Syncing practice curve\.\.\./.test(friendDetailSrc),
+        'FriendDetailScreen loading spinner missing localized accessibilityLabel'
+      );
+
+      const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+      assert.ok(
+        /<ActivityIndicator[\s\S]{0,180}accessibilityLabel=\{[\s\S]{0,160}Scanning barcode & nutrition label…/.test(mealsSrc),
+        'MealsScreen barcode scan spinner missing localized accessibilityLabel'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
