@@ -102,11 +102,16 @@ final class GuowuNowPlaying: RCTEventEmitter {
     center.previousTrackCommand.isEnabled = true
   }
 
+  private func isTraditionalChineseTrack(title: String, artist: String) -> Bool {
+    let markers = ["經", "禪", "經典", "過午不食", "金剛", "清靜", "圓通", "無量", "聽經"]
+    return markers.contains { title.contains($0) || artist.contains($0) }
+  }
+
   private func artworkForTrack(title: String, artist: String) -> MPMediaItemArtwork {
     let isDaoist = artist.contains("道") || artist.localizedCaseInsensitiveContains("Dao") || title.contains("道") || title.localizedCaseInsensitiveContains("Tao") || title.localizedCaseInsensitiveContains("Dao")
     let isBuddhist = artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") || title.contains("经") || title.contains("經") || title.localizedCaseInsensitiveContains("Sutra")
     let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
-    let isHant = title.contains("經") || title.contains("禪") || artist.contains("經典") || artist.contains("過午不食")
+    let isHant = isTraditionalChineseTrack(title: title, artist: artist)
     let traditionTag = isDaoist ? "d" : (isBuddhist ? "b" : "z")
     let cacheKey = "\(title)|\(traditionTag)|\(hasHan ? "c" : "l")|\(isHant ? "t" : "s")"
     if cacheKey == cachedArtworkKey, let cached = cachedArtwork {
@@ -210,7 +215,7 @@ final class GuowuNowPlaying: RCTEventEmitter {
       let rawElapsed = (elapsedSec.isFinite && elapsedSec >= 0) ? elapsedSec : 0.0
       let safeElapsed = safeDuration > 0 ? min(rawElapsed, safeDuration) : rawElapsed
       let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
-      let isHant = title.contains("經") || title.contains("禪") || artist.contains("經典") || artist.contains("過午不食")
+      let isHant = isTraditionalChineseTrack(title: title, artist: artist)
       let albumTitle = hasHan ? (isHant ? "過午不食 · 聽經藏經閣" : "过午不食 · 听经藏经阁") : "NoonFast · Eastern Wisdom"
       var info: [String: Any] = [
         MPMediaItemPropertyTitle: title,

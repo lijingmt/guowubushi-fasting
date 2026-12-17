@@ -22,6 +22,23 @@ final class GuowuWidgetBridge: NSObject {
     return (safeStart, safeEnd)
   }
 
+  private func isChineseLang(_ raw: String) -> Bool {
+    let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    return norm == "zh" || norm.hasPrefix("zh-")
+  }
+
+  private func isTraditionalChineseLang(_ raw: String) -> Bool {
+    let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    return norm == "zh-hant"
+      || norm.hasPrefix("zh-hant-")
+      || norm == "zh-tw"
+      || norm.hasPrefix("zh-tw-")
+      || norm == "zh-hk"
+      || norm.hasPrefix("zh-hk-")
+      || norm == "zh-mo"
+      || norm.hasPrefix("zh-mo-")
+  }
+
   @objc static func requiresMainQueueSetup() -> Bool {
     false
   }
@@ -109,10 +126,11 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
-        let isHant = language.lowercased().contains("hant")
+        let isZh = isChineseLang(language)
+        let isHant = isTraditionalChineseLang(language)
         let expectedLabel = mode == "meditation"
-          ? (isHant ? "禪修打坐" : (language.hasPrefix("zh") ? "禅修打坐" : "Zen Meditation"))
-          : (isHant ? "過午輕斷食" : (language.hasPrefix("zh") ? "过午轻断食" : "NoonFast"))
+          ? (isHant ? "禪修打坐" : (isZh ? "禅修打坐" : "Zen Meditation"))
+          : (isHant ? "過午輕斷食" : (isZh ? "过午轻断食" : "NoonFast"))
 
         if let existing = nonListening.first {
           if existing.content.state.mode == mode && existing.attributes.sessionLabel == expectedLabel {
@@ -198,8 +216,9 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
-        let isHant = language.lowercased().contains("hant")
-        let expectedLabel = isHant ? "聽經藏經閣" : (language.hasPrefix("zh") ? "听经藏经阁" : "NoonFast Audio")
+        let isZh = isChineseLang(language)
+        let isHant = isTraditionalChineseLang(language)
+        let expectedLabel = isHant ? "聽經藏經閣" : (isZh ? "听经藏经阁" : "NoonFast Audio")
 
         if let existing = listeningActivities.first {
           if existing.attributes.sessionLabel == expectedLabel {

@@ -750,16 +750,21 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
   }
 
   private static func selectBestVoice(for locale: String) -> AVSpeechSynthesisVoice? {
-    let target = locale.lowercased()
+    let target = locale
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+      .replacingOccurrences(of: "_", with: "-")
+    guard !target.isEmpty else { return nil }
     let prefix = String(target.split(separator: "-").first ?? Substring(target))
     let voices = AVSpeechSynthesisVoice.speechVoices()
     let matching = voices.filter { v in
-      let vLang = v.language.lowercased()
+      let vLang = v.language.lowercased().replacingOccurrences(of: "_", with: "-")
       return vLang == target || vLang.hasPrefix("\(prefix)-") || vLang == prefix
     }
     let ranked = matching.sorted { a, b in
       func rank(_ v: AVSpeechSynthesisVoice) -> Int {
-        var score = v.language.lowercased() == target ? 200 : 50
+        let vLang = v.language.lowercased().replacingOccurrences(of: "_", with: "-")
+        var score = vLang == target ? 200 : 50
         if #available(iOS 16.0, *), v.quality == .premium {
           score += 60
         } else if v.quality == .enhanced {
@@ -769,6 +774,6 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
       }
       return rank(a) > rank(b)
     }
-    return ranked.first ?? AVSpeechSynthesisVoice(language: locale)
+    return ranked.first ?? AVSpeechSynthesisVoice(language: target)
   }
 }

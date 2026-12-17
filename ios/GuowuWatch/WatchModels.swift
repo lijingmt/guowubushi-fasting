@@ -364,8 +364,20 @@ struct WatchState: Codable, Equatable {
   }
 
   var isZh: Bool {
-    let l = language.lowercased()
-    return l == "zh" || l == "zh-hans" || l == "zh-hant"
+    let l = language.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    return l == "zh" || l.hasPrefix("zh-")
+  }
+
+  var isHant: Bool {
+    let l = language.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    return l == "zh-hant"
+      || l.hasPrefix("zh-hant-")
+      || l == "zh-tw"
+      || l.hasPrefix("zh-tw-")
+      || l == "zh-hk"
+      || l.hasPrefix("zh-hk-")
+      || l == "zh-mo"
+      || l.hasPrefix("zh-mo-")
   }
 
   var isLiteUnlocked: Bool {

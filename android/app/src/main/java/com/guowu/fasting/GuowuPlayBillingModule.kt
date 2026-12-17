@@ -226,8 +226,8 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
         try {
           val client = getOrCreateClient()
           val allIds = (0 until productIds.size()).mapNotNull { idx ->
-            productIds.getString(idx)
-          }
+            productIds.getString(idx)?.trim()?.takeIf { it.isNotEmpty() }
+          }.distinct()
           val subIds = allIds.filter { proProductIds.contains(it) || liteProductIds.contains(it) }
           val inappIds = allIds.filter { teaTipProductIds.contains(it) }
 

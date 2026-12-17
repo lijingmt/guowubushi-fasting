@@ -15584,7 +15584,8 @@ async function main() {
     assert.ok(
       (hkSrc.match(/cgImageOrientation\(for:\s*image\.imageOrientation\)/g) || []).length >= 2 &&
         hkSrc.includes('deinit {') &&
-        hkSrc.includes('v.language.lowercased() == target ? 200 : 50'),
+        (hkSrc.includes('v.language.lowercased() == target ? 200 : 50') ||
+          hkSrc.includes('vLang == target ? 200 : 50')),
       'GuowuHealthKit.swift missing Vision EXIF orientation, deinit, or regional voice priority'
     );
 
@@ -17903,6 +17904,49 @@ async function main() {
         wearTile.includes('"過午修行中 · 餘 $remText"') &&
         wearTile.includes('"打開過午 / 起坐"'),
       'GuowuWearTileService.kt missing non-Chinese hexagram CJK leak fix or zh-Hant strings'
+    );
+  });
+
+  await runSection('333. Sprint 241 — Native iOS Bridge/Watch/SoftSpeech/NowPlaying & Android Play Billing Regional/Input Hardening', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const wbSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+    assert.ok(
+      wbSrc.includes('private func isChineseLang(_ raw: String)') &&
+        wbSrc.includes('private func isTraditionalChineseLang(_ raw: String)') &&
+        wbSrc.includes('norm == "zh-tw"'),
+      'GuowuWidgetBridge.swift missing regional BCP-47 helpers'
+    );
+
+    const watchModels = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/WatchModels.swift'), 'utf8');
+    assert.ok(
+      watchModels.includes('l.hasPrefix("zh-")') && watchModels.includes('var isHant: Bool'),
+      'WatchModels.swift missing regional isZh or isHant'
+    );
+
+    const hkSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    assert.ok(
+      hkSrc.includes('.replacingOccurrences(of: "_", with: "-")') &&
+        hkSrc.includes('AVSpeechSynthesisVoice(language: target)'),
+      'GuowuHealthKit.swift missing normalized selectBestVoice locale matching'
+    );
+
+    const npSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+    assert.ok(
+      npSrc.includes('private func isTraditionalChineseTrack(title: String, artist: String)') &&
+        npSrc.includes('"金剛"') &&
+        npSrc.includes('"圓通"'),
+      'GuowuNowPlaying.swift missing unified Traditional Chinese track marker helper'
+    );
+
+    const pbSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuPlayBillingModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      pbSrc.includes('productIds.getString(idx)?.trim()?.takeIf { it.isNotEmpty() }') &&
+        pbSrc.includes('.distinct()'),
+      'GuowuPlayBillingModule.kt missing product ID trim/empty/distinct sanitization'
     );
   });
 
