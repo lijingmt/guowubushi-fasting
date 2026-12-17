@@ -9846,6 +9846,36 @@ async function main() {
     );
   });
 
+  await runSection('179. Sprint 87: Apple Watch Native Safety — Zombie Audio, Overnight Rollover & Double-Finalize Guards', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const watchAudioSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/WatchAudioManager.swift'), 'utf8');
+    assert.ok(
+      watchAudioSrc.includes('sessionGeneration') &&
+      watchAudioSrc.includes('isSessionPlaying') &&
+      watchAudioSrc.includes('activeDownloadTask') &&
+      watchAudioSrc.includes('HTTPURLResponse') &&
+      watchAudioSrc.includes('(200...299).contains(http.statusCode)'),
+      'WatchAudioManager.swift missing sessionGeneration, isSessionPlaying, activeDownloadTask, or HTTP 2xx validation'
+    );
+
+    const watchSessionSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/WatchSessionManager.swift'), 'utf8');
+    assert.ok(
+      watchSessionSrc.includes('if next.lastDayString != today') &&
+      watchSessionSrc.includes('safeHours') &&
+      watchSessionSrc.includes('.isFinite'),
+      'WatchSessionManager.swift missing midnight rollover reset before max-merge, safeHours, or .isFinite guard'
+    );
+
+    const watchWorkoutSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/MeditationWorkoutManager.swift'), 'utf8');
+    assert.ok(
+      watchWorkoutSrc.includes('sessionGeneration') &&
+      watchWorkoutSrc.includes('expectedGeneration') &&
+      watchWorkoutSrc.includes('tick()\n    guard isActive else { return }'),
+      'MeditationWorkoutManager.swift missing sessionGeneration guard or post-tick isActive double-finalize guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -42,6 +42,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   private var workoutSession: HKWorkoutSession?
   private var workoutBuilder: HKLiveWorkoutBuilder?
   private var healthWriteGranted: Bool = false
+  private var sessionGeneration: UInt64 = 0
 
   var remainingSec: Int {
     max(0, targetDurationSec - elapsedSec)
@@ -86,6 +87,8 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     skipPermissionPrompt: Bool = false
   ) {
     stopAllInternal(resetSummary: false, stopAudio: false)
+    sessionGeneration &+= 1
+    let expectedGeneration = sessionGeneration
 
     let totalSec = max(60, durationMinutes * 60)
     let now = Date()
@@ -113,7 +116,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     if !skipPermissionPrompt {
       WatchAudioManager.shared.startSessionAudio(sound: sound)
       requestPermissionsIfNeeded { [weak self] in
-        guard let self, self.isActive else { return }
+        guard let self, self.isActive, self.sessionGeneration == expectedGeneration else { return }
         self.startWorkoutKeepAlive(startDate: now)
         self.scheduleCompletionNotification(afterSeconds: TimeInterval(totalSec), isZh: isZh)
       }
@@ -150,6 +153,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   func finishEarlyOrCancel() {
     guard isActive else { return }
     tick()
+    guard isActive else { return }
     let actualMinutes = elapsedSec >= 45 ? max(1, (elapsedSec + 30) / 60) : 0
     finalizeSession(completedFully: false, actualMinutes: actualMinutes)
   }
@@ -250,6 +254,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   }
 
   private func stopAllInternal(resetSummary: Bool, stopAudio: Bool = true) {
+    sessionGeneration &+= 1
     ticker?.invalidate()
     ticker = nil
     isActive = false

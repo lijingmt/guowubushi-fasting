@@ -78,14 +78,15 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func startFasting(durationHours: Double = 16) {
+    let safeHours = (durationHours.isFinite && durationHours > 0) ? durationHours : 16
     let nowMs = Date().timeIntervalSince1970 * 1000
     state.mode = "fasting"
     state.fastStartEpochMs = nowMs
-    state.fastEndEpochMs = nowMs + durationHours * 3600_000
-    state.targetDurationHours = durationHours
+    state.fastEndEpochMs = nowMs + safeHours * 3600_000
+    state.targetDurationHours = safeHours
     persistState()
     WKInterfaceDevice.current().play(.start)
-    dispatchAction(type: "start_fasting", payload: ["durationHours": durationHours])
+    dispatchAction(type: "start_fasting", payload: ["durationHours": safeHours])
   }
 
   func completeFasting() {
@@ -245,22 +246,30 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     DispatchQueue.main.async {
       var next = self.state
       let today = WatchState.todayString()
-      next.lastDayString = today
+      if next.lastDayString != today {
+        next.todayWaterMl = 0
+        next.todayMeditationMinutes = 0
+        next.todayCravingSurvivedCount = 0
+        next.hasCheckedToday = false
+        next.lastDayString = today
+      }
 
-      if let updatedAt = dict["updatedAt"] as? Double { next.updatedAt = updatedAt }
+      if let updatedAt = dict["updatedAt"] as? Double, updatedAt.isFinite { next.updatedAt = updatedAt }
       if let mode = dict["mode"] as? String { next.mode = mode }
       if let cutoff = dict["cutoffHour"] as? Int { next.cutoffHour = cutoff }
-      if let targetHours = dict["targetDurationHours"] as? Double { next.targetDurationHours = targetHours }
+      if let targetHours = dict["targetDurationHours"] as? Double, targetHours.isFinite, targetHours > 0 {
+        next.targetDurationHours = targetHours
+      }
 
       if dict["fastStartEpochMs"] is NSNull {
         next.fastStartEpochMs = nil
-      } else if let startMs = dict["fastStartEpochMs"] as? Double {
+      } else if let startMs = dict["fastStartEpochMs"] as? Double, startMs.isFinite {
         next.fastStartEpochMs = startMs
       }
 
       if dict["fastEndEpochMs"] is NSNull {
         next.fastEndEpochMs = nil
-      } else if let endMs = dict["fastEndEpochMs"] as? Double {
+      } else if let endMs = dict["fastEndEpochMs"] as? Double, endMs.isFinite {
         next.fastEndEpochMs = endMs
       }
 

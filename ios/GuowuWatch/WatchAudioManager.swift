@@ -87,6 +87,9 @@ final class WatchAudioManager: NSObject, ObservableObject {
 
   private var ambientPlayer: AVAudioPlayer?
   private var bellPlayer: AVAudioPlayer?
+  private var isSessionPlaying: Bool = false
+  private var sessionGeneration: UInt64 = 0
+  private var activeDownloadTask: URLSessionDownloadTask? = nil
 
   private override init() {
     super.init()
@@ -108,6 +111,11 @@ final class WatchAudioManager: NSObject, ObservableObject {
 
   func startSessionAudio(sound: WatchAmbientSound) {
     stopPlayersOnly()
+    activeDownloadTask?.cancel()
+    activeDownloadTask = nil
+    sessionGeneration &+= 1
+    let expectedGeneration = sessionGeneration
+    isSessionPlaying = (sound != .silent)
     currentSound = sound
     isMuted = (sound == .silent)
 
@@ -132,11 +140,11 @@ final class WatchAudioManager: NSObject, ObservableObject {
       player.setVolume(ambientVolume, fadeDuration: 1.6)
       ambientPlayer = player
     } else if sound == .amitabhaChant {
-      playRemoteCachedScripture(sound)
+      playRemoteCachedScripture(sound, expectedGeneration: expectedGeneration)
     }
   }
 
-  private func playRemoteCachedScripture(_ sound: WatchAmbientSound) {
+  private func playRemoteCachedScripture(_ sound: WatchAmbientSound, expectedGeneration: UInt64) {
     guard let cacheName = sound.remoteCacheFileName,
           let urlStr = sound.remoteURLString,
           let remoteURL = URL(string: urlStr),
@@ -146,7 +154,13 @@ final class WatchAudioManager: NSObject, ObservableObject {
     let localURL = cacheDir.appendingPathComponent(cacheName)
     let startLocalPlayer: (URL) -> Void = { [weak self] fileURL in
       DispatchQueue.main.async {
-        guard let self, self.currentSound == .amitabhaChant, !self.isMuted else { return }
+        guard let self,
+              self.isSessionPlaying,
+              self.sessionGeneration == expectedGeneration,
+              self.currentSound == .amitabhaChant,
+              !self.isMuted else {
+          return
+        }
         if let player = try? AVAudioPlayer(contentsOf: fileURL) {
           player.numberOfLoops = -1
           player.volume = 0.0
@@ -154,6 +168,8 @@ final class WatchAudioManager: NSObject, ObservableObject {
           player.play()
           player.setVolume(self.ambientVolume, fadeDuration: 1.6)
           self.ambientPlayer = player
+        } else {
+          try? FileManager.default.removeItem(at: fileURL)
         }
       }
     }
@@ -161,12 +177,23 @@ final class WatchAudioManager: NSObject, ObservableObject {
       startLocalPlayer(localURL)
       return
     }
-    URLSession.shared.downloadTask(with: remoteURL) { tmpURL, _, _ in
-      guard let tmpURL else { return }
+    let task = URLSession.shared.downloadTask(with: remoteURL) { [weak self] tmpURL, response, _ in
+      DispatchQueue.main.async {
+        if let self, self.sessionGeneration == expectedGeneration {
+          self.activeDownloadTask = nil
+        }
+      }
+      guard let http = response as? HTTPURLResponse,
+            (200...299).contains(http.statusCode),
+            let tmpURL else {
+        return
+      }
       try? FileManager.default.removeItem(at: localURL)
       try? FileManager.default.moveItem(at: tmpURL, to: localURL)
       startLocalPlayer(localURL)
-    }.resume()
+    }
+    activeDownloadTask = task
+    task.resume()
   }
 
   func pauseAmbient() {
@@ -203,6 +230,10 @@ final class WatchAudioManager: NSObject, ObservableObject {
   }
 
   func completeSessionAudio(playBell shouldPlayBell: Bool) {
+    isSessionPlaying = false
+    sessionGeneration &+= 1
+    activeDownloadTask?.cancel()
+    activeDownloadTask = nil
     ambientPlayer?.stop()
     ambientPlayer = nil
     if shouldPlayBell && !isMuted && currentSound.hasBell {
@@ -214,6 +245,10 @@ final class WatchAudioManager: NSObject, ObservableObject {
   }
 
   func stopAll() {
+    isSessionPlaying = false
+    sessionGeneration &+= 1
+    activeDownloadTask?.cancel()
+    activeDownloadTask = nil
     stopPlayersOnly()
     configureSession(active: false)
   }
