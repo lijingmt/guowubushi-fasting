@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AppState, View, Text, StyleSheet, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
@@ -13,6 +13,7 @@ import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage } from '../utils/fast
 import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { formatFastTimestamp } from '../utils/fastingEdit';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -55,6 +56,9 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   const [showPostFastMood, setShowPostFastMood] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [initialized, setInitialized] = useState(false);
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
 
   // 加载免责声明同意状态和上次禁食时长
   useEffect(() => {
@@ -240,18 +244,22 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         ) : (
           <>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={getStartLabel()}
               style={[styles.startButton, { backgroundColor: colors.primary }]}
               onPress={handleStartPress}
             >
               <Text style={styles.startButtonText}>⏰ {getStartLabel()}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.testButton, { backgroundColor: colors.success }]}
               onPress={handleTest5Sec}
             >
               <Text style={styles.testButtonText}>⚡ {(language === 'zh' || language === 'zh-Hant') ? `快速开始 ${lastFastingDuration}小时` : language === 'es' ? `Inicio Rápido ${lastFastingDuration}h` : txf(language, "Quick Start {0}h", lastFastingDuration)}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               style={{
                 marginTop: vs(8),
                 paddingVertical: vs(9),
@@ -295,6 +303,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                   ].map((opt) => (
                     <TouchableOpacity
                       key={opt.score}
+                      accessibilityRole="button"
                       style={{
                         flex: 1,
                         paddingVertical: vs(7),
@@ -346,6 +355,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     {[30, 60, 120, 240].map((mins) => (
                       <TouchableOpacity
                         key={mins}
+                        accessibilityRole="button"
                         style={{
                           paddingHorizontal: rs(8),
                           paddingVertical: vs(5),
@@ -365,6 +375,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                       </TouchableOpacity>
                     ))}
                     <TouchableOpacity
+                      accessibilityRole="button"
                       style={{
                         paddingHorizontal: rs(9),
                         paddingVertical: vs(5),
@@ -389,6 +400,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               );
             })()}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={getCancelLabel()}
               style={[styles.cancelButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={handleCancel}
             >
@@ -418,6 +431,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               {[14, 16, 18, 20].map((h) => (
                 <TouchableOpacity
                   key={h}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: backfillHours === h }}
                   style={{
                     flex: 1,
                     paddingVertical: vs(9),
@@ -425,7 +440,10 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     alignItems: 'center',
                     backgroundColor: backfillHours === h ? colors.primary : colors.backgroundSecondary,
                   }}
-                  onPress={() => setBackfillHours(h)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setBackfillHours(h);
+                  }}
                 >
                   <Text style={{ fontSize: fs(13), fontWeight: '800', color: backfillHours === h ? '#FFF' : colors.text }}>
                     {h}h
@@ -444,6 +462,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               ].map((opt) => (
                 <TouchableOpacity
                   key={opt.ago}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: backfillEndedHoursAgo === opt.ago }}
                   style={{
                     flex: 1,
                     paddingVertical: vs(9),
@@ -451,7 +471,10 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     alignItems: 'center',
                     backgroundColor: backfillEndedHoursAgo === opt.ago ? colors.primary : colors.backgroundSecondary,
                   }}
-                  onPress={() => setBackfillEndedHoursAgo(opt.ago)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setBackfillEndedHoursAgo(opt.ago);
+                  }}
                 >
                   <Text style={{ fontSize: fs(12), fontWeight: '700', color: backfillEndedHoursAgo === opt.ago ? '#FFF' : colors.text }}>
                     {opt.label}
@@ -461,14 +484,19 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             </View>
             <View style={{ flexDirection: 'row', gap: rs(10) }}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.divider, alignItems: 'center' }}
-                onPress={() => setShowBackfillModal(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowBackfillModal(false);
+                }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
                   {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={async () => {
                   const endTs = Date.now() - backfillEndedHoursAgo * 3600000;
@@ -573,14 +601,19 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             </View>
             <View style={{ flexDirection: 'row', gap: rs(10) }}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
-                onPress={() => setShowEditActiveModal(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowEditActiveModal(false);
+                }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
                   {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={async () => {
                   await adjustActiveFastingStartTime(draftStartTime, draftDurationHours);
@@ -613,8 +646,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             setPendingQuickStart(false);
             await startFastingSession(lastFastingDuration);
           } else {
-            // 显示时长选择
-            setShowSetupModal(true);
+            // 显示时长选择（避免 iOS 双弹窗切换死锁）
+            scheduleModalSwap(modalSwapTimerRef, () => setShowSetupModal(true));
           }
         }}
         colors={colors}
@@ -637,7 +670,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         isBillingEnabled={isBillingEnabled}
         onRequirePro={(hint) => {
           setShowSetupModal(false);
-          openProStore(hint, 'pro');
+          scheduleModalSwap(modalSwapTimerRef, () => openProStore(hint, 'pro'));
         }}
       />
 
@@ -1127,6 +1160,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     minWidth: rs(60),
     textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   timeLabel: {
     fontSize: fs(12),

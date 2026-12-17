@@ -7897,6 +7897,18 @@ async function main() {
     }
   });
 
+  await runSection('130. FastingTimerCard iOS Modal-Swap Safety, Tabular-Nums Timer & Haptics/A11y Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const src = fs.readFileSync(path.join(rootDir, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    assert.ok(src.includes('scheduleModalSwap') && src.includes('clearModalSwapTimer'), 'FastingTimerCard missing modalTransition helpers');
+    assert.ok(src.includes('modalSwapTimerRef'), 'FastingTimerCard missing modalSwapTimerRef');
+    assert.ok(src.includes('scheduleModalSwap(modalSwapTimerRef, () => setShowSetupModal(true))'), 'FastingTimerCard Disclaimer -> Setup missing scheduleModalSwap');
+    assert.ok(src.includes("scheduleModalSwap(modalSwapTimerRef, () => openProStore(hint, 'pro'))"), 'FastingTimerCard Setup -> ProStore missing scheduleModalSwap');
+    assert.ok(src.includes("fontVariant: ['tabular-nums']"), 'FastingTimerCard timeValue missing tabular-nums fontVariant');
+    const roleMatches = src.match(/accessibilityRole="button"/g) || [];
+    assert.ok(roleMatches.length >= 10, `Expected >= 10 accessible buttons in FastingTimerCard, got ${roleMatches.length}`);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
