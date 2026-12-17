@@ -10529,6 +10529,45 @@ async function main() {
     );
   });
 
+  await runSection('191. Sprint 99: Harden History, Stats, Meals & Settings Numeric/Date/Locale UX Edge Cases', () => {
+    const repoRoot = process.cwd();
+
+    const historySrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HistoryScreen.tsx'), 'utf8');
+    assert.ok(
+      historySrc.includes('if (Number.isNaN(d.getTime())) return dateStr;') &&
+      historySrc.includes('safeStart') &&
+      historySrc.includes('actualEnd'),
+      'HistoryScreen.tsx missing invalid-date guard or safeStart/actualEnd finite handling'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes('const safeKg = Number.isFinite(kg) ? kg : 0;') &&
+      statsSrc.includes(".filter((r) => Number.isFinite(r.weight) && r.weight > 0)") &&
+      statsSrc.includes("targetWeightInput.trim().replace(',', '.')") &&
+      statsSrc.includes("tx(language, 'Invalid Value')"),
+      'StatsScreen.tsx missing finite weight guards, comma decimal parsing, or out-of-range alert'
+    );
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes("mealCalories.trim().replace(',', '.')") &&
+      mealsSrc.includes('Math.min(20000') &&
+      mealsSrc.includes('Math.min(1000') &&
+      mealsSrc.includes('satietyScore = computeMealSatietyScore'),
+      'MealsScreen.tsx missing comma decimal support, upper bounds, or scanned meal satietyScore'
+    );
+
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(
+      settingsSrc.includes('const fmtSleep =') &&
+      settingsSrc.includes("v.trim().replace(',', '.')") &&
+      settingsSrc.includes('parseOpt(lhSleepInput, 0.5, 24)') &&
+      settingsSrc.includes('parseOpt(lhRhrInput, 25, 220, true)'),
+      'SettingsScreen.tsx missing fmtSleep finite helper or clamped physiological bounds'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

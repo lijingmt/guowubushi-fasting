@@ -140,6 +140,8 @@ export const SettingsScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
+  const fmtSleep = (val?: number | null) =>
+    typeof val === 'number' && Number.isFinite(val) ? val.toFixed(1) : '--';
 
   const myCardRow = useMemo<LeaderboardDisplayRow>(() => {
     const uid = social.userId || 'local-practitioner';
@@ -1025,8 +1027,8 @@ export const SettingsScreen: React.FC = () => {
               value={
                 healthMetrics?.authorized
                   ? isZh
-                    ? `已连接 · 睡眠 ${healthMetrics.lastNightSleepHours?.toFixed(1) ?? '--'}h`
-                    : txf(language, "Connected · {0}h", healthMetrics.lastNightSleepHours?.toFixed(1) ?? '--')
+                    ? `已连接 · 睡眠 ${fmtSleep(healthMetrics.lastNightSleepHours)}h`
+                    : txf(language, "Connected · {0}h", fmtSleep(healthMetrics.lastNightSleepHours))
                   : isZh
                   ? '点击授权读取'
                   : tx(language, "Tap to connect")
@@ -1038,8 +1040,8 @@ export const SettingsScreen: React.FC = () => {
                   isZh ? 'Apple Health（仅本机分析）' : tx(language, "Apple Health (On-Device Only)"),
                   res.authorized
                     ? isZh
-                      ? `已安全同步至本机：\n• 昨夜睡眠：${res.lastNightSleepHours?.toFixed(1) ?? '--'}h\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm\n• HRV：${res.hrvMs ?? '--'} ms\n• 步数/活动消耗：${res.todaySteps ?? '--'} 步 / ${res.activeCaloriesKcal ?? '--'} kcal\n\n🔒 所有健康指标仅在设备本地计算建议，绝不上传任何云端。`
-                      : txf(language, "Synced locally:\nSleep: {0}h · RHR: {1} bpm · HRV: {2} ms · Steps: {3}\n\n100% processed locally on your device — never uploaded.", res.lastNightSleepHours?.toFixed(1) ?? '--', res.restingHeartRateBpm ?? '--', res.hrvMs ?? '--', res.todaySteps ?? '--')
+                      ? `已安全同步至本机：\n• 昨夜睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm\n• HRV：${res.hrvMs ?? '--'} ms\n• 步数/活动消耗：${res.todaySteps ?? '--'} 步 / ${res.activeCaloriesKcal ?? '--'} kcal\n\n🔒 所有健康指标仅在设备本地计算建议，绝不上传任何云端。`
+                      : txf(language, "Synced locally:\nSleep: {0}h · RHR: {1} bpm · HRV: {2} ms · Steps: {3}\n\n100% processed locally on your device — never uploaded.", fmtSleep(res.lastNightSleepHours), res.restingHeartRateBpm ?? '--', res.hrvMs ?? '--', res.todaySteps ?? '--')
                     : isZh
                     ? '未能获取健康权限，可在 iPhone「健康」中开启授权，或直接用下方本机隐私记录入口。'
                     : tx(language, "Health access not granted. Enable in Apple Health or use the local quick log below.")
@@ -1218,8 +1220,8 @@ export const SettingsScreen: React.FC = () => {
                         Alert.alert(
                           isZh ? 'Health Connect 已在本机读取' : tx(language, "Health Connect Synced Locally"),
                           isZh
-                            ? `已安全读取至本机：\n• 睡眠：${res.lastNightSleepHours?.toFixed(1) ?? '--'}h\n• 步数：${res.todaySteps ?? '--'}\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm · HRV：${res.hrvMs ?? '--'} ms\n\n🔒 全部健康数据仅在本机离线分析，绝不上云。`
-                            : txf(language, "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm", res.lastNightSleepHours?.toFixed(1) ?? '--', res.todaySteps ?? '--', res.restingHeartRateBpm ?? '--')
+                            ? `已安全读取至本机：\n• 睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 步数：${res.todaySteps ?? '--'}\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm · HRV：${res.hrvMs ?? '--'} ms\n\n🔒 全部健康数据仅在本机离线分析，绝不上云。`
+                            : txf(language, "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm", fmtSleep(res.lastNightSleepHours), res.todaySteps ?? '--', res.restingHeartRateBpm ?? '--')
                         );
                         return;
                       }
@@ -2364,15 +2366,17 @@ export const SettingsScreen: React.FC = () => {
               style={[styles.optionButton, { backgroundColor: colors.primary, justifyContent: 'center' }]}
               onPress={async () => {
                 Haptics.selectionAsync();
-                const parseOpt = (v: string) => {
-                  const n = parseFloat(v.trim());
-                  return Number.isFinite(n) && n > 0 ? n : null;
+                const parseOpt = (v: string, minVal: number, maxVal: number, roundInt = false) => {
+                  const n = parseFloat(v.trim().replace(',', '.'));
+                  if (!Number.isFinite(n) || n <= 0) return null;
+                  const clamped = Math.max(minVal, Math.min(maxVal, n));
+                  return roundInt ? Math.round(clamped) : Number(clamped.toFixed(1));
                 };
                 await updateLocalHealthMetrics({
-                  lastNightSleepHours: parseOpt(lhSleepInput),
-                  restingHeartRateBpm: parseOpt(lhRhrInput),
-                  hrvMs: parseOpt(lhHrvInput),
-                  todaySteps: parseOpt(lhStepsInput),
+                  lastNightSleepHours: parseOpt(lhSleepInput, 0.5, 24),
+                  restingHeartRateBpm: parseOpt(lhRhrInput, 25, 220, true),
+                  hrvMs: parseOpt(lhHrvInput, 1, 300, true),
+                  todaySteps: parseOpt(lhStepsInput, 1, 200000, true),
                 });
                 setShowLocalHealthModal(false);
               }}

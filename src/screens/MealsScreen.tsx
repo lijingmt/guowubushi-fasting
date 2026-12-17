@@ -398,15 +398,22 @@ export const MealsScreen: React.FC = () => {
     });
   };
 
-  const canSubmitMeal = Boolean(mealName.trim() && Number(mealCalories) > 0);
+  const parsedCalInput = Number(mealCalories.trim().replace(',', '.'));
+  const canSubmitMeal = Boolean(mealName.trim() && Number.isFinite(parsedCalInput) && parsedCalInput > 0);
 
   const handleAddMeal = async () => {
     if (!canSubmitMeal) return;
 
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const cal = parseInt(mealCalories, 10) || 0;
-    const protein = mealProtein ? parseInt(mealProtein, 10) || 0 : undefined;
+    const cal = Math.max(0, Math.min(20000, Math.round(parsedCalInput || 0)));
+    const parsedProteinInput = mealProtein.trim()
+      ? Number(mealProtein.trim().replace(',', '.'))
+      : Number.NaN;
+    const protein =
+      Number.isFinite(parsedProteinInput) && parsedProteinInput >= 0
+        ? Math.min(1000, Math.round(parsedProteinInput))
+        : undefined;
     const tags = selectedTags.length > 0 ? selectedTags : undefined;
     const satietyScore = computeMealSatietyScore({
       proteinGrams: protein,
@@ -1576,12 +1583,17 @@ export const MealsScreen: React.FC = () => {
                   onPress={async () => {
                     Haptics.selectionAsync();
                     const name = scanDraftName.trim();
-                    const kcal = parseInt(scanDraftKcal, 10) || 0;
-                    const protein = parseInt(scanDraftProtein, 10) || 0;
+                    const kcal = Math.max(0, Math.min(20000, parseInt(scanDraftKcal, 10) || 0));
+                    const protein = Math.max(0, Math.min(1000, parseInt(scanDraftProtein, 10) || 0));
                     if (!name) {
                       Alert.alert(isZh ? '提示' : tx(language, "Notice"), isZh ? '请填写食品名称' : tx(language, "Enter food name"));
                       return;
                     }
+                    const satietyScore = computeMealSatietyScore({
+                      proteinGrams: protein,
+                      calories: kcal,
+                      qualityTags: scanDraftTags,
+                    });
                     if (scanDraftBarcode) {
                       await saveLocalBarcodeEntry(scanDraftBarcode, {
                         name,
@@ -1596,6 +1608,7 @@ export const MealsScreen: React.FC = () => {
                       name,
                       calories: kcal,
                       proteinGrams: protein,
+                      satietyScore,
                       type: getSuggestedMealTypeForRefeed(),
                       time: new Date().toTimeString().slice(0, 5),
                       qualityTags: scanDraftTags,

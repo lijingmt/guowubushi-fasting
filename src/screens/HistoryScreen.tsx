@@ -42,7 +42,19 @@ export const HistoryScreen: React.FC = () => {
     () =>
       [...fastingSessions]
         .filter((s) => s.status === 'completed')
-        .sort((a, b) => (b.completedAt || b.endTime) - (a.completedAt || a.endTime))
+        .sort((a, b) => {
+          const aEnd = Number.isFinite(a.completedAt)
+            ? (a.completedAt as number)
+            : Number.isFinite(a.endTime)
+            ? a.endTime
+            : 0;
+          const bEnd = Number.isFinite(b.completedAt)
+            ? (b.completedAt as number)
+            : Number.isFinite(b.endTime)
+            ? b.endTime
+            : 0;
+          return bEnd - aEnd;
+        })
         .slice(0, 30),
     [fastingSessions]
   );
@@ -55,6 +67,7 @@ export const HistoryScreen: React.FC = () => {
   const formatDate = (dateStr: string) => {
     try {
       const d = parseLocalDate(dateStr);
+      if (Number.isNaN(d.getTime())) return dateStr;
       const month = d.getMonth() + 1;
       const day = d.getDate();
       const dow = d.getDay();
@@ -143,11 +156,21 @@ export const HistoryScreen: React.FC = () => {
             {isZh ? '⏱️ 单次断食历史（可改起止时间）' : isEs ? '⏱️ Historial de Ayunos (Editable)' : tx(language, "⏱️ Fasting Sessions (Editable)")}
           </Text>
           {sortedFastSessions.map((session) => {
-            const actualEnd = session.completedAt || session.endTime;
-            const totalMin =
-              typeof session.actualDurationMinutes === 'number'
+            const actualEnd = Number.isFinite(session.completedAt)
+              ? (session.completedAt as number)
+              : Number.isFinite(session.endTime)
+              ? session.endTime
+              : Date.now();
+            const safeStart = Number.isFinite(session.startTime)
+              ? session.startTime
+              : Math.max(0, actualEnd - 3600000);
+            const rawMin =
+              typeof session.actualDurationMinutes === 'number' &&
+              Number.isFinite(session.actualDurationMinutes) &&
+              session.actualDurationMinutes > 0
                 ? session.actualDurationMinutes
-                : Math.max(1, Math.round((actualEnd - session.startTime) / 60000));
+                : Math.round((actualEnd - safeStart) / 60000);
+            const totalMin = Number.isFinite(rawMin) ? Math.max(1, rawMin) : 1;
             return (
               <Card key={session.id} style={styles.recordCard}>
                 <View style={styles.recordHeader}>
@@ -156,7 +179,7 @@ export const HistoryScreen: React.FC = () => {
                       {formatMeditationDurationParts(totalMin, language).compact}
                     </Text>
                     <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
-                      {`${formatFastTimestamp(session.startTime, isZh)} → ${formatFastTimestamp(actualEnd, isZh)}`}
+                      {`${formatFastTimestamp(safeStart, isZh)} → ${formatFastTimestamp(actualEnd, isZh)}`}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -166,7 +189,7 @@ export const HistoryScreen: React.FC = () => {
                     onPress={() => {
                       Haptics.selectionAsync();
                       setEditingFast(session);
-                      setEditStartMs(session.startTime);
+                      setEditStartMs(safeStart);
                       setEditEndMs(actualEnd);
                     }}
                     style={{

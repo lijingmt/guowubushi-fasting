@@ -99,14 +99,20 @@ export const StatsScreen: React.FC = () => {
   const isEs = language === 'es';
   const useLb = settings.weightUnit === 'lb';
   const useInches = !isZh && useLb;
-  const formatWeight = (kg: number) =>
-    useLb ? `${(kg * 2.20462).toFixed(1)} lb` : `${kg.toFixed(1)} kg`;
-  const formatWaist = (cm: number) => (useInches ? `${(cm / 2.54).toFixed(1)} in` : `${cm.toFixed(1)} cm`);
+  const formatWeight = (kg: number) => {
+    const safeKg = Number.isFinite(kg) ? kg : 0;
+    return useLb ? `${(safeKg * 2.20462).toFixed(1)} lb` : `${safeKg.toFixed(1)} kg`;
+  };
+  const formatWaist = (cm: number) => {
+    const safeCm = Number.isFinite(cm) ? cm : 0;
+    return useInches ? `${(safeCm / 2.54).toFixed(1)} in` : `${safeCm.toFixed(1)} cm`;
+  };
   const formatWaistDelta = (deltaCm: number) => {
-    const val = useInches ? Math.abs(deltaCm) / 2.54 : Math.abs(deltaCm);
+    const safeDelta = Number.isFinite(deltaCm) ? deltaCm : 0;
+    const val = useInches ? Math.abs(safeDelta) / 2.54 : Math.abs(safeDelta);
     const unit = useInches ? 'in' : 'cm';
-    if (deltaCm > 0) return `-${val.toFixed(1)} ${unit}`;
-    if (deltaCm < 0) return `+${val.toFixed(1)} ${unit}`;
+    if (safeDelta > 0) return `-${val.toFixed(1)} ${unit}`;
+    if (safeDelta < 0) return `+${val.toFixed(1)} ${unit}`;
     return `0.0 ${unit}`;
   };
   const [viewMode, setViewMode] = useState<'overview' | 'weight' | 'wellness' | 'achievements'>('overview');
@@ -218,14 +224,17 @@ export const StatsScreen: React.FC = () => {
 
   // 准备体重变化数据（按用户单位换算）
   const getWeightData = () => {
-    const recentWeights = weightRecords.slice(-7);
+    const recentWeights = [...weightRecords]
+      .filter((r) => Number.isFinite(r.weight) && r.weight > 0)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-7);
     return {
       labels: recentWeights.map((r) => {
         const d = parseLocalDate(r.date);
-        return `${d.getMonth() + 1}/${d.getDate()}`;
+        return Number.isNaN(d.getTime()) ? r.date : `${d.getMonth() + 1}/${d.getDate()}`;
       }),
       data: recentWeights.map((r) =>
-        useLb ? Number((r.weight * 2.20462).toFixed(1)) : r.weight
+        useLb ? Number((r.weight * 2.20462).toFixed(1)) : Number(r.weight.toFixed(1))
       ),
     };
   };
@@ -256,14 +265,20 @@ export const StatsScreen: React.FC = () => {
   };
 
   const handleSaveTargetWeight = async () => {
-    const raw = parseFloat(targetWeightInput);
+    const raw = parseFloat(targetWeightInput.trim().replace(',', '.'));
     if (!Number.isFinite(raw) || raw <= 0) {
       await updateSettings({ targetWeightKg: undefined });
       setShowTargetModal(false);
       return;
     }
     const kg = useLb ? raw / 2.20462 : raw;
-    if (kg < 25 || kg > 300) return;
+    if (kg < 25 || kg > 300) {
+      Alert.alert(
+        isZh ? '数值无效' : tx(language, 'Invalid Value'),
+        useLb ? '55 – 660 lb' : '25 – 300 kg'
+      );
+      return;
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await updateSettings({ targetWeightKg: Number(kg.toFixed(1)) });
     setShowTargetModal(false);
