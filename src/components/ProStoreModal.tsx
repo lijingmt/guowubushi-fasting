@@ -832,9 +832,12 @@ export const ProStoreModal: React.FC = React.memo(() => {
                   backgroundColor: colors.card,
                   borderColor: colors.warning,
                   maxWidth: Math.min(rl.modalMaxWidth, 420),
+                  maxHeight: '88%',
+                  marginBottom: Math.max(0, insets.bottom),
                 },
               ]}
             >
+              <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
               <Text style={styles.thankIcon}>🍵</Text>
               <Text style={[styles.thankTitle, { color: colors.text }]}>
                 {isHant ? '感恩奉茶 · 清心同修' : isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : tx(language, "Thank You for the Tea")}
@@ -861,6 +864,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
                   {isHant ? '收下謝意' : isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
                 </Text>
               </TouchableOpacity>
+              </ScrollView>
             </View>
           </View>
         </Modal>

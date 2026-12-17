@@ -719,7 +719,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
               style={StyleSheet.absoluteFill}
               onPress={() => setShowEditActiveModal(false)}
             />
-            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), maxHeight: '88%', borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+              <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
                 {isZh ? (isHant ? '✏️ 調整當前斷食起止' : '✏️ 调整当前断食起止') : tx(language, "✏️ Edit Active Fast")}
               </Text>
@@ -832,6 +833,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
                   </Text>
                 </TouchableOpacity>
               </View>
+              </ScrollView>
             </View>
           </View>
         </Modal>
@@ -1355,7 +1357,8 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
           style={StyleSheet.absoluteFill}
           onPress={handleClose}
         />
-        <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 500), marginBottom: Math.max(0, insets.bottom) }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 500), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
+          <ScrollView showsVerticalScrollIndicator={false}>
           <Text style={[styles.modalTitle, { color: colors.text }]}>{getModalTitle()}</Text>
 
           <View accessibilityRole="tablist" style={styles.hoursGrid}>
@@ -1464,6 +1467,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
               <Text style={styles.startButtonText}>⏰ {getStartText()}</Text>
             </TouchableOpacity>
           </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>

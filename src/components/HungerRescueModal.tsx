@@ -4,6 +4,7 @@ import {
   Animated,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -418,7 +419,8 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
         />
-        <View style={[styles.card, { maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
+        <View style={[styles.card, { maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '92%', marginBottom: Math.max(0, insets.bottom) }]}>
+          <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
           <View style={styles.topRow}>
             <Text style={styles.badge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {isHant
@@ -673,6 +675,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
               </Text>
             </TouchableOpacity>
           )}
+          </ScrollView>
         </View>
       </View>
     </Modal>

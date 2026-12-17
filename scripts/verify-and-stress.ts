@@ -25688,6 +25688,33 @@ async function main() {
     }
   );
 
+  // 524. Tall Component Modals Short-Viewport Landscape Scroll Resilience
+  await runSection(
+    '524. Tall Component Modals Short-Viewport Landscape Scroll Resilience',
+    async () => {
+      const rescueSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/HungerRescueModal.tsx'), 'utf8');
+      const timerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/FastingTimerCard.tsx'), 'utf8');
+      const proSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/ProStoreModal.tsx'), 'utf8');
+
+      assert.ok(rescueSrc.includes("maxHeight: '92%'") && rescueSrc.includes('<ScrollView'));
+
+      const editStart = timerSrc.indexOf('visible={showEditActiveModal}');
+      assert.ok(editStart !== -1);
+      const editBlock = timerSrc.slice(editStart, timerSrc.indexOf('</Modal>', editStart));
+      assert.ok(editBlock.includes("maxHeight: '88%'") && editBlock.includes('<ScrollView'));
+
+      const durStart = timerSrc.indexOf('onRequestClose={handleClose}');
+      assert.ok(durStart !== -1);
+      const durBlock = timerSrc.slice(durStart, timerSrc.indexOf('</Modal>', durStart));
+      assert.ok(durBlock.includes("maxHeight: '88%'") && durBlock.includes('<ScrollView'));
+
+      const thankStart = proSrc.indexOf('visible={Boolean(teaThankYouProductId)}');
+      assert.ok(thankStart !== -1);
+      const thankBlock = proSrc.slice(thankStart, proSrc.indexOf('</Modal>', thankStart));
+      assert.ok(thankBlock.includes("maxHeight: '88%'") && thankBlock.includes('<ScrollView'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
