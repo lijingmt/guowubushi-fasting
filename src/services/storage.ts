@@ -61,6 +61,34 @@ function parseStoredArray<T = any>(raw: string | null): T[] {
   }
 }
 
+const FORBIDDEN_STORAGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeRecordObject<T extends Record<string, any>>(raw: unknown): T {
+  const safe = Object.create(null) as T;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return safe;
+  }
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!FORBIDDEN_STORAGE_KEYS.has(k)) {
+      (safe as Record<string, unknown>)[k] = v;
+    }
+  }
+  return safe;
+}
+
+function mergeSafeSettings(raw: unknown): UserSettings {
+  const merged: UserSettings = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return merged;
+  }
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!FORBIDDEN_STORAGE_KEYS.has(k) && v !== undefined) {
+      (merged as unknown as Record<string, unknown>)[k] = v;
+    }
+  }
+  return merged;
+}
+
 const keyWriteChains = new Map<string, Promise<void>>();
 
 function enqueueKeyWrite<T>(key: string, fn: () => Promise<T>): Promise<T> {
@@ -80,16 +108,16 @@ function enqueueKeyWrite<T>(key: string, fn: () => Promise<T>): Promise<T> {
 export const getSettings = async (): Promise<UserSettings> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.SETTINGS);
-    let saved: UserSettings | null = null;
+    let saved: Partial<UserSettings> | null = null;
     if (data) {
       const parsed = JSON.parse(data);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        saved = parsed as UserSettings;
+        saved = sanitizeRecordObject<Partial<UserSettings>>(parsed);
       }
     }
 
     // 合并默认设置，处理新增字段
-    const merged: UserSettings = { ...DEFAULT_SETTINGS, ...saved };
+    const merged: UserSettings = mergeSafeSettings(saved);
 
     // 仅当已有存档缺少 weightUnit 时兜底，避免覆盖首次启动的系统地区单位识别
     if (saved && !saved.weightUnit) {
@@ -99,7 +127,7 @@ export const getSettings = async (): Promise<UserSettings> => {
     return merged;
   } catch (error) {
     if (__DEV__) console.error('Error getting settings:', error);
-    return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS };
   }
 };
 
@@ -552,17 +580,18 @@ export const getActiveFastingState = async (): Promise<ActiveFastingState | null
 };
 
 // 保存活跃的禁食状态
-export const saveActiveFastingState = async (state: ActiveFastingState | null): Promise<void> => {
-  try {
-    if (state) {
-      await AsyncStorage.setItem(KEYS.ACTIVE_FASTING_STATE, JSON.stringify(state));
-    } else {
-      await AsyncStorage.removeItem(KEYS.ACTIVE_FASTING_STATE);
+export const saveActiveFastingState = async (state: ActiveFastingState | null): Promise<void> =>
+  enqueueKeyWrite(KEYS.ACTIVE_FASTING_STATE, async () => {
+    try {
+      if (state) {
+        await AsyncStorage.setItem(KEYS.ACTIVE_FASTING_STATE, JSON.stringify(state));
+      } else {
+        await AsyncStorage.removeItem(KEYS.ACTIVE_FASTING_STATE);
+      }
+    } catch (error) {
+      if (__DEV__) console.error('Error saving active fasting state:', error);
     }
-  } catch (error) {
-    if (__DEV__) console.error('Error saving active fasting state:', error);
-  }
-};
+  });
 
 // 更新禁食会话状态
 export const updateFastingSessionStatus = async (
@@ -982,20 +1011,21 @@ export const saveVitalityResetRecord = async (
 export const getStillMindState = async (): Promise<StillMindState> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.STILL_MIND_STATE);
-    if (!data) return DEFAULT_STILL_MIND_STATE;
+    if (!data) return { ...DEFAULT_STILL_MIND_STATE, logs: Object.create(null) };
     const rawParsed = JSON.parse(data);
     if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
-      return DEFAULT_STILL_MIND_STATE;
+      return { ...DEFAULT_STILL_MIND_STATE, logs: Object.create(null) };
     }
-    const parsed = rawParsed as Partial<StillMindState>;
-    return {
-      ...DEFAULT_STILL_MIND_STATE,
-      ...parsed,
-      logs: parsed.logs && typeof parsed.logs === 'object' && !Array.isArray(parsed.logs) ? parsed.logs : {},
-    };
+    const parsed = sanitizeRecordObject<Partial<StillMindState>>(rawParsed);
+    const merged = sanitizeRecordObject<StillMindState>({ ...DEFAULT_STILL_MIND_STATE, ...parsed });
+    merged.logs =
+      parsed.logs && typeof parsed.logs === 'object' && !Array.isArray(parsed.logs)
+        ? sanitizeRecordObject(parsed.logs)
+        : Object.create(null);
+    return merged;
   } catch (error) {
     if (__DEV__) console.error('Error getting still mind state:', error);
-    return DEFAULT_STILL_MIND_STATE;
+    return { ...DEFAULT_STILL_MIND_STATE, logs: Object.create(null) };
   }
 };
 
@@ -1012,21 +1042,27 @@ export const saveStillMindState = async (state: StillMindState): Promise<StillMi
 export const getScriptureListeningStats = async (): Promise<Record<string, any>> => {
   try {
     const raw = await AsyncStorage.getItem(KEYS.SCRIPTURE_LISTENING_STATS);
-    if (!raw) return {};
+    if (!raw) return Object.create(null);
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? sanitizeRecordObject(parsed)
+      : Object.create(null);
   } catch {
-    return {};
+    return Object.create(null);
   }
 };
 
-export const saveScriptureListeningStats = async (stats: Record<string, any>): Promise<void> => {
-  try {
-    await AsyncStorage.setItem(KEYS.SCRIPTURE_LISTENING_STATS, JSON.stringify(stats));
-  } catch (error) {
-    if (__DEV__) console.error('Error saving scripture listening stats:', error);
-  }
-};
+export const saveScriptureListeningStats = async (stats: Record<string, any>): Promise<void> =>
+  enqueueKeyWrite(KEYS.SCRIPTURE_LISTENING_STATS, async () => {
+    try {
+      await AsyncStorage.setItem(
+        KEYS.SCRIPTURE_LISTENING_STATS,
+        JSON.stringify(sanitizeRecordObject(stats))
+      );
+    } catch (error) {
+      if (__DEV__) console.error('Error saving scripture listening stats:', error);
+    }
+  });
 
 // ============ 一键导出/恢复全量本地备份 ============
 
@@ -1086,44 +1122,93 @@ export const restoreAllLocalData = async (payload: BackupPayload): Promise<void>
   const d = payload.data;
   const writes: Promise<void>[] = [];
   if (d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings)) {
-    writes.push(AsyncStorage.setItem(KEYS.SETTINGS, JSON.stringify({ ...DEFAULT_SETTINGS, ...d.settings })));
+    writes.push(
+      enqueueKeyWrite(KEYS.SETTINGS, () =>
+        AsyncStorage.setItem(KEYS.SETTINGS, JSON.stringify(mergeSafeSettings(d.settings)))
+      )
+    );
   }
   if (Array.isArray(d.checkInRecords)) {
-    writes.push(AsyncStorage.setItem(KEYS.CHECKIN_RECORDS, JSON.stringify(d.checkInRecords)));
+    writes.push(
+      enqueueKeyWrite(KEYS.CHECKIN_RECORDS, () =>
+        AsyncStorage.setItem(KEYS.CHECKIN_RECORDS, JSON.stringify(d.checkInRecords))
+      )
+    );
   }
   if (Array.isArray(d.mealRecords)) {
-    writes.push(AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(d.mealRecords)));
+    writes.push(
+      enqueueKeyWrite(KEYS.MEAL_RECORDS, () =>
+        AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(d.mealRecords))
+      )
+    );
   }
   if (Array.isArray(d.weightRecords)) {
-    writes.push(AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(d.weightRecords)));
+    writes.push(
+      enqueueKeyWrite(KEYS.WEIGHT_RECORDS, () =>
+        AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(d.weightRecords))
+      )
+    );
   }
   if (Array.isArray(d.waterRecords)) {
-    writes.push(AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(d.waterRecords)));
+    writes.push(
+      enqueueKeyWrite(KEYS.WATER_RECORDS, () =>
+        AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(d.waterRecords))
+      )
+    );
   }
   if (Array.isArray(d.practiceRecords)) {
-    writes.push(AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(d.practiceRecords)));
+    writes.push(
+      enqueueKeyWrite(KEYS.PRACTICE_RECORDS, () =>
+        AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(d.practiceRecords))
+      )
+    );
   }
   if (Array.isArray(d.fastingSessions)) {
-    writes.push(AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(d.fastingSessions)));
+    writes.push(
+      enqueueKeyWrite(KEYS.FASTING_SESSIONS, () =>
+        AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(d.fastingSessions))
+      )
+    );
   }
   if (d.retentionState && typeof d.retentionState === 'object' && !Array.isArray(d.retentionState)) {
-    writes.push(AsyncStorage.setItem(KEYS.RETENTION_STATE, JSON.stringify(normalizeRetentionState(d.retentionState))));
+    writes.push(
+      enqueueKeyWrite(KEYS.RETENTION_STATE, () =>
+        AsyncStorage.setItem(KEYS.RETENTION_STATE, JSON.stringify(normalizeRetentionState(d.retentionState)))
+      )
+    );
   }
   if (Array.isArray(d.sacredSiteCheckIns)) {
-    writes.push(AsyncStorage.setItem(KEYS.SACRED_SITE_CHECKINS, JSON.stringify(d.sacredSiteCheckIns)));
+    writes.push(
+      enqueueKeyWrite(KEYS.SACRED_SITE_CHECKINS, () =>
+        AsyncStorage.setItem(KEYS.SACRED_SITE_CHECKINS, JSON.stringify(d.sacredSiteCheckIns))
+      )
+    );
   }
   if (Array.isArray(d.wellnessRecords)) {
-    writes.push(AsyncStorage.setItem(KEYS.WELLNESS_RECORDS, JSON.stringify(d.wellnessRecords)));
+    writes.push(
+      enqueueKeyWrite(KEYS.WELLNESS_RECORDS, () =>
+        AsyncStorage.setItem(KEYS.WELLNESS_RECORDS, JSON.stringify(d.wellnessRecords))
+      )
+    );
   }
   if (Array.isArray(d.cravingEvents)) {
-    writes.push(AsyncStorage.setItem(KEYS.CRAVING_EVENTS, JSON.stringify(d.cravingEvents)));
+    writes.push(
+      enqueueKeyWrite(KEYS.CRAVING_EVENTS, () =>
+        AsyncStorage.setItem(KEYS.CRAVING_EVENTS, JSON.stringify(d.cravingEvents))
+      )
+    );
   }
   if (typeof d.hungerRescueCount === 'number' && Number.isFinite(d.hungerRescueCount)) {
     writes.push(AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(Math.max(0, Math.floor(d.hungerRescueCount)))));
   }
   if (d.scriptureListeningStats && typeof d.scriptureListeningStats === 'object' && !Array.isArray(d.scriptureListeningStats)) {
     writes.push(
-      AsyncStorage.setItem(KEYS.SCRIPTURE_LISTENING_STATS, JSON.stringify(d.scriptureListeningStats))
+      enqueueKeyWrite(KEYS.SCRIPTURE_LISTENING_STATS, () =>
+        AsyncStorage.setItem(
+          KEYS.SCRIPTURE_LISTENING_STATS,
+          JSON.stringify(sanitizeRecordObject(d.scriptureListeningStats))
+        )
+      )
     );
   }
   await Promise.all(writes);

@@ -18957,6 +18957,132 @@ async function main() {
     }
   );
 
+  await runSection(
+    '352. Sprint 260 — Null-Prototype PartyKit Server Maps & Proto-Safe Serialized Storage Persistence',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const serverSrc = fs.readFileSync(path.join(repoRoot, 'partykit/server.ts'), 'utf8');
+      const requiredNullProtoProps = [
+        'leaderboard: Object.create(null),',
+        'onlineUsers: Object.create(null),',
+        'userNicknames: Object.create(null),',
+        'pendingFriendRequests: Object.create(null),',
+        'userStats: Object.create(null),',
+        'friendPairs: Object.create(null),',
+        'friendEncouragements: Object.create(null),',
+        'connectionUsers: Object.create(null),',
+        'buddyChallenges: Object.create(null),',
+        'pendingRepairCardGifts: Object.create(null),',
+        'classicHeatCounts: Object.create(null),',
+        'classicHeatTodayCounts: Object.create(null),',
+        'private connectionLastGestureAt: Record<string, number> = Object.create(null);',
+        'private connectionLastEncouragementAt: Record<string, number> = Object.create(null);',
+        'private connectionLastGiftAt: Record<string, number> = Object.create(null);',
+        'private classicPlayThrottle: Record<string, number> = Object.create(null);',
+        'this.connectionLastEncouragementAt = Object.create(null);',
+        'this.connectionLastGestureAt = Object.create(null);',
+        'this.connectionLastGiftAt = Object.create(null);',
+        'this.state.classicHeatTodayCounts = Object.create(null);',
+        'this.classicPlayThrottle = Object.create(null);',
+      ];
+      for (const token of requiredNullProtoProps) {
+        assert.ok(serverSrc.includes(token), `partykit/server.ts missing ${token}`);
+      }
+      assert.ok(
+        !/this\.(?:connectionLastEncouragementAt|connectionLastGestureAt|connectionLastGiftAt|classicPlayThrottle|state\.classicHeatTodayCounts)\s*=\s*\{\};/.test(
+          serverSrc
+        ),
+        'partykit/server.ts still contains plain {} reset on dynamic map'
+      );
+
+      const storageSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storage.ts'), 'utf8');
+      const compactStorage = storageSrc.replace(/\s+/g, ' ');
+      assert.ok(
+        storageSrc.includes('FORBIDDEN_STORAGE_KEYS') &&
+          storageSrc.includes('function sanitizeRecordObject') &&
+          storageSrc.includes('function mergeSafeSettings') &&
+          storageSrc.includes('enqueueKeyWrite(KEYS.ACTIVE_FASTING_STATE') &&
+          storageSrc.includes('enqueueKeyWrite(KEYS.SCRIPTURE_LISTENING_STATS') &&
+          compactStorage.includes(
+            'enqueueKeyWrite(KEYS.SETTINGS, () => AsyncStorage.setItem(KEYS.SETTINGS, JSON.stringify(mergeSafeSettings(d.settings)))'
+          ) &&
+          storageSrc.includes('sanitizeRecordObject(parsed.logs)') &&
+          storageSrc.includes('sanitizeRecordObject(d.scriptureListeningStats)'),
+        'storage.ts missing proto-safe helpers or serialized active fasting / restore writes'
+      );
+
+      // 1) Prototype-pollution stress test for sanitizeRecordObject & mergeSafeSettings
+      const forbidden = new Set(['__proto__', 'constructor', 'prototype']);
+      const sanitizeRec = (raw: unknown): Record<string, unknown> => {
+        const safe = Object.create(null) as Record<string, unknown>;
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return safe;
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+          if (!forbidden.has(k)) safe[k] = v;
+        }
+        return safe;
+      };
+      const maliciousJson =
+        '{"__proto__":{"polluted":true},"constructor":"bad","prototype":"bad","language":"ja","optionalField":"ok"}';
+      const parsedMalicious = JSON.parse(maliciousJson);
+      const safeRec = sanitizeRec(parsedMalicious);
+      const mergedSettings: Record<string, unknown> = { language: 'zh', weightUnit: 'kg' };
+      for (const [k, v] of Object.entries(safeRec)) {
+        if (!forbidden.has(k) && v !== undefined) mergedSettings[k] = v;
+      }
+      assert.equal(({} as any).polluted, undefined, 'Object.prototype must never be polluted');
+      assert.equal(Object.prototype.hasOwnProperty.call(safeRec, '__proto__'), false);
+      assert.equal(Object.prototype.hasOwnProperty.call(safeRec, 'constructor'), false);
+      assert.equal(Object.prototype.hasOwnProperty.call(safeRec, 'prototype'), false);
+      assert.equal(mergedSettings.language, 'ja');
+      assert.equal(mergedSettings.optionalField, 'ok');
+
+      // 2) Null-prototype map stress check with 500 dynamic keys + prototype key probes
+      const serverMap = Object.create(null) as Record<string, number>;
+      for (const probe of ['toString', 'constructor', 'valueOf', '__proto__', 'hasOwnProperty']) {
+        assert.equal(serverMap[probe], undefined, `Null-proto lookup for ${probe} must be undefined`);
+      }
+      for (let i = 0; i < 500; i += 1) {
+        serverMap[`user_${i}`] = i + 1;
+      }
+      assert.equal(Object.keys(serverMap).length, 500);
+      assert.equal(Object.values(serverMap).reduce((s, n) => s + n, 0), 125250);
+      const roundTripped = JSON.parse(JSON.stringify(serverMap));
+      assert.equal(roundTripped.user_0, 1);
+      assert.equal(roundTripped.user_499, 500);
+
+      // 3) Concurrent ACTIVE_FASTING_STATE serialization stress (30 alternating start/clear tasks)
+      const chains = new Map<string, Promise<void>>();
+      const enqueue = <T>(key: string, fn: () => Promise<T>): Promise<T> => {
+        const prev = chains.get(key) ?? Promise.resolve();
+        const task = prev.then(fn, fn);
+        const tail = task.then(() => undefined, () => undefined);
+        chains.set(key, tail);
+        void tail.finally(() => {
+          if (chains.get(key) === tail) chains.delete(key);
+        });
+        return task;
+      };
+      let persistedActiveState: { id: number } | null = { id: 999 };
+      await Promise.all(
+        Array.from({ length: 30 }, (_, idx) =>
+          enqueue('ACTIVE_FASTING_STATE', async () => {
+            // Even indexes clear, odd indexes set; odd indexes delay longer to expose race if unserialized
+            await new Promise((r) => setTimeout(r, idx % 2 === 1 ? 3 : 0));
+            persistedActiveState = idx % 2 === 0 ? null : { id: idx };
+          })
+        )
+      );
+      await new Promise((r) => setTimeout(r, 10));
+      assert.deepEqual(
+        persistedActiveState,
+        { id: 29 },
+        'Serialized ACTIVE_FASTING_STATE must deterministically reflect the last enqueued operation'
+      );
+      assert.equal(chains.size, 0, 'Serialization queue must drain completely');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

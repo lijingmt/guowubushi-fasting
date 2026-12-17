@@ -179,32 +179,32 @@ export default class FastingServer implements Party.Server {
   ]);
 
   state: ServerState = {
-    leaderboard: {},
-    onlineUsers: {},
-    userNicknames: {},
-    pendingFriendRequests: {},
-    userStats: {},
-    friendPairs: {},
-    friendEncouragements: {},
-    connectionUsers: {},
+    leaderboard: Object.create(null),
+    onlineUsers: Object.create(null),
+    userNicknames: Object.create(null),
+    pendingFriendRequests: Object.create(null),
+    userStats: Object.create(null),
+    friendPairs: Object.create(null),
+    friendEncouragements: Object.create(null),
+    connectionUsers: Object.create(null),
     silentRoomCounts: { bow: 0, lamp: 0, bell: 0 },
     silentRoomTodayDate: new Date().toISOString().slice(0, 10),
     silentRoomTodayCounts: { bow: 0, lamp: 0, bell: 0 },
     recentSilentGestures: [],
-    buddyChallenges: {},
-    pendingRepairCardGifts: {},
-    classicHeatCounts: {},
+    buddyChallenges: Object.create(null),
+    pendingRepairCardGifts: Object.create(null),
+    classicHeatCounts: Object.create(null),
     classicHeatTodayDate: new Date().toISOString().slice(0, 10),
-    classicHeatTodayCounts: {},
+    classicHeatTodayCounts: Object.create(null),
   };
 
   private leaderboardBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private onlineBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private silentRoomBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
-  private connectionLastGestureAt: Record<string, number> = {};
-  private connectionLastEncouragementAt: Record<string, number> = {};
-  private connectionLastGiftAt: Record<string, number> = {};
-  private classicPlayThrottle: Record<string, number> = {};
+  private connectionLastGestureAt: Record<string, number> = Object.create(null);
+  private connectionLastEncouragementAt: Record<string, number> = Object.create(null);
+  private connectionLastGiftAt: Record<string, number> = Object.create(null);
+  private classicPlayThrottle: Record<string, number> = Object.create(null);
 
   constructor(readonly room: Party.Room) {}
 
@@ -695,7 +695,7 @@ export default class FastingServer implements Party.Server {
               }
             }
             if (Object.keys(this.connectionLastEncouragementAt).length >= MAX_CLASSIC_THROTTLE_KEYS) {
-              this.connectionLastEncouragementAt = {};
+              this.connectionLastEncouragementAt = Object.create(null);
             }
           }
           this.connectionLastEncouragementAt[encKey] = now;
@@ -763,7 +763,7 @@ export default class FastingServer implements Party.Server {
               }
             }
             if (Object.keys(this.connectionLastGestureAt).length >= MAX_CLASSIC_THROTTLE_KEYS) {
-              this.connectionLastGestureAt = {};
+              this.connectionLastGestureAt = Object.create(null);
             }
           }
           this.connectionLastGestureAt[sender.id] = now;
@@ -885,7 +885,7 @@ export default class FastingServer implements Party.Server {
               }
             }
             if (Object.keys(this.connectionLastGiftAt).length >= MAX_CLASSIC_THROTTLE_KEYS) {
-              this.connectionLastGiftAt = {};
+              this.connectionLastGiftAt = Object.create(null);
             }
           }
           this.connectionLastGiftAt[giftThrottleKey] = now;
@@ -1033,7 +1033,7 @@ export default class FastingServer implements Party.Server {
     const today = new Date().toISOString().slice(0, 10);
     if (this.state.classicHeatTodayDate !== today) {
       this.state.classicHeatTodayDate = today;
-      this.state.classicHeatTodayCounts = {};
+      this.state.classicHeatTodayCounts = Object.create(null);
     }
   }
 
@@ -1094,7 +1094,7 @@ export default class FastingServer implements Party.Server {
         }
       }
       if (Object.keys(this.classicPlayThrottle).length >= MAX_CLASSIC_THROTTLE_KEYS) {
-        this.classicPlayThrottle = {};
+        this.classicPlayThrottle = Object.create(null);
       }
     }
 
