@@ -15569,6 +15569,49 @@ async function main() {
     );
   });
 
+  await runSection('292. Sprint 200 — iOS Vision EXIF Orientation & SoftSpeech Regional Priority + Android HealthConnect Partial-Perm, MealVision OOM & Widget JSON Validation', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const hkSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    assert.ok(
+      (hkSrc.match(/cgImageOrientation\(for:\s*image\.imageOrientation\)/g) || []).length >= 2 &&
+        hkSrc.includes('deinit {') &&
+        hkSrc.includes('v.language.lowercased() == target ? 200 : 50'),
+      'GuowuHealthKit.swift missing Vision EXIF orientation, deinit, or regional voice priority'
+    );
+
+    const hcSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuHealthConnectModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      /readType[\s\S]*return try\s*\{[\s\S]*manager\.readRecords[\s\S]*catch \(_: Throwable\)/.test(hcSrc) &&
+        hcSrc.includes('Math.round((sleepByDate[it] ?: 0.0) * 10.0) / 10.0') &&
+        hcSrc.includes('restingHeartRateBpm in 20L..260L'),
+      'GuowuHealthConnectModule.kt missing partial-permission readType try/catch, Math.round sleep, or RHR bounds'
+    );
+
+    const visionSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuMealVisionModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      visionSrc.includes('if (rawHeight <= 0 || rawWidth <= 0) return null') &&
+        visionSrc.includes('catch (e: Throwable)') &&
+        visionSrc.includes('NET_CAPABILITY_INTERNET'),
+      'GuowuMealVisionModule.kt missing raw dimensions guard, Throwable OOM/MLKit guard, or internet capability check'
+    );
+
+    const widgetModSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuAndroidWidgetModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      widgetModSrc.includes('JSONObject(snapshotJson)') && widgetModSrc.includes('catch (_: Throwable)'),
+      'GuowuAndroidWidgetModule.kt missing JSONObject validation or Throwable catch'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

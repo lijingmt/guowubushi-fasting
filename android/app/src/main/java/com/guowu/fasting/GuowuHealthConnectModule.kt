@@ -139,31 +139,31 @@ class GuowuHealthConnectModule(
                     val result = Api34HealthConnectReader.readAll(reactContext, callbackExecutor)
                     out.putBoolean("authorized", result.authorized)
                     val w = result.latestWeightKg
-                    if (w != null && w.isFinite() && w > 0.0) {
+                    if (w != null && w.isFinite() && w > 0.0 && w < 400.0) {
                         out.putDouble("latestWeightKg", Math.round(w * 10.0) / 10.0)
                     }
                     val sleepHrs = result.lastNightSleepHours
-                    if (sleepHrs != null && sleepHrs.isFinite() && sleepHrs > 0.0) {
+                    if (sleepHrs != null && sleepHrs.isFinite() && sleepHrs > 0.0 && sleepHrs <= 24.0) {
                         out.putDouble("lastNightSleepHours", sleepHrs)
                     }
-                    if (result.todaySteps != null) {
+                    if (result.todaySteps != null && result.todaySteps >= 0L) {
                         out.putDouble("todaySteps", result.todaySteps.toDouble())
                     }
-                    if (result.restingHeartRateBpm != null) {
+                    if (result.restingHeartRateBpm != null && result.restingHeartRateBpm in 20L..260L) {
                         out.putDouble("restingHeartRateBpm", result.restingHeartRateBpm.toDouble())
                     }
                     val hrv = result.hrvMs
-                    if (hrv != null && hrv.isFinite() && hrv > 0.0) {
+                    if (hrv != null && hrv.isFinite() && hrv > 0.0 && hrv <= 500.0) {
                         out.putDouble("hrvMs", hrv)
                     }
                     for ((dateKey, hrs) in result.sleepByDate) {
-                        if (hrs.isFinite() && hrs > 0.0) {
+                        if (hrs.isFinite() && hrs > 0.0 && hrs <= 24.0) {
                             sleepByDate.putDouble(dateKey, Math.round(hrs * 10.0) / 10.0)
                         }
                     }
                     out.putMap("sleepByDate", sleepByDate)
                     promise.resolve(out)
-                } catch (_: Exception) {
+                } catch (_: Throwable) {
                     out.putBoolean("authorized", false)
                     out.putMap("sleepByDate", sleepByDate)
                     promise.resolve(out)
@@ -208,23 +208,23 @@ class GuowuHealthConnectModule(
             val req = ReadRecordsRequestUsingFilters.Builder(recordClass)
                 .setTimeRangeFilter(filter)
                 .build()
-            val future = CompletableFuture<List<T>>()
-            manager.readRecords(
-                req,
-                executor,
-                object : OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> {
-                    override fun onResult(result: ReadRecordsResponse<T>) {
-                        future.complete(result.records)
-                    }
-
-                    override fun onError(error: HealthConnectException) {
-                        future.complete(emptyList())
-                    }
-                }
-            )
             return try {
+                val future = CompletableFuture<List<T>>()
+                manager.readRecords(
+                    req,
+                    executor,
+                    object : OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> {
+                        override fun onResult(result: ReadRecordsResponse<T>) {
+                            future.complete(result.records)
+                        }
+
+                        override fun onError(error: HealthConnectException) {
+                            future.complete(emptyList())
+                        }
+                    }
+                )
                 future.get(4, TimeUnit.SECONDS)
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 emptyList()
             }
         }
@@ -257,7 +257,7 @@ class GuowuHealthConnectModule(
             }
             val recentSleepDate = sleepByDate.keys.maxOrNull()
             val lastNightSleepHours = recentSleepDate?.let {
-                ((sleepByDate[it] ?: 0.0) * 10.0).toLong() / 10.0
+                Math.round((sleepByDate[it] ?: 0.0) * 10.0) / 10.0
             }
 
             val steps = readType(manager, executor, StepsRecord::class.java, todayStart, now)

@@ -5,6 +5,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import org.json.JSONObject
 
 class GuowuAndroidWidgetModule(
     private val reactContext: ReactApplicationContext
@@ -19,6 +20,7 @@ class GuowuAndroidWidgetModule(
             return
         }
         try {
+            JSONObject(snapshotJson)
             val prefs = reactContext.getSharedPreferences(
                 GuowuFastingWidgetProvider.PREFS_NAME,
                 Context.MODE_PRIVATE
@@ -28,7 +30,7 @@ class GuowuAndroidWidgetModule(
                 .apply()
             GuowuFastingWidgetProvider.updateAllWidgets(reactContext)
             promise.resolve(true)
-        } catch (e: Exception) {
+        } catch (_: Throwable) {
             promise.resolve(false)
         }
     }

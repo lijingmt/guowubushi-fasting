@@ -104,7 +104,7 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                         putMap("colorProfile", colorProfile)
                     }
                     promise.resolve(result)
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     promise.reject("E_VISION_FAILED", e.message ?: "Failed to analyze meal image", e)
                 } finally {
                     if (scaled != null && scaled != bitmap && !scaled.isRecycled) {
@@ -145,6 +145,7 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
         var inSampleSize = 1
         val rawHeight = boundsOpts.outHeight
         val rawWidth = boundsOpts.outWidth
+        if (rawHeight <= 0 || rawWidth <= 0) return null
         if (rawHeight > reqHeight || rawWidth > reqWidth) {
             val halfHeight = rawHeight / 2
             val halfWidth = rawWidth / 2
@@ -200,14 +201,14 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                                 barcodesArr.pushString(value)
                             }
                         }
-                    } catch (_: Exception) {
+                    } catch (_: Throwable) {
                         // Non-fatal barcode scan error
                     }
 
                     try {
                         val visionText = Tasks.await(textRecognizer.process(image), 10, TimeUnit.SECONDS)
                         recognizedText = visionText.text ?: ""
-                    } catch (_: Exception) {
+                    } catch (_: Throwable) {
                         // Non-fatal OCR error
                     }
 
@@ -218,12 +219,12 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                         putString("recognizedText", recognizedText)
                     }
                     promise.resolve(result)
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     promise.reject("E_SCAN_FAILED", e.message ?: "Failed to scan food photo", e)
                 } finally {
-                    bitmap?.recycle()
-                    try { barcodeScanner?.close() } catch (_: Exception) {}
-                    try { textRecognizer?.close() } catch (_: Exception) {}
+                    try { bitmap?.recycle() } catch (_: Throwable) {}
+                    try { barcodeScanner?.close() } catch (_: Throwable) {}
+                    try { textRecognizer?.close() } catch (_: Throwable) {}
                 }
             }
         } catch (_: RejectedExecutionException) {
@@ -245,7 +246,7 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                 return
             }
             val caps = cm.getNetworkCapabilities(active)
-            if (caps == null) {
+            if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
                 promise.resolve("none")
                 return
             }
@@ -256,7 +257,7 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                 else -> "wifi"
             }
             promise.resolve(kind)
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             promise.resolve("wifi")
         }
     }

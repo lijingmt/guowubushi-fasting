@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import HealthKit
+import ImageIO
 import Network
 import UIKit
 import Vision
@@ -400,7 +401,11 @@ final class GuowuMealVision: NSObject {
       var labelList: [[String: Any]] = []
       if #available(iOS 13.0, *) {
         let request = VNClassifyImageRequest()
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        let handler = VNImageRequestHandler(
+          cgImage: cgImage,
+          orientation: Self.cgImageOrientation(for: image.imageOrientation),
+          options: [:]
+        )
         do {
           try handler.perform([request])
           if let observations = request.results {
@@ -460,7 +465,11 @@ final class GuowuMealVision: NSObject {
         textRequest.usesLanguageCorrection = true
         textRequest.recognitionLanguages = ["zh-Hans", "zh-Hant", "en-US"]
 
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        let handler = VNImageRequestHandler(
+          cgImage: cgImage,
+          orientation: Self.cgImageOrientation(for: image.imageOrientation),
+          options: [:]
+        )
         do {
           try handler.perform([barcodeRequest, textRequest])
           for obs in barcodeRequest.results ?? [] {
@@ -524,6 +533,20 @@ final class GuowuMealVision: NSObject {
     monitor.start(queue: queue)
     queue.asyncAfter(deadline: .now() + 1.5) {
       finish("wifi")
+    }
+  }
+
+  private static func cgImageOrientation(for orientation: UIImage.Orientation) -> CGImagePropertyOrientation {
+    switch orientation {
+    case .up: return .up
+    case .down: return .down
+    case .left: return .left
+    case .right: return .right
+    case .upMirrored: return .upMirrored
+    case .downMirrored: return .downMirrored
+    case .leftMirrored: return .leftMirrored
+    case .rightMirrored: return .rightMirrored
+    @unknown default: return .up
     }
   }
 
@@ -622,6 +645,14 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
     super.init()
     synthesizer.delegate = self
     synthesizer.usesApplicationAudioSession = false
+  }
+
+  deinit {
+    synthesizer.delegate = nil
+    if let prev = pendingResolve {
+      pendingResolve = nil
+      prev(false)
+    }
   }
 
   @objc static func requiresMainQueueSetup() -> Bool {
@@ -728,7 +759,7 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
     }
     let ranked = matching.sorted { a, b in
       func rank(_ v: AVSpeechSynthesisVoice) -> Int {
-        var score = v.language.lowercased() == target ? 100 : 50
+        var score = v.language.lowercased() == target ? 200 : 50
         if #available(iOS 16.0, *), v.quality == .premium {
           score += 60
         } else if v.quality == .enhanced {
