@@ -8962,6 +8962,27 @@ async function main() {
     );
   });
 
+  await runSection('160. Sprint 68: Android Native Bridge — Play Billing Thread-Safe Promise/Invalidate & SoftSpeech Error Guard', () => {
+    const androidDir = path.join(path.resolve(__dirname, '..'), 'android/app/src/main/java/com/guowu/fasting');
+
+    const billingSrc = fs.readFileSync(path.join(androidDir, 'GuowuPlayBillingModule.kt'), 'utf8');
+    assert.ok(
+      billingSrc.includes('swapPendingPurchasePromise') &&
+      billingSrc.includes('takePendingPurchasePromise') &&
+      billingSrc.includes('override fun invalidate()') &&
+      billingSrc.includes('endConnection()'),
+      'GuowuPlayBillingModule.kt missing synchronized promise swap/take helpers or invalidate cleanup'
+    );
+
+    const speechSrc = fs.readFileSync(path.join(androidDir, 'GuowuSoftSpeechModule.kt'), 'utf8');
+    assert.ok(
+      speechSrc.includes('speakStatus == TextToSpeech.ERROR') &&
+      speechSrc.includes('queuedRequest?.promise?.resolve(false)') &&
+      speechSrc.includes('pendingPromise?.resolve(false)'),
+      'GuowuSoftSpeechModule.kt missing TextToSpeech.ERROR check or invalidate promise cleanup'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -145,13 +145,23 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
                 putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, req.volume)
                 putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, uttId)
             }
-            engine.speak(req.text, TextToSpeech.QUEUE_FLUSH, params, uttId)
+            val speakStatus = engine.speak(req.text, TextToSpeech.QUEUE_FLUSH, params, uttId)
+            if (speakStatus == TextToSpeech.ERROR) {
+                pendingUtteranceId = null
+                pendingPromise = null
+                req.promise.resolve(false)
+            }
         }
     }
 
     override fun invalidate() {
         super.invalidate()
         synchronized(this) {
+            queuedRequest?.promise?.resolve(false)
+            queuedRequest = null
+            pendingUtteranceId = null
+            pendingPromise?.resolve(false)
+            pendingPromise = null
             tts?.stop()
             tts?.shutdown()
             tts = null

@@ -48,6 +48,21 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   @Volatile private var pendingPurchasePromise: Promise? = null
   @Volatile private var pendingPurchaseProductId: String? = null
 
+  private fun swapPendingPurchasePromise(
+    nextPromise: Promise?,
+    nextProductId: String?
+  ): Pair<Promise?, String?> {
+    synchronized(billingLock) {
+      val prev = pendingPurchasePromise to pendingPurchaseProductId
+      pendingPurchasePromise = nextPromise
+      pendingPurchaseProductId = nextProductId
+      return prev
+    }
+  }
+
+  private fun takePendingPurchasePromise(): Pair<Promise?, String?> =
+    swapPendingPurchasePromise(null, null)
+
   override fun getName(): String = "GuowuPlayBilling"
 
   private fun resolveBillingChannel(): Pair<Boolean, String> {
@@ -311,6 +326,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
       }
 
       Thread {
+        var swappedIn = false
         try {
           val client = getOrCreateClient()
           var details = productDetailsCache[productId]
@@ -367,19 +383,17 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
             flowBuilder.setSubscriptionUpdateParams(updateParams)
           }
 
-          pendingPurchasePromise?.resolve(Arguments.createMap().apply {
+          val (prevPromise, prevProductId) = swapPendingPurchasePromise(promise, productId)
+          swappedIn = true
+          prevPromise?.resolve(Arguments.createMap().apply {
             putString("status", "cancelled")
-            putString("productId", pendingPurchaseProductId ?: productId)
+            putString("productId", prevProductId ?: productId)
           })
-          pendingPurchasePromise = promise
-          pendingPurchaseProductId = productId
 
           activity.runOnUiThread {
             val launchResult = client.launchBillingFlow(activity, flowBuilder.build())
             if (launchResult.responseCode != BillingClient.BillingResponseCode.OK) {
-              val p = pendingPurchasePromise
-              pendingPurchasePromise = null
-              pendingPurchaseProductId = null
+              val (p, _) = takePendingPurchasePromise()
               p?.resolve(Arguments.createMap().apply {
                 putString("status", "error")
                 putString("productId", productId)
@@ -388,19 +402,16 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
             }
           }
         } catch (e: Exception) {
-          pendingPurchasePromise = null
-          pendingPurchaseProductId = null
-          promise.reject("PLAY_PURCHASE_ERROR", e.localizedMessage ?: "Purchase failed", e)
+          val target = if (swappedIn) takePendingPurchasePromise().first else promise
+          target?.reject("PLAY_PURCHASE_ERROR", e.localizedMessage ?: "Purchase failed", e)
         }
       }.start()
     }
   }
 
   override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
-    val promise = pendingPurchasePromise
-    val fallbackProductId = pendingPurchaseProductId ?: ""
-    pendingPurchasePromise = null
-    pendingPurchaseProductId = null
+    val (promise, rawFallbackId) = takePendingPurchasePromise()
+    val fallbackProductId = rawFallbackId ?: ""
 
     if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
       promise?.resolve(Arguments.createMap().apply {
@@ -566,5 +577,21 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   @ReactMethod
   fun restorePurchases(promise: Promise) {
     getCurrentEntitlements(promise)
+  }
+
+  override fun invalidate() {
+    val (pending, pendingPid) = takePendingPurchasePromise()
+    pending?.resolve(Arguments.createMap().apply {
+      putString("status", "cancelled")
+      putString("productId", pendingPid ?: "")
+    })
+    synchronized(billingLock) {
+      try {
+        billingClient?.endConnection()
+      } catch (_: Exception) {
+      }
+      billingClient = null
+    }
+    super.invalidate()
   }
 }
