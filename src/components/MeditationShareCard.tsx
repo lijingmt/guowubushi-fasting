@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import Svg, {
   Circle,
@@ -74,6 +75,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   initialPosterStyle = 'xuan_paper',
   practitionerBadge = null,
 }) => {
+  const insets = useSafeAreaInsets();
   const viewRef = useRef<View>(null);
   const [posterStyle, setPosterStyle] = useState<PosterStyleId>(initialPosterStyle);
   const [isSharing, setIsSharing] = useState(false);
@@ -548,7 +550,11 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
         <View
           style={[
             styles.modalSheet,
-            { backgroundColor: colors.card, borderColor: colors.border },
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginBottom: Math.max(0, insets.bottom),
+            },
           ]}
         >
           {/* High-contrast Modal Header */}
@@ -557,7 +563,12 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
               {copy.modalTitle}
             </Text>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={copy.cancelBtn}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={[styles.closeButton, { backgroundColor: colors.backgroundSecondary }]}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
@@ -585,6 +596,8 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
                 return (
                   <TouchableOpacity
                     key={st.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setPosterStyle(st.id);

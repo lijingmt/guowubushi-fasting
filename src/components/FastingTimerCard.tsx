@@ -3,6 +3,7 @@ import { AppState, View, Text, StyleSheet, TouchableOpacity, Modal, Alert, Scrol
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   getFastingDisclaimerAgreed,
   saveFastingDisclaimerAgreed,
@@ -23,6 +24,7 @@ interface FastingTimerCardProps {
 }
 
 export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, language }) => {
+  const insets = useSafeAreaInsets();
   const {
     t,
     activeFasting,
@@ -420,7 +422,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         onRequestClose={() => setShowBackfillModal(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
-          <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card }}>
+          <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
               {(language === 'zh' || language === 'zh-Hant') ? '补录已完成单次断食' : tx(language, "Log Completed Fast")}
             </Text>
@@ -529,7 +531,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         onRequestClose={() => setShowEditActiveModal(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
-          <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card }}>
+          <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
               {(language === 'zh' || language === 'zh-Hant') ? '✏️ 调整当前断食起止' : tx(language, "✏️ Edit Active Fast")}
             </Text>

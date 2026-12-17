@@ -7976,6 +7976,30 @@ async function main() {
     assert.ok(refeedSrc.includes('accessibilityRole="checkbox"') && refeedSrc.includes('accessibilityState={{ checked: done }}'), 'RefeedRitualModal missing checkbox a11y');
   });
 
+  await runSection('134. 100% Universal Safe-Area & A11y Audit Across Every Modal Component', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const compDir = path.join(rootDir, 'src/components');
+    const files = fs.readdirSync(compDir).filter((f) => f.endsWith('.tsx'));
+    let modalCount = 0;
+    for (const fname of files) {
+      const src = fs.readFileSync(path.join(compDir, fname), 'utf8');
+      if (!src.includes('<Modal')) continue;
+      modalCount += 1;
+      assert.ok(
+        (src.includes('useSafeAreaInsets') && src.includes('insets.bottom')) || src.includes('SafeAreaView'),
+        `Modal component src/components/${fname} missing safe-area bottom inset clearance`
+      );
+      assert.ok(
+        src.includes('accessibilityRole='),
+        `Modal component src/components/${fname} missing VoiceOver accessibilityRole`
+      );
+    }
+    assert.ok(modalCount >= 14, `Expected >= 14 Modal components audited, got ${modalCount}`);
+
+    const sundialSrc = fs.readFileSync(path.join(compDir, 'SundialCompassCard.tsx'), 'utf8');
+    assert.ok(sundialSrc.includes('accessibilityRole="tablist"') && sundialSrc.includes('accessibilityRole="tab"'), 'SundialCompassCard missing tablist/tab a11y');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Switch, ScrollView, Dimensions, Animated, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/responsive';
 import { MeditationType } from '../types';
@@ -58,6 +59,7 @@ export const CheckInCard: React.FC = () => {
     stillMindState,
   } = useApp();
 
+  const insets = useSafeAreaInsets();
   const weightUnit = settings.weightUnit; // 'kg' or 'lb'
   const weightMin = weightUnit === 'lb' ? WEIGHT_LB_MIN : WEIGHT_KG_MIN;
   const weightMax = weightUnit === 'lb' ? WEIGHT_LB_MAX : WEIGHT_KG_MAX;
@@ -562,7 +564,15 @@ export const CheckInCard: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={modalMode === 'weightPicker' ? styles.pickerOverlay : styles.modalOverlay}
         >
-          <View style={modalMode === 'weightPicker' ? [styles.pickerContent, { backgroundColor: colors.card }] : [styles.modalContent, { backgroundColor: colors.card }]}>
+          <View
+            style={[
+              modalMode === 'weightPicker' ? styles.pickerContent : styles.modalContent,
+              {
+                backgroundColor: colors.card,
+                paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
+              },
+            ]}
+          >
             {modalMode === 'checkIn' ? (
               <>
                 <ScrollView
@@ -582,6 +592,8 @@ export const CheckInCard: React.FC = () => {
 
                   {/* Weight selector */}
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={t.todaysWeight}
                     style={[styles.weightSection, { backgroundColor: colors.backgroundSecondary }]}
                     onPress={() => {
                       // Use current weight value or last valid weight
@@ -925,12 +937,14 @@ export const CheckInCard: React.FC = () => {
 
               <View style={styles.buttonRow}>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.modalButton, styles.noButton, { backgroundColor: colors.divider }]}
                   onPress={() => handleCheckIn(false)}
                 >
                   <Text style={[styles.noButtonText, { color: colors.text }]}>{t.notCompleted} 😔</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.modalButton, styles.yesButton, { backgroundColor: colors.success }]}
                   onPress={() => handleCheckIn(true)}
                 >
@@ -939,8 +953,11 @@ export const CheckInCard: React.FC = () => {
               </View>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
                 style={styles.cancelButton}
                 onPress={() => {
+                  Haptics.selectionAsync();
                   resetForm();
                   setShowModal(false);
                 }}

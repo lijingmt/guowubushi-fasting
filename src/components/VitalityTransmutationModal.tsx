@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
@@ -74,6 +75,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
     vitalityStats,
     recordVitalityReset,
   } = useApp();
+  const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
   const profile: VitalityProfile = settings.vitalityProfile || 'classic_male';
@@ -220,7 +222,16 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
+            },
+          ]}
+        >
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
@@ -255,7 +266,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
               accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
-              onPress={onClose}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
             >
               <Text style={[styles.closeText, { color: colors.text }]}>✕</Text>
             </TouchableOpacity>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import type { FastingTier, PauseReason, WeeklySchedule } from '../types';
 import type { PhysiologicalStageId } from '../utils/fastingRhythm';
@@ -70,6 +71,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
     recordPausePassUsage,
     openProStore,
   } = useApp();
+  const insets = useSafeAreaInsets();
   const [now, setNow] = useState(() => new Date());
   const [showTierModal, setShowTierModal] = useState(false);
   const [modalTab, setModalTab] = useState<'tier' | 'flex'>('tier');
@@ -420,19 +422,29 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         onRequestClose={() => setShowTierModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-            <View style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+            <View accessibilityRole="tablist" style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
               <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: modalTab === 'tier' }}
                 style={[styles.modalSwitchBtn, modalTab === 'tier' && { backgroundColor: colors.primary }]}
-                onPress={() => setModalTab('tier')}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setModalTab('tier');
+                }}
               >
                 <Text style={[styles.modalSwitchText, { color: modalTab === 'tier' ? '#FFF' : colors.textSecondary }]}>
                   {isZh ? '过午阶梯' : isEs ? 'Niveles' : tx(language, "Tiers")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: modalTab === 'flex' }}
                 style={[styles.modalSwitchBtn, modalTab === 'flex' && { backgroundColor: colors.primary }]}
-                onPress={() => setModalTab('flex')}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setModalTab('flex');
+                }}
               >
                 <Text style={[styles.modalSwitchText, { color: modalTab === 'flex' ? '#FFF' : colors.textSecondary }]}>
                   {isZh ? '弹性排班 & 护航暂停' : isEs ? 'Horario y Pausa' : tx(language, "Flex & Pause")}
@@ -702,8 +714,13 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
             </ScrollView>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, 'Close')}
               style={[styles.modalClose, { backgroundColor: colors.divider }]}
-              onPress={() => setShowTierModal(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowTierModal(false);
+              }}
             >
               <Text style={[styles.modalCloseText, { color: colors.text }]}>
                 {isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
@@ -721,19 +738,29 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         onRequestClose={() => setShowStageModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-            <View style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+            <View accessibilityRole="tablist" style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
               <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: stageModalTab === 'stages' }}
                 style={[styles.modalSwitchBtn, stageModalTab === 'stages' && { backgroundColor: colors.primary }]}
-                onPress={() => setStageModalTab('stages')}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setStageModalTab('stages');
+                }}
               >
                 <Text style={[styles.modalSwitchText, { color: stageModalTab === 'stages' ? '#FFF' : colors.textSecondary }]}>
                   {isZh ? '四阶段代谢科学' : isEs ? 'Fases Metabólicas' : tx(language, "Metabolic Stages")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: stageModalTab === 'drinks' }}
                 style={[styles.modalSwitchBtn, stageModalTab === 'drinks' && { backgroundColor: colors.primary }]}
-                onPress={() => setStageModalTab('drinks')}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setStageModalTab('drinks');
+                }}
               >
                 <Text style={[styles.modalSwitchText, { color: stageModalTab === 'drinks' ? '#FFF' : colors.textSecondary }]}>
                   {isZh ? '断食期饮品白名单' : isEs ? 'Bebidas Limpias' : tx(language, "Clean Fast Drinks")}
@@ -823,8 +850,13 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
             </ScrollView>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '知道了' : isEs ? 'Entendido' : tx(language, 'Got It')}
               style={[styles.modalClose, { backgroundColor: colors.divider }]}
-              onPress={() => setShowStageModal(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowStageModal(false);
+              }}
             >
               <Text style={[styles.modalCloseText, { color: colors.text }]}>
                 {isZh ? '知道了' : isEs ? 'Entendido' : tx(language, "Got It")}
