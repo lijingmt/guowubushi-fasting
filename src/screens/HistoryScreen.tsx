@@ -23,9 +23,10 @@ const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 export const HistoryScreen: React.FC = () => {
   const { checkInRecords, fastingSessions, updateFastingSessionTimes, refreshStats, colors, t, language } = useApp();
   const insets = useSafeAreaInsets();
-  const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [showAllCheckIns, setShowAllCheckIns] = useState(false);
   const [editingFast, setEditingFast] = useState<FastingSession | null>(null);
@@ -78,7 +79,12 @@ export const HistoryScreen: React.FC = () => {
   );
 
   const sortedRecords = useMemo(
-    () => [...checkInRecords].sort((a, b) => b.date.localeCompare(a.date)),
+    () =>
+      [...checkInRecords].sort((a, b) =>
+        typeof b?.date === 'string' && typeof a?.date === 'string'
+          ? b.date.localeCompare(a.date)
+          : String(b?.date || '').localeCompare(String(a?.date || ''))
+      ),
     [checkInRecords]
   );
 

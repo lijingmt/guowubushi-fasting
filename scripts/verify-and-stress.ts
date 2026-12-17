@@ -17162,6 +17162,50 @@ async function main() {
     );
   });
 
+  await runSection('318. Sprint 226 — Fasting, Retention, History, Journey & QiZheng Screens Regional BCP-47, Post-Capture Mount & Proto-Safety', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const fastSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(
+      fastSrc.includes("langLower.startsWith('zh-tw')") &&
+        /captureRef\(shareCardRef[\s\S]*if\s*\(!isMountedRef\.current\)\s*return;[\s\S]*await\s+isAvailableAsync\(\)/.test(
+          fastSrc
+        ) &&
+        /catch\s*\{\s*if\s*\(!isMountedRef\.current\)\s*return;/.test(fastSrc),
+      'FastingScreen.tsx missing regional zh-TW or post-capture/catch mount guards'
+    );
+
+    const retSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/RetentionScreen.tsx'), 'utf8');
+    assert.ok(
+      retSrc.includes("langLower.startsWith('zh-tw')") &&
+        retSrc.includes('Object.prototype.hasOwnProperty.call(retentionState.claimedDailyRewards, dailyRating.date)') &&
+        retSrc.includes('const safeStars = Number.isFinite(stars)'),
+      'RetentionScreen.tsx missing regional zh-TW, prototype-safe claimedDailyRewards lookup, or clamped renderStars'
+    );
+
+    const histSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HistoryScreen.tsx'), 'utf8');
+    assert.ok(
+      histSrc.includes("langLower.startsWith('zh-tw')") &&
+        histSrc.includes("typeof b?.date === 'string' && typeof a?.date === 'string'") &&
+        histSrc.includes("String(b?.date || '').localeCompare(String(a?.date || ''))"),
+      'HistoryScreen.tsx missing regional zh-TW or safe date sorting'
+    );
+
+    const journeySrc = fs.readFileSync(path.join(repoRoot, 'src/screens/JourneyScreen.tsx'), 'utf8');
+    assert.ok(
+      journeySrc.includes("langLower.startsWith('zh-tw')") &&
+        journeySrc.includes('Object.prototype.hasOwnProperty.call(prev, tabId)'),
+      'JourneyScreen.tsx missing regional zh-TW or prototype-safe visitedTabs guard'
+    );
+
+    const qzSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'), 'utf8');
+    assert.ok(
+      qzSrc.includes("langLower.startsWith('zh-tw')") &&
+        qzSrc.includes('const safeSelectedHour = Number.isFinite(selectedHour)'),
+      'QiZhengScreen.tsx missing regional zh-TW or clamped safeSelectedHour index guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

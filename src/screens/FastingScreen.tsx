@@ -22,8 +22,10 @@ const safeNonNegInt = (v: unknown) =>
 export const FastingScreen: React.FC = () => {
   const { colors, language, settings, stats, refreshStats } = useApp();
   const insets = useSafeAreaInsets();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const useLb = !isZh && settings.weightUnit === 'lb';
   const safeSessions = safeNonNegInt(stats.totalSingleFastingSessions);
   const safeTotalMinutes = safeNonNegInt(stats.totalSingleFastingMinutes);
@@ -136,12 +138,14 @@ export const FastingScreen: React.FC = () => {
       if (uri) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       }
+      if (!isMountedRef.current) return;
 
       const sharingAvailable = uri ? await isAvailableAsync() : false;
+      if (!isMountedRef.current) return;
       if (uri && sharingAvailable) {
         await shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: isZh ? '分享禁食成就' : language === 'es' ? 'Compartir logro de ayuno' : tx(language, "Share Fasting Achievement"),
+          dialogTitle: isZh ? '分享禁食成就' : isEs ? 'Compartir logro de ayuno' : tx(language, "Share Fasting Achievement"),
         });
       } else {
         await Share.share({ message: fallbackMessage });
@@ -150,6 +154,7 @@ export const FastingScreen: React.FC = () => {
         setShowShareCardModal(false);
       }
     } catch {
+      if (!isMountedRef.current) return;
       try {
         await Share.share({ message: fallbackMessage });
       } catch {

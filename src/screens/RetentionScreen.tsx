@@ -32,8 +32,9 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     refreshStats,
   } = useApp();
   const insets = useSafeAreaInsets();
-  const isHant = language === 'zh-Hant';
-  const zh = language === 'zh' || isHant;
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const zh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
 
   const text = {
     title: zh ? '今日修行' : tx(language, 'Daily Practice'),
@@ -58,7 +59,12 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     badges: isHant ? '成長徽章' : zh ? '成长徽章' : tx(language, 'Growth badges'),
   };
 
-  const claimedToday = (retentionState.claimedDailyRewards[dailyRating.date] || 0) >= dailyRating.stars && dailyRating.stars > 0;
+  const claimedStarsToday =
+    retentionState.claimedDailyRewards &&
+    Object.prototype.hasOwnProperty.call(retentionState.claimedDailyRewards, dailyRating.date)
+      ? retentionState.claimedDailyRewards[dailyRating.date] || 0
+      : 0;
+  const claimedToday = claimedStarsToday >= dailyRating.stars && dailyRating.stars > 0;
   const pendingTasks = dailyTasks.filter((task) => !task.completed);
   const [refreshing, setRefreshing] = React.useState(false);
   const busyRef = React.useRef(false);
@@ -195,13 +201,16 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const renderStars = (stars: number) => (
-    <View style={styles.starsRow}>
-      {Array.from({ length: 5 }).map((_, index) => (
-        <Text key={index} style={[styles.star, { color: index < stars ? '#F5B942' : colors.textTertiary }]}>★</Text>
-      ))}
-    </View>
-  );
+  const renderStars = (stars: number) => {
+    const safeStars = Number.isFinite(stars) ? Math.max(0, Math.min(5, Math.round(stars))) : 0;
+    return (
+      <View style={styles.starsRow}>
+        {Array.from({ length: 5 }).map((_, index) => (
+          <Text key={index} style={[styles.star, { color: index < safeStars ? '#F5B942' : colors.textTertiary }]}>★</Text>
+        ))}
+      </View>
+    );
+  };
 
   return (
     <ScrollView

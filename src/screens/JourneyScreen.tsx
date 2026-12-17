@@ -25,23 +25,29 @@ export const JourneyScreen: React.FC = () => {
   });
   const handleSelectTab = (tabId: JourneyTab) => {
     setActiveTab(tabId);
-    setVisitedTabs((prev) => (prev[tabId] ? prev : { ...prev, [tabId]: true }));
+    setVisitedTabs((prev) =>
+      Object.prototype.hasOwnProperty.call(prev, tabId) && prev[tabId]
+        ? prev
+        : { ...prev, [tabId]: true }
+    );
   };
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const tabs: { id: JourneyTab; label: string }[] = [
     {
       id: 'pilgrimage',
-      label: isHant ? '雲行腳' : isZh ? '云行脚' : language === 'es' ? 'Ruta' : tx(language, "Pilgrimage"),
+      label: isHant ? '雲行腳' : isZh ? '云行脚' : isEs ? 'Ruta' : tx(language, "Pilgrimage"),
     },
     {
       id: 'leaderboard',
-      label: isZh ? '排行榜' : language === 'es' ? 'Ranking' : tx(language, "Ranking"),
+      label: isZh ? '排行榜' : isEs ? 'Ranking' : tx(language, "Ranking"),
     },
     {
       id: 'buddies',
-      label: isHant ? '結伴搭子' : isZh ? '结伴搭子' : language === 'es' ? 'Compañeros' : tx(language, "Buddies"),
+      label: isHant ? '結伴搭子' : isZh ? '结伴搭子' : isEs ? 'Compañeros' : tx(language, "Buddies"),
     },
   ];
 

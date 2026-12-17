@@ -26,9 +26,10 @@ export const QiZhengScreen: React.FC = () => {
   const { colors, language } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
-  const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const [now, setNow] = useState(() => new Date());
   const [origin, setOrigin] = useState<QiZhengCycleOrigin>('sunrise_6');
@@ -47,7 +48,10 @@ export const QiZhengScreen: React.FC = () => {
   const todayStr = getLocalDateString(now);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- todayStr already captures local calendar day changes cleanly
   const schedule = useMemo(() => getQiZheng24HourSchedule(now, origin), [todayStr, origin]);
-  const selected = schedule[selectedHour] || schedule[0];
+  const safeSelectedHour = Number.isFinite(selectedHour)
+    ? Math.max(0, Math.min(23, Math.floor(selectedHour)))
+    : 0;
+  const selected = schedule[safeSelectedHour] || schedule[0];
 
   const safeHexAlpha = themeSafeHexAlpha;
 
