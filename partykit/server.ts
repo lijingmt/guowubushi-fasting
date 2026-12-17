@@ -167,6 +167,7 @@ const LEADERBOARD_BROADCAST_DELAY_MS = 1000;
 const ONLINE_BROADCAST_DELAY_MS = 500;
 const SILENT_ROOM_BROADCAST_DELAY_MS = 500;
 const MAX_WS_MESSAGE_CHARS = 65_536;
+const MAX_HTTP_POST_BYTES = 4096;
 
 export default class FastingServer implements Party.Server {
   private static readonly FORBIDDEN_KEYS = new Set([
@@ -964,7 +965,15 @@ export default class FastingServer implements Party.Server {
       this.cleanupStaleOnlineUsers();
       this.ensureSilentRoomToday();
       this.ensureClassicHeatToday();
-      const url = new URL(req.url);
+      let url: URL;
+      try {
+        url = new URL(req.url);
+      } catch {
+        return new Response(
+          JSON.stringify({ ok: false, error: "Invalid URL" }),
+          { status: 400, headers: corsHeaders }
+        );
+      }
       if (url.searchParams.get("view") === "classics_heat") {
         return new Response(
           JSON.stringify({
@@ -992,11 +1001,42 @@ export default class FastingServer implements Party.Server {
 
     if (req.method === "POST") {
       try {
-        const body = (await req.json()) as {
+        const rawContentLen =
+          typeof req.headers?.get === "function" ? req.headers.get("content-length") : null;
+        if (rawContentLen !== null) {
+          const parsedLen = Number(rawContentLen.trim());
+          if (Number.isFinite(parsedLen) && parsedLen > MAX_HTTP_POST_BYTES) {
+            return new Response(
+              JSON.stringify({ ok: false, error: "Payload too large" }),
+              { status: 413, headers: corsHeaders }
+            );
+          }
+        }
+        let body: {
           action?: string;
           classicId?: string;
           visitorId?: string;
         };
+        if (typeof req.text === "function") {
+          const rawText = await req.text();
+          if (rawText.length > MAX_HTTP_POST_BYTES) {
+            return new Response(
+              JSON.stringify({ ok: false, error: "Payload too large" }),
+              { status: 413, headers: corsHeaders }
+            );
+          }
+          body = JSON.parse(rawText) as {
+            action?: string;
+            classicId?: string;
+            visitorId?: string;
+          };
+        } else {
+          body = (await req.json()) as {
+            action?: string;
+            classicId?: string;
+            visitorId?: string;
+          };
+        }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return new Response(
             JSON.stringify({ ok: false, error: "Invalid request body" }),
@@ -1027,7 +1067,10 @@ export default class FastingServer implements Party.Server {
       }
     }
 
-    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+    return new Response(
+      JSON.stringify({ ok: false, error: "Method not allowed" }),
+      { status: 405, headers: corsHeaders }
+    );
   }
 
   ensureClassicHeatToday() {

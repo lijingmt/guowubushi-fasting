@@ -31324,6 +31324,51 @@ async function main() {
     }
   );
 
+  // ── 649. PartyKit HTTP onRequest 4KB Payload Cap (HTTP 413), Safe URL Parsing & Valid JSON 405 Guardrails ──
+  await runSection(
+    '649. PartyKit HTTP onRequest 4KB Payload Cap (HTTP 413), Safe URL Parsing & Valid JSON 405 Guardrails',
+    async () => {
+      const server = new FastingServer(new MockRoom() as any);
+      await server.onStart();
+
+      // 1. Oversized POST body (> 4KB) returns HTTP 413
+      const bigBodyReq = new Request('https://example.com/party/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'recordClassicPlay', classicId: 'a'.repeat(5000) }),
+      });
+      const bigRes = await server.onRequest(bigBodyReq as any);
+      assert.equal(bigRes.status, 413, 'Oversized POST body must return HTTP 413');
+      const bigJson = await bigRes.json();
+      assert.deepStrictEqual(bigJson, { ok: false, error: 'Payload too large' });
+
+      // 2. Oversized Content-Length header returns HTTP 413 before reading body
+      const bigHeaderReq = {
+        url: 'https://example.com/party/test',
+        method: 'POST',
+        headers: { get: (k: string) => (k.toLowerCase() === 'content-length' ? '99999' : null) },
+        text: async () => '{}',
+      };
+      const bigHeaderRes = await server.onRequest(bigHeaderReq as any);
+      assert.equal(bigHeaderRes.status, 413, 'Oversized Content-Length header must return HTTP 413');
+      const bigHeaderJson = await bigHeaderRes.json();
+      assert.deepStrictEqual(bigHeaderJson, { ok: false, error: 'Payload too large' });
+
+      // 3. Unsupported HTTP method returns HTTP 405 with valid JSON
+      const delReq = new Request('https://example.com/party/test', { method: 'DELETE' });
+      const delRes = await server.onRequest(delReq as any);
+      assert.equal(delRes.status, 405, 'Unsupported method must return HTTP 405');
+      const delJson = await delRes.json();
+      assert.deepStrictEqual(delJson, { ok: false, error: 'Method not allowed' });
+
+      // 4. Malformed URL in GET returns HTTP 400 with valid JSON
+      const badUrlRes = await server.onRequest({ url: 'not-a-valid-url', method: 'GET' } as any);
+      assert.equal(badUrlRes.status, 400, 'Malformed GET URL must return HTTP 400');
+      const badUrlJson = await badUrlRes.json();
+      assert.deepStrictEqual(badUrlJson, { ok: false, error: 'Invalid URL' });
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
