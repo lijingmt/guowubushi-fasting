@@ -32891,6 +32891,142 @@ async function main() {
     }
   );
 
+  await runSection(
+    '677. Sprint 585 — Mind-Body Resonance Full 15-Language Parity & Indonesian in-ID Alias',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      const positiveParams = {
+        fastingSessions: [
+          {
+            id: 'f1',
+            date: '2026-12-01',
+            startTime: 1,
+            endTime: 2,
+            durationHours: 16,
+            status: 'completed' as const,
+          },
+        ],
+        practiceRecords: [
+          {
+            id: 'p1',
+            date: '2026-12-01',
+            type: 'meditation' as const,
+            duration: 20,
+            timestamp: 1,
+          },
+        ],
+        checkInRecords: [
+          {
+            id: 'c1',
+            date: '2026-12-01',
+            completed: true,
+            brokeAfterNoon: false,
+            checkInTime: 1,
+          },
+          {
+            id: 'c2',
+            date: '2026-12-02',
+            completed: true,
+            brokeAfterNoon: false,
+            checkInTime: 2,
+          },
+        ],
+        wellnessRecords: [
+          {
+            id: 'w1',
+            date: '2026-12-01',
+            energy: 4,
+            hunger: 3,
+            mood: 4,
+            sleep: 5,
+            timestamp: 1,
+          },
+          {
+            id: 'w2',
+            date: '2026-12-02',
+            energy: 3,
+            hunger: 3,
+            mood: 3,
+            sleep: 2,
+            timestamp: 2,
+          },
+        ],
+      };
+
+      const baselineParams = {
+        fastingSessions: positiveParams.fastingSessions,
+        practiceRecords: positiveParams.practiceRecords,
+        checkInRecords: positiveParams.checkInRecords,
+        wellnessRecords: [],
+      };
+
+      const enPositive = buildMindBodyResonance({ ...positiveParams, language: 'en' });
+      const enBaseline = buildMindBodyResonance({ ...baselineParams, language: 'en' });
+      assert.ok(enPositive.sleepDeltaHours !== null && enPositive.sleepDeltaHours > 0.1);
+      assert.strictEqual(enBaseline.sleepDeltaHours, null);
+
+      for (const loc of locales) {
+        const pos = buildMindBodyResonance({ ...positiveParams, language: loc as never });
+        const base = buildMindBodyResonance({ ...baselineParams, language: loc as never });
+
+        for (const field of [
+          pos.privacyNote,
+          pos.insightHeadline,
+          pos.insightDetail,
+          base.privacyNote,
+          base.insightHeadline,
+          base.insightDetail,
+        ]) {
+          assert.ok(field.trim().length > 0, `${loc} resonance field empty`);
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(field), `ja resonance field missing kana: ${field}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(field), false, `${loc} resonance leaked CJK: ${field}`);
+          }
+        }
+
+        if (loc !== 'en') {
+          assert.notEqual(pos.privacyNote, enPositive.privacyNote, `${loc} privacyNote leaked EN`);
+          assert.notEqual(pos.insightHeadline, enPositive.insightHeadline, `${loc} pos headline leaked EN`);
+          assert.notEqual(pos.insightDetail, enPositive.insightDetail, `${loc} pos detail leaked EN`);
+          assert.notEqual(base.insightHeadline, enBaseline.insightHeadline, `${loc} base headline leaked EN`);
+          assert.notEqual(base.insightDetail, enBaseline.insightDetail, `${loc} base detail leaked EN`);
+        }
+      }
+
+      const idPos = buildMindBodyResonance({ ...positiveParams, language: 'id' as never });
+      const inIdPos = buildMindBodyResonance({ ...positiveParams, language: 'in-ID' as never });
+      assert.strictEqual(inIdPos.privacyNote, idPos.privacyNote);
+      assert.strictEqual(inIdPos.insightHeadline, idPos.insightHeadline);
+      assert.strictEqual(inIdPos.insightDetail, idPos.insightDetail);
+
+      const idBase = buildMindBodyResonance({ ...baselineParams, language: 'id' as never });
+      const inIdBase = buildMindBodyResonance({ ...baselineParams, language: 'in-ID' as never });
+      assert.strictEqual(inIdBase.insightHeadline, idBase.insightHeadline);
+      assert.strictEqual(inIdBase.insightDetail, idBase.insightDetail);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
