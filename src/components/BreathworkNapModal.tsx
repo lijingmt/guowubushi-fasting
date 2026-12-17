@@ -624,7 +624,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                         paddingHorizontal: rs(6),
                       }}
                     >
-                      <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.primary, textAlign: 'center' }}>
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        maxFontSizeMultiplier={1.2}
+                        style={{ fontSize: fs(13), fontWeight: '800', color: colors.primary, textAlign: 'center' }}
+                      >
                         {breathRunning
                           ? visualStep.label
                           : isHant

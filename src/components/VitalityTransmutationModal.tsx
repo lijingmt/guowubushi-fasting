@@ -801,7 +801,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       <Text style={[styles.timerText, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                         {formatMMSS(snapshot.remainingSec)}
                       </Text>
-                      <Text style={[styles.cueText, { color: colors.primary }]}>{breathCueLabel}</Text>
+                      <Text style={[styles.cueText, { color: colors.primary }]} accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.15}>{breathCueLabel}</Text>
                     </Animated.View>
                     <Text style={[styles.stageDesc, { color: colors.textSecondary }]}>
                       {isZh

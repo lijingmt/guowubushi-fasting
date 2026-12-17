@@ -26791,6 +26791,22 @@ async function main() {
     }
   );
 
+  // 564. Breathwork Phase Cues accessibilityLiveRegion & Orb Dynamic Type Caps
+  await runSection(
+    '564. Breathwork Phase Cues accessibilityLiveRegion & Orb Dynamic Type Caps',
+    async () => {
+      for (const rel of [
+        'src/components/BreathworkNapModal.tsx',
+        'src/components/HungerRescueModal.tsx',
+        'src/components/VitalityTransmutationModal.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('accessibilityLiveRegion="polite"'), `${rel} missing accessibilityLiveRegion="polite"`);
+        assert.ok(src.includes('maxFontSizeMultiplier={'), `${rel} missing orb/timer Dynamic Type cap`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

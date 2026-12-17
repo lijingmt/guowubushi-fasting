@@ -545,7 +545,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
               <Text style={styles.countdownText} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                 {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
               </Text>
-              <Text style={styles.breathText}>{phaseLabel}</Text>
+              <Text style={styles.breathText} accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.15}>{phaseLabel}</Text>
             </View>
           </View>
 
