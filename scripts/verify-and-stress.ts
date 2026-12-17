@@ -387,7 +387,10 @@ import {
   generatePersonalInsights,
   localizePersonalInsightCard,
 } from '../src/utils/personalInsights';
-import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
+import {
+  classifyMealFromVisionSignals,
+  localizeMealPhotoTags,
+} from '../src/utils/mealPhotoAnalyzer';
 import {
   CHINESE_VOICE_DIALECTS,
   LANGUAGE_TO_BCP47,
@@ -34232,6 +34235,137 @@ async function main() {
       assert.ok(
         cqModalSrc.includes('localizeCantongqiDisclaimer'),
         'CantongqiBookModal.tsx missing localizeCantongqiDisclaimer'
+      );
+    }
+  );
+
+  await runSection(
+    '688. Sprint 596 — Meal Photo Vision & HSV Color-Profile Tags Full 15-Language Parity (+ in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      const scenarios = [
+        {
+          name: 'morning_fallback',
+          isHsvScenario: true,
+          result: classifyMealFromVisionSignals({ hourOfDay: 8 }),
+        },
+        {
+          name: 'midday_fallback',
+          isHsvScenario: true,
+          result: classifyMealFromVisionSignals({ hourOfDay: 12 }),
+        },
+        {
+          name: 'hsv_greens_protein_carb',
+          isHsvScenario: true,
+          result: classifyMealFromVisionSignals({
+            colorProfile: {
+              greenRatio: 0.3,
+              warmProteinRatio: 0.3,
+              goldenCarbRatio: 0.3,
+              brothLightRatio: 0.05,
+              avgBrightness: 0.5,
+              avgSaturation: 0.5,
+            },
+            hourOfDay: 12,
+          }),
+        },
+        {
+          name: 'hsv_light_broth',
+          isHsvScenario: true,
+          result: classifyMealFromVisionSignals({
+            colorProfile: {
+              greenRatio: 0.05,
+              warmProteinRatio: 0.05,
+              goldenCarbRatio: 0.05,
+              brothLightRatio: 0.5,
+              avgBrightness: 0.7,
+              avgSaturation: 0.3,
+            },
+            hourOfDay: 12,
+          }),
+        },
+        {
+          name: 'hsv_whole_palette',
+          isHsvScenario: true,
+          result: classifyMealFromVisionSignals({
+            colorProfile: {
+              greenRatio: 0.05,
+              warmProteinRatio: 0.05,
+              goldenCarbRatio: 0.05,
+              brothLightRatio: 0.05,
+              avgBrightness: 0.4,
+              avgSaturation: 0.3,
+            },
+            hourOfDay: 12,
+          }),
+        },
+        {
+          name: 'vision_salmon_salad',
+          isHsvScenario: false,
+          result: classifyMealFromVisionSignals({
+            labels: [
+              { identifier: 'salmon', confidence: 0.9 },
+              { identifier: 'salad', confidence: 0.8 },
+            ],
+            hourOfDay: 12,
+          }),
+        },
+      ];
+
+      for (const sc of scenarios) {
+        const enTags = localizeMealPhotoTags(sc.result, 'en');
+        assert.ok(enTags.length > 0, `${sc.name} en tags empty`);
+
+        for (const loc of locales) {
+          const locTags = localizeMealPhotoTags(sc.result, loc as never);
+          assert.strictEqual(locTags.length, enTags.length, `${loc} ${sc.name} tag count mismatch`);
+          locTags.forEach((tag, i) => {
+            assert.ok(tag.trim().length > 0, `${loc} ${sc.name}[${i}] empty`);
+            if (loc !== 'en') {
+              assert.notEqual(tag, enTags[i], `${loc} ${sc.name}[${i}] leaked EN: ${tag}`);
+            }
+            if (loc === 'ja' && sc.isHsvScenario) {
+              assert.ok(jaKanaRe.test(tag), `ja ${sc.name}[${i}] missing kana: ${tag}`);
+            } else if (loc !== 'zh' && loc !== 'zh-Hant' && loc !== 'ja') {
+              assert.strictEqual(cjkRe.test(tag), false, `${loc} ${sc.name}[${i}] leaked CJK: ${tag}`);
+            }
+          });
+        }
+
+        assert.deepStrictEqual(
+          localizeMealPhotoTags(sc.result, 'in-ID' as never),
+          localizeMealPhotoTags(sc.result, 'id' as never),
+          `in-ID tags mismatch for ${sc.name}`
+        );
+      }
+
+      const mealsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        mealsSrc.includes('localizeMealPhotoTags'),
+        'MealsScreen.tsx missing localizeMealPhotoTags wiring'
       );
     }
   );

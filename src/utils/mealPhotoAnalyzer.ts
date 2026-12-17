@@ -1,4 +1,11 @@
+import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
 import type { MealQualityTag, MealRecord } from '../types';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import {
   SATIETY_MEAL_PRESETS,
   computeMealSatietyScore,
@@ -510,4 +517,176 @@ export function toZhHantMealPhotoText(text: string): string {
   return toZhHantMealSatietyText(
     text.replace(MEAL_PHOTO_HANT_REGEX, (ch) => MEAL_PHOTO_HANT_CHAR_MAP[ch] ?? ch)
   );
+}
+
+type MealPhotoExtendedLocaleKey =
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+const MEAL_PHOTO_TAG_I18N: Record<MealPhotoExtendedLocaleKey, Record<string, string>> = {
+  ja: {
+    'Morning Refeed Est.': '朝のやさしい復食目安',
+    'Balanced Plate Est.': 'バランス食事の目安',
+    'High Veggie Greens': '緑黄色野菜が豊富',
+    'Warm Protein Tone': 'たんぱく質メインの色合い',
+    'Light Broth / Bowl': 'あっさりスープ・椀もの',
+    'Golden Grain / Roast': '穀物・香ばしい焼き色',
+    'Whole-Food Palette': '自然な原型食材の色合い',
+  },
+  ko: {
+    'Morning Refeed Est.': '아침 보식 추천 추정',
+    'Balanced Plate Est.': '균형 단백질 식단 추정',
+    'High Veggie Greens': '풍부한 녹황색 채소',
+    'Warm Protein Tone': '육류·생선 단백질 색감',
+    'Light Broth / Bowl': '맑은 국물 · 담백한 한 그릇',
+    'Golden Grain / Roast': '통곡물 · 구이 색감',
+    'Whole-Food Palette': '자연 원물 식재료 색조',
+  },
+  fr: {
+    'Morning Refeed Est.': 'Reprise matinale est.',
+    'Balanced Plate Est.': 'Assiette équilibrée est.',
+    'High Veggie Greens': 'Riche en légumes verts',
+    'Warm Protein Tone': 'Teinte protéinée chaude',
+    'Light Broth / Bowl': 'Bouillon léger / bol clair',
+    'Golden Grain / Roast': 'Céréales / doré au four',
+    'Whole-Food Palette': 'Palette d’aliments bruts',
+  },
+  de: {
+    'Morning Refeed Est.': 'Morgendliche Kost (Schätzung)',
+    'Balanced Plate Est.': 'Ausgewogener Teller',
+    'High Veggie Greens': 'Reich an frischem Grün',
+    'Warm Protein Tone': 'Warme Protein-Töne',
+    'Light Broth / Bowl': 'Leichte Brühe / Schale',
+    'Golden Grain / Roast': 'Goldenes Korn / Röstaromen',
+    'Whole-Food Palette': 'Natürliche Vollwert-Farben',
+  },
+  pt: {
+    'Morning Refeed Est.': 'Reabertura matinal est.',
+    'Balanced Plate Est.': 'Prato equilibrado est.',
+    'High Veggie Greens': 'Rico em folhas verdes',
+    'Warm Protein Tone': 'Tom proteico cozido',
+    'Light Broth / Bowl': 'Caldo leve / tigela suave',
+    'Golden Grain / Roast': 'Grãos dourados / assado',
+    'Whole-Food Palette': 'Paleta natural integral',
+  },
+  it: {
+    'Morning Refeed Est.': 'Ripresa mattutina st.',
+    'Balanced Plate Est.': 'Piatto bilanciato st.',
+    'High Veggie Greens': 'Ricco di verdure verdi',
+    'Warm Protein Tone': 'Tono proteico caldo',
+    'Light Broth / Bowl': 'Brodo leggero / ciotola',
+    'Golden Grain / Roast': 'Cereali dorati / arrosto',
+    'Whole-Food Palette': 'Colori naturali integrali',
+  },
+  ru: {
+    'Morning Refeed Est.': 'Утренний мягкий старт',
+    'Balanced Plate Est.': 'Сбалансированная тарелка',
+    'High Veggie Greens': 'Богато зеленью и овощами',
+    'Warm Protein Tone': 'Тёплый белковый оттенок',
+    'Light Broth / Bowl': 'Лёгкий бульон / чаша',
+    'Golden Grain / Roast': 'Злаки / золотистая корочка',
+    'Whole-Food Palette': 'Палитра цельных продуктов',
+  },
+  ar: {
+    'Morning Refeed Est.': 'تقدير إفطار صباحي لطيف',
+    'Balanced Plate Est.': 'تقدير طبق بروتيني متوازن',
+    'High Veggie Greens': 'غني بالخضروات الورقية',
+    'Warm Protein Tone': 'درجة بروتين دافئة',
+    'Light Broth / Bowl': 'مرق خفيف / وعاء فاتح',
+    'Golden Grain / Roast': 'حبوب كاملة / تحميص ذهبي',
+    'Whole-Food Palette': 'ألوان أطعمة طبيعية كاملة',
+  },
+  hi: {
+    'Morning Refeed Est.': 'प्रातःकालीन सौम्य आहार अनुमान',
+    'Balanced Plate Est.': 'संतुलित थाली अनुमान',
+    'High Veggie Greens': 'हरी पत्तेदार सब्ज़ियों से भरपूर',
+    'Warm Protein Tone': 'प्रोटीन-समृद्ध सुनहरा रंग',
+    'Light Broth / Bowl': 'हल्का शोरबा / कटोरा',
+    'Golden Grain / Roast': 'साबुत अनाज / भुना रंग',
+    'Whole-Food Palette': 'प्राकृतिक संपूर्ण आहार रंग',
+  },
+  th: {
+    'Morning Refeed Est.': 'ประมาณมื้อเช้าอ่อนโยน',
+    'Balanced Plate Est.': 'จานสมดุลโปรตีน (ประมาณ)',
+    'High Veggie Greens': 'อุดมผักใบเขียว',
+    'Warm Protein Tone': 'โทนสีโปรตีนปรุงสุก',
+    'Light Broth / Bowl': 'ซุปใส / ชามอาหารเบา',
+    'Golden Grain / Roast': 'ธัญพืชสีทอง / อบย่าง',
+    'Whole-Food Palette': 'โทนสีอาหารธรรมชาติเต็มส่วน',
+  },
+  vi: {
+    'Morning Refeed Est.': 'Ước lượng khai vị sáng',
+    'Balanced Plate Est.': 'Đĩa cân bằng đạm ước tính',
+    'High Veggie Greens': 'Giàu rau xanh nhiều xơ',
+    'Warm Protein Tone': 'Sắc đạm chín ấm',
+    'Light Broth / Bowl': 'Canh thanh / bát màu nhạt',
+    'Golden Grain / Roast': 'Ngũ cốc / sắc nướng vàng',
+    'Whole-Food Palette': 'Bảng màu thực phẩm nguyên bản',
+  },
+  id: {
+    'Morning Refeed Est.': 'Est. Buka Pagi Lembut',
+    'Balanced Plate Est.': 'Est. Piring Seimbang',
+    'High Veggie Greens': 'Tinggi Sayuran Hijau',
+    'Warm Protein Tone': 'Nuansa Protein Hangat',
+    'Light Broth / Bowl': 'Kuah Ringan / Mangkuk',
+    'Golden Grain / Roast': 'Biji Emas / Panggang',
+    'Whole-Food Palette': 'Warna Pangan Utuh Alami',
+    'Fish & Seafood': 'Ikan & Hidangan Laut',
+    'Lean Meat': 'Daging Tanpa Lemak',
+    'Poultry': 'Unggas',
+    'Fresh Greens': 'Sayuran Hijau Segar',
+    'Egg Protein': 'Protein Telur',
+    'Whole Toast': 'Roti Panggang Utuh',
+    'Warm Broth/Porridge': 'Kuah / Bubur Hangat',
+    'Plant Protein': 'Protein Nabati',
+    'Noodle Bowl': 'Mangkuk Mi',
+    'Grain Bowl': 'Mangkuk Biji-bijian',
+    'Yogurt & Dairy': 'Yogurt & Produk Susu',
+    'Sweet/Refined': 'Manis / Olahan',
+    'Savory Fast Food': 'Makanan Cepat Saji Gurih',
+    'Fruit & Nuts': 'Buah & Kacang',
+    'Beverage': 'Minuman',
+  },
+};
+
+export function localizeMealPhotoTags(
+  result: Pick<MealPhotoAnalysisResult, 'detectedTagsZh' | 'detectedTagsEn' | 'detectedTagsEs'>,
+  language: Language | string
+): string[] {
+  if (isTraditionalChineseLanguage(language)) {
+    return result.detectedTagsZh.map(toZhHantMealPhotoText);
+  }
+  if (isChineseLanguage(language)) {
+    return [...result.detectedTagsZh];
+  }
+  if (isSpanishLanguage(language)) {
+    return [...result.detectedTagsEs];
+  }
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const extKey = base === 'in' ? 'id' : base;
+  if (Object.prototype.hasOwnProperty.call(MEAL_PHOTO_TAG_I18N, extKey)) {
+    const table = MEAL_PHOTO_TAG_I18N[extKey as MealPhotoExtendedLocaleKey];
+    return result.detectedTagsEn.map((tag) =>
+      Object.prototype.hasOwnProperty.call(table, tag)
+        ? table[tag]
+        : extKey === 'id'
+        ? tag
+        : tx(language, tag)
+    );
+  }
+  return [...result.detectedTagsEn];
 }

@@ -45,7 +45,11 @@ import {
   toZhHantFoodOcrText,
   type FavoriteMealItem,
 } from '../utils/foodBarcodeAndOcr';
-import { toZhHantMealPhotoText, type MealPhotoAnalysisResult } from '../utils/mealPhotoAnalyzer';
+import {
+  localizeMealPhotoTags,
+  toZhHantMealPhotoText,
+  type MealPhotoAnalysisResult,
+} from '../utils/mealPhotoAnalyzer';
 import {
   REFEED_FOOD_LIBRARY,
   SEASONAL_REFEED_RECIPES,
@@ -1574,9 +1578,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                       <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 3 }}>
                         {(isZh
                           ? photoAnalysis.detectedTagsZh.map(zhMealPhoto)
-                          : isEs
-                          ? photoAnalysis.detectedTagsEs
-                          : photoAnalysis.detectedTagsEn.map((s) => tx(language, s))
+                          : localizeMealPhotoTags(photoAnalysis, language)
                         ).join(' · ')}
                       </Text>
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 }}>
