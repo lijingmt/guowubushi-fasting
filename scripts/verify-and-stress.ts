@@ -9065,6 +9065,109 @@ async function main() {
     );
   });
 
+  await runSection('163. Sprint 71: Deduplicated & NaN-Proof Stats, DST-Safe Leaderboard Periods, and Strict Backup Validation', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/leaderboardStats.ts'), 'utf8');
+    assert.ok(
+      lbSrc.includes('getLocalWeekKey(today)') && !lbSrc.includes('getStartOfWeek'),
+      'leaderboardStats.ts must use getLocalWeekKey(today) instead of DST-sensitive getStartOfWeek'
+    );
+
+    // Deterministic Sunday 2026-03-15 (end of US spring-forward DST week, Monday = 2026-03-09)
+    const dstSunday = new Date(2026, 2, 15, 12, 0, 0);
+    const lbEntry = calculatePeriodStats(
+      'u_dst',
+      'DSTTester',
+      [
+        { id: 'c1', date: '2026-03-09', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'c1_dup', date: '2026-03-09', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        { id: 'c2', date: '2026-03-15', completed: true, brokeAfterNoon: false, checkInTime: 3 },
+        { id: 'c2_dup', date: '2026-03-15', completed: true, brokeAfterNoon: false, checkInTime: 4 },
+        { id: 'c_prev', date: '2026-03-08', completed: true, brokeAfterNoon: false, checkInTime: 5 },
+      ],
+      [
+        { id: 'p1', date: '2026-03-10', type: 'meditation', duration: 20, timestamp: 1 },
+        { id: 'p2', date: '2026-03-11', type: 'meditation', duration: Number.NaN, timestamp: 2 },
+        { id: 'p3', date: '2026-03-12', type: 'meditation', duration: -15, timestamp: 3 },
+      ],
+      Number.NaN,
+      dstSunday
+    );
+    assert.strictEqual(lbEntry.fastingDaysThisWeek, 2, 'Duplicate check-ins must deduplicate fastingDaysThisWeek');
+    assert.strictEqual(lbEntry.fastingDaysThisMonth, 3, 'Duplicate check-ins must deduplicate fastingDaysThisMonth');
+    assert.strictEqual(lbEntry.meditationMinutesThisWeek, 20, 'NaN and negative meditation durations must be ignored');
+    assert.strictEqual(lbEntry.currentStreak, 0, 'NaN currentStreak must sanitize to 0');
+
+    const userStats = computeUserStats({
+      checkInRecords: [
+        { id: 'u1', date: '2026-12-15', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'u1d', date: '2026-12-15', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        { id: 'u2', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 3 },
+      ],
+      weightRecords: [
+        { id: 'w1', date: '2026-12-10', weight: 72.5 },
+        { id: 'w2', date: '2026-12-12', weight: Number.NaN },
+        { id: 'w3', date: '2026-12-16', weight: 70.0 },
+      ],
+      practiceRecords: [
+        { id: 'm1', date: '2026-12-15', type: 'meditation', duration: 15, timestamp: 1 },
+        { id: 'm2', date: '2026-12-16', type: 'meditation', duration: Number.NaN, timestamp: 2 },
+        { id: 's1', date: '2026-12-16', type: 'standing_meditation', duration: -5, timestamp: 3 },
+      ],
+      fastingStats: { totalSessions: 2, totalMinutes: -40, currentStreak: 2, longestStreak: 2 },
+      today: '2026-12-16',
+    });
+    assert.strictEqual(userStats.completedDays, 2);
+    assert.ok(userStats.completionRate <= 100);
+    assert.strictEqual(userStats.totalWeightLost, 2.5);
+    assert.strictEqual(userStats.totalMeditationMinutes, 15);
+    assert.strictEqual(userStats.longestMeditationSession, 15);
+    assert.strictEqual(userStats.totalStandingMeditationMinutes, 0);
+    assert.strictEqual(userStats.fastingCaloriesSaved, 0);
+
+    const targetProgress = computeTargetWeightProgress(
+      [
+        { id: 'w1', date: '2026-12-01', weight: Number.NaN },
+        { id: 'w2', date: '2026-12-02', weight: 75 },
+        { id: 'w3', date: '2026-12-16', weight: 70 },
+      ],
+      65
+    );
+    assert.ok(targetProgress && targetProgress.startKg === 75 && targetProgress.currentKg === 70);
+    assert.strictEqual(
+      computeTargetWeightProgress([{ id: 'wnan', date: '2026-12-01', weight: Number.NaN }], 65),
+      null
+    );
+
+    assert.strictEqual(
+      parseAndValidateBackupPayload(JSON.stringify({ schemaVersion: 1, data: { settings: [] } })).ok,
+      false
+    );
+    assert.strictEqual(
+      parseAndValidateBackupPayload(JSON.stringify({ schemaVersion: 1, data: { retentionState: 'bad' } })).ok,
+      false
+    );
+    assert.strictEqual(
+      parseAndValidateBackupPayload(JSON.stringify({ schemaVersion: 1, data: { scriptureListeningStats: [] } })).ok,
+      false
+    );
+
+    const wSummary = computeWellnessSummary(
+      [
+        { id: 'w1', date: '2026-12-15', energy: 4, hunger: 3, mood: 4, sleep: Number.NaN, timestamp: 1 },
+        { id: 'w2', date: '2026-12-16', energy: Number.NaN, hunger: 3, mood: 5, sleep: 5, timestamp: 2 },
+      ],
+      [{ id: 'c1', date: '2026-12-15', completed: true, brokeAfterNoon: false, checkInTime: 1 }],
+      '2026-12-16',
+      7
+    );
+    assert.strictEqual(wSummary.avgEnergy, 4);
+    assert.strictEqual(wSummary.avgSleep, 5);
+    assert.strictEqual(wSummary.fastingDaySleepAvg, null);
+    assert.strictEqual(wSummary.nonFastingDaySleepAvg, 5);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

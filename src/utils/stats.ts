@@ -85,17 +85,7 @@ function computeStreakWithGrace(
   }
 
   // Gap from yesterday down to pastDates[0] determines whether grace/pause covers missing days before today.
-  const gapBeforeToday =
-    pastDates[0] === today
-      ? 0
-      : 1 + countUnprotectedGapDays(addLocalDays(today, -1), pastDates[0], protectedDates, true);
-  // Actually count unprotected missed days strictly in (pastDates[0], today):
-  const unprotectedFromYesterday =
-    pastDates[0] === today
-      ? 0
-      : (protectedDates.has(addLocalDays(today, -1)) ? 0 : (pastDates[0] === addLocalDays(today, -1) ? 0 : 1)) +
-        countUnprotectedGapDays(today, pastDates[0], protectedDates, false) * 0;
-  // Clean exact count of unprotected days between (pastDates[0], today):
+  // Count unprotected days strictly in (pastDates[0], today):
   let missedBeforeToday = 0;
   if (pastDates[0] < today) {
     const yesterday = addLocalDays(today, -1);
@@ -108,10 +98,7 @@ function computeStreakWithGrace(
       cursor = addLocalDays(cursor, -1);
       steps += 1;
     }
-    // If today itself is not completed and neither today nor yesterday broke grace:
   }
-  void gapBeforeToday;
-  void unprotectedFromYesterday;
 
   // Gap rule matching original semantics:
   // gapFromToday = (today completed ? 0 : (yesterday completed or protected? check unprotected days since pastDates[0]))
@@ -144,6 +131,9 @@ function getUniqueSortedDatesDesc(dates: string[]): string[] {
   return Array.from(new Set(dates.filter(isValidDateString))).sort((a, b) => b.localeCompare(a));
 }
 
+const safePosNum = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+
 /**
  * Pure statistics calculation engine for check-ins, practice, weight, fasting, and achievements.
  */
@@ -163,11 +153,12 @@ export function computeUserStats({
   protectedDates?: string[];
 }): UserStats {
   const protectedSet = new Set(protectedDates.filter(isValidDateString));
-  const totalCheckInDays = checkInRecords.length;
+  const uniqueCheckInDates = new Set(checkInRecords.map((r) => r.date).filter(isValidDateString));
+  const totalCheckInDays = uniqueCheckInDates.size > 0 ? uniqueCheckInDates.size : checkInRecords.length;
   const completedRecords = checkInRecords.filter((r) => r.completed);
-  const completedDays = completedRecords.length;
 
   const completedDatesDesc = getUniqueSortedDatesDesc(completedRecords.map((r) => r.date));
+  const completedDays = completedDatesDesc.length > 0 ? completedDatesDesc.length : completedRecords.length;
   const fastingStreak = computeStreakWithGrace(completedDatesDesc, today, 1, protectedSet);
 
   const abstinenceDatesDesc = getUniqueSortedDatesDesc(
@@ -180,27 +171,33 @@ export function computeUserStats({
   const totalHoursSaved = completedDays * 2;
 
   let totalWeightLost = 0;
-  if (weightRecords.length >= 2) {
-    const sortedWeights = [...weightRecords].sort((a, b) => a.date.localeCompare(b.date));
+  const validWeightRecords = weightRecords.filter(
+    (w) => isValidDateString(w.date) && typeof w.weight === 'number' && Number.isFinite(w.weight) && w.weight > 0,
+  );
+  if (validWeightRecords.length >= 2) {
+    const sortedWeights = [...validWeightRecords].sort((a, b) => a.date.localeCompare(b.date));
     const diff = sortedWeights[0].weight - sortedWeights[sortedWeights.length - 1].weight;
     totalWeightLost = diff > 0 ? Number(diff.toFixed(2)) : 0;
   }
 
-  const completionRate = totalCheckInDays > 0 ? Math.round((completedDays / totalCheckInDays) * 100) : 0;
+  const completionRate = totalCheckInDays > 0 ? Math.min(100, Math.round((completedDays / totalCheckInDays) * 100)) : 0;
 
   const meditationRecords = practiceRecords.filter((r) => r.type === 'meditation');
   const meditationDatesDesc = getUniqueSortedDatesDesc(meditationRecords.map((r) => r.date));
   const totalMeditationDays = meditationDatesDesc.length;
-  const totalMeditationMinutes = meditationRecords.reduce((sum, r) => sum + (r.duration || 0), 0);
+  let totalMeditationMinutes = 0;
+  let longestMeditationSession = 0;
+  for (const r of meditationRecords) {
+    const dur = safePosNum(r.duration);
+    totalMeditationMinutes += dur;
+    if (dur > longestMeditationSession) longestMeditationSession = dur;
+  }
   const meditationSessionCount = meditationRecords.length;
-  const longestMeditationSession = meditationRecords.length > 0
-    ? Math.max(...meditationRecords.map((r) => r.duration || 0))
-    : 0;
   const meditationStreak = computeStreakWithGrace(meditationDatesDesc, today, 0);
 
   const standingRecords = practiceRecords.filter((r) => r.type === 'standing_meditation');
   const totalStandingMeditationDays = new Set(standingRecords.map((r) => r.date)).size;
-  const totalStandingMeditationMinutes = standingRecords.reduce((sum, r) => sum + (r.duration || 0), 0);
+  const totalStandingMeditationMinutes = standingRecords.reduce((sum, r) => sum + safePosNum(r.duration), 0);
 
   const totalMerit = practiceRecords.reduce((sum, r) => {
     if (r.type === 'scripture_chanting') return sum + 10;
@@ -208,7 +205,8 @@ export function computeUserStats({
     return sum;
   }, 0);
 
-  const fastingCaloriesSaved = Math.round(fastingStats.totalMinutes * (70 / 60));
+  const safeFastingMinutes = safePosNum(fastingStats.totalMinutes);
+  const fastingCaloriesSaved = Math.round(safeFastingMinutes * (70 / 60));
   const fastingEstimatedWeightLoss = parseFloat((fastingCaloriesSaved / 7700).toFixed(2));
 
   const baseStats: UserStats = {
@@ -328,7 +326,12 @@ export function computeTargetWeightProgress(
   ) {
     return null;
   }
-  const sorted = [...weightRecords].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...weightRecords]
+    .filter((w) => typeof w.weight === 'number' && Number.isFinite(w.weight) && w.weight > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (sorted.length === 0) {
+    return null;
+  }
   const startKg = sorted[0].weight;
   const currentKg = sorted[sorted.length - 1].weight;
   const targetKg = Number(targetWeightKg.toFixed(1));

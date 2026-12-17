@@ -77,9 +77,17 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
     }
   }
 
+  const objectFields = ['settings', 'retentionState', 'scriptureListeningStats'] as const;
+  for (const field of objectFields) {
+    const val = d[field];
+    if (val !== undefined && (!val || typeof val !== 'object' || Array.isArray(val))) {
+      return { ok: false, error: `Invalid object field: ${field}` };
+    }
+  }
+
   const payload: BackupPayload = {
     schemaVersion: 1,
-    exportedAt: typeof candidate.exportedAt === 'number' ? candidate.exportedAt : Date.now(),
+    exportedAt: typeof candidate.exportedAt === 'number' && Number.isFinite(candidate.exportedAt) ? candidate.exportedAt : Date.now(),
     appVersion: typeof candidate.appVersion === 'string' ? candidate.appVersion.slice(0, 32) : '1.0.44',
     data: {
       settings: d.settings,
@@ -93,11 +101,11 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
       sacredSiteCheckIns: d.sacredSiteCheckIns || [],
       wellnessRecords: d.wellnessRecords || [],
       cravingEvents: (d.cravingEvents || []) as CravingEvent[],
-      hungerRescueCount: typeof d.hungerRescueCount === 'number' ? Math.max(0, Math.floor(d.hungerRescueCount)) : 0,
-      scriptureListeningStats:
-        d.scriptureListeningStats && typeof d.scriptureListeningStats === 'object'
-          ? d.scriptureListeningStats
-          : undefined,
+      hungerRescueCount:
+        typeof d.hungerRescueCount === 'number' && Number.isFinite(d.hungerRescueCount)
+          ? Math.max(0, Math.floor(d.hungerRescueCount))
+          : 0,
+      scriptureListeningStats: d.scriptureListeningStats,
     },
   };
 
@@ -133,8 +141,12 @@ export interface WellnessSummary {
   nonFastingDayEnergyAvg: number | null;
 }
 
-const avg = (nums: number[]): number =>
-  nums.length === 0 ? 0 : Number((nums.reduce((s, n) => s + n, 0) / nums.length).toFixed(1));
+const finiteAvgOrNull = (nums: number[]): number | null => {
+  const valid = nums.filter((n) => typeof n === 'number' && Number.isFinite(n));
+  return valid.length === 0 ? null : Number((valid.reduce((s, n) => s + n, 0) / valid.length).toFixed(1));
+};
+
+const avg = (nums: number[]): number => finiteAvgOrNull(nums) ?? 0;
 
 /**
  * Computes 7/30/90-day wellness averages, waist delta & series, and fasting-day comparison.
@@ -204,9 +216,9 @@ export function computeWellnessSummary(
     latestWaistCm,
     waistDeltaCm,
     waistSeries,
-    fastingDaySleepAvg: fastingWellness.length > 0 ? avg(fastingWellness.map((r) => r.sleep)) : null,
-    nonFastingDaySleepAvg: nonFastingWellness.length > 0 ? avg(nonFastingWellness.map((r) => r.sleep)) : null,
-    fastingDayEnergyAvg: fastingWellness.length > 0 ? avg(fastingWellness.map((r) => r.energy)) : null,
-    nonFastingDayEnergyAvg: nonFastingWellness.length > 0 ? avg(nonFastingWellness.map((r) => r.energy)) : null,
+    fastingDaySleepAvg: fastingWellness.length > 0 ? finiteAvgOrNull(fastingWellness.map((r) => r.sleep)) : null,
+    nonFastingDaySleepAvg: nonFastingWellness.length > 0 ? finiteAvgOrNull(nonFastingWellness.map((r) => r.sleep)) : null,
+    fastingDayEnergyAvg: fastingWellness.length > 0 ? finiteAvgOrNull(fastingWellness.map((r) => r.energy)) : null,
+    nonFastingDayEnergyAvg: nonFastingWellness.length > 0 ? finiteAvgOrNull(nonFastingWellness.map((r) => r.energy)) : null,
   };
 }
