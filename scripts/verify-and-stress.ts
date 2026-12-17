@@ -26351,6 +26351,45 @@ async function main() {
     }
   );
 
+  // 548. Zero Inline <LinearGradient colors={[ Arrays App-Wide Invariant
+  await runSection(
+    '548. Zero Inline <LinearGradient colors={[ Arrays App-Wide Invariant',
+    async () => {
+      const shareSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/AchievementShareCard.tsx'), 'utf8');
+      const checkInSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/CheckInCard.tsx'), 'utf8');
+      const fastingSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/FastingScreen.tsx'), 'utf8');
+      const retSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/RetentionScreen.tsx'), 'utf8');
+
+      assert.ok(shareSrc.includes('const SHARE_CARD_GRADIENT ='));
+      assert.ok(
+        checkInSrc.includes('const CHECKIN_COMPLETED_GRADIENT =') &&
+          checkInSrc.includes('const CHECKIN_SKIPPED_GRADIENT =') &&
+          checkInSrc.includes('const CHECKIN_CTA_GRADIENT =')
+      );
+      assert.ok(fastingSrc.includes('const FASTING_SHARE_GRADIENT ='));
+      assert.ok(retSrc.includes('const RETENTION_HERO_GRADIENT ='));
+
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const src = fs.readFileSync(absPath, 'utf8');
+        for (const m of src.matchAll(/<LinearGradient[\s\S]*?>/g)) {
+          assert.ok(
+            !m[0].includes('colors={['),
+            `${path.relative(process.cwd(), absPath)} passes inline colors={[ array to <LinearGradient>`
+          );
+        }
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

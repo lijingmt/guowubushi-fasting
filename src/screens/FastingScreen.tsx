@@ -28,6 +28,7 @@ const FASTING_STAT_COLORS = {
   calories: ['#C68B33', '#9F6D22'] as const,
   weightLoss: ['#265947', '#3D7B65'] as const,
 };
+const FASTING_SHARE_GRADIENT = ['#9C27B0', '#AB47BC', '#BA68C8'] as const;
 
 export const FastingScreen: React.FC = () => {
   const { colors, language, settings, stats, refreshStats } = useApp();
@@ -448,7 +449,7 @@ export const FastingScreen: React.FC = () => {
             {/* Share Card Preview */}
             <View id="fasting-share-card-preview" style={styles.sharePreviewCard}>
               <LinearGradient
-                colors={['#9C27B0', '#AB47BC', '#BA68C8']}
+                colors={FASTING_SHARE_GRADIENT}
                 style={styles.shareCardBackground}
               >
                 {/* Decorative circles */}
@@ -721,7 +722,7 @@ export const FastingScreen: React.FC = () => {
         style={styles.hiddenShareCard}
       >
         <LinearGradient
-          colors={['#9C27B0', '#AB47BC', '#BA68C8']}
+          colors={FASTING_SHARE_GRADIENT}
           style={{ width: '100%', height: '100%' }}
         >
           {/* Decorative circles */}

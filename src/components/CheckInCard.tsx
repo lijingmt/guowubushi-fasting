@@ -41,6 +41,10 @@ const WEIGHT_LB_MAX = 264; // ~120kg
 const kgToLb = (kg: number) => Math.round(kg * 2.20462);
 const lbToKg = (lb: number) => Math.round(lb / 2.20462);
 
+const CHECKIN_COMPLETED_GRADIENT = ['#265947', '#3D7B65'] as const;
+const CHECKIN_SKIPPED_GRADIENT = ['#8B9690', '#6E7872'] as const;
+const CHECKIN_CTA_GRADIENT = ['#265947', '#C68B33'] as const;
+
 export const CheckInCard: React.FC = React.memo(() => {
   const {
     t,
@@ -540,7 +544,7 @@ export const CheckInCard: React.FC = React.memo(() => {
       return (
         <>
           <LinearGradient
-            colors={todayCheckIn.completed ? ['#265947', '#3D7B65'] : ['#8B9690', '#6E7872']}
+            colors={todayCheckIn.completed ? CHECKIN_COMPLETED_GRADIENT : CHECKIN_SKIPPED_GRADIENT}
             style={styles.completedContainer}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -604,7 +608,7 @@ export const CheckInCard: React.FC = React.memo(() => {
         activeOpacity={0.9}
       >
         <LinearGradient
-          colors={['#265947', '#C68B33']}
+          colors={CHECKIN_CTA_GRADIENT}
           style={styles.checkInGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}

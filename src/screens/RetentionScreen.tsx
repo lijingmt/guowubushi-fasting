@@ -14,6 +14,8 @@ interface Props {
   navigation: any;
 }
 
+const RETENTION_HERO_GRADIENT = ['#173A33', '#2E7D5B', '#F0C24B'] as const;
+
 export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const rl = useResponsiveLayout();
   const {
@@ -246,7 +248,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       ]}
     >
       <LinearGradient
-        colors={['#173A33', '#2E7D5B', '#F0C24B']}
+        colors={RETENTION_HERO_GRADIENT}
         style={styles.hero}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}

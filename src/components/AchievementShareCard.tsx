@@ -23,6 +23,8 @@ interface AchievementShareCardProps {
 
 const safeNum = (v: number) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
 
+const SHARE_CARD_GRADIENT = ['#FF6B6B', '#FF8E53', '#FFA726'] as const;
+
 export const AchievementShareCard: React.FC<AchievementShareCardProps> = React.memo(({
   stats,
   unlockedAchievements,
@@ -152,7 +154,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = React.m
     <View style={styles.cardContainer}>
       {/* Background gradient */}
       <LinearGradient
-        colors={['#FF6B6B', '#FF8E53', '#FFA726']}
+        colors={SHARE_CARD_GRADIENT}
         style={styles.backgroundGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
