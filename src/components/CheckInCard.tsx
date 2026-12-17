@@ -633,6 +633,7 @@ export const CheckInCard: React.FC = () => {
     <>
       {renderMainContent()}
 
+      {showModal && (
       <Modal
         visible={showModal}
         transparent
@@ -1191,6 +1192,7 @@ export const CheckInCard: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       {/* Unfreeze Animation Modal */}
       {showUnfreezeAnimation && (

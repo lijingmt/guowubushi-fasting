@@ -508,6 +508,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         )}
       </View>
 
+      {showTierModal && (
       <Modal
         visible={showTierModal}
         transparent
@@ -869,7 +870,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
           </View>
         </View>
       </Modal>
+      )}
 
+      {showStageModal && (
       <Modal
         visible={showStageModal}
         transparent
@@ -1018,6 +1021,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
           </View>
         </View>
       </Modal>
+      )}
     </>
   );
 };

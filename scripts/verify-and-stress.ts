@@ -19590,6 +19590,44 @@ async function main() {
     }
   );
 
+  await runSection(
+    '360. Sprint 268 — Conditional Mounts for All 7 Home-Tab Inline Modals (SundialCompassCard, HomeScreen, CheckInCard)',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const sundialSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        sundialSrc.includes('{showTierModal && (') &&
+          sundialSrc.includes('{showStageModal && ('),
+        'SundialCompassCard.tsx missing conditional mounts on showTierModal or showStageModal'
+      );
+
+      const homeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/HomeScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        homeSrc.includes('{showCalorieModal && (') &&
+          homeSrc.includes('{showWaterModal && (') &&
+          homeSrc.includes('{showSharePreview && (') &&
+          homeSrc.includes('{showShareCardModal && ('),
+        'HomeScreen.tsx missing conditional mounts on one of its 4 inline modals'
+      );
+
+      const checkInSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/CheckInCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        checkInSrc.includes('{showModal && (') &&
+          checkInSrc.includes('{showUnfreezeAnimation && ('),
+        'CheckInCard.tsx missing conditional mounts on showModal or showUnfreezeAnimation'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

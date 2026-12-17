@@ -1520,6 +1520,7 @@ export const HomeScreen: React.FC = () => {
       )}
 
       {/* Calorie Goal Edit Modal */}
+      {showCalorieModal && (
       <Modal
         visible={showCalorieModal}
         transparent
@@ -1587,8 +1588,10 @@ export const HomeScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       {/* Water Goal Edit Modal */}
+      {showWaterModal && (
       <Modal
         visible={showWaterModal}
         transparent
@@ -1656,8 +1659,10 @@ export const HomeScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       {/* Share Preview Modal (Web) */}
+      {showSharePreview && (
       <Modal
         visible={showSharePreview}
         transparent={true}
@@ -1717,8 +1722,10 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* Share Card Modal (Native) */}
+      {showShareCardModal && (
       <Modal
         visible={showShareCardModal}
         transparent={true}
@@ -1879,6 +1886,7 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
     </ScrollView>
 
