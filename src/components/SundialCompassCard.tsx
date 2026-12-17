@@ -574,7 +574,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
             <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: vs(430) }}>
               {modalTab === 'tier' ? (
                 <>
-                  <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  <Text accessibilityRole="header" style={[styles.modalSub, { color: colors.textSecondary }]}>
                     {isZh
                       ? `${isHant ? '已完成' : '已完成'} ${stats.completedDays} ${isHant ? '天' : '天'} · ${isHant ? '推薦' : '推荐'}：${zhText(FASTING_TIERS[recommendedTier].nameZh)}`
                       : isEs
@@ -634,7 +634,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                     ]}
                   >
                     <View style={styles.tierOptionTop}>
-                      <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
+                      <Text accessibilityRole="header" style={[styles.tierOptionTitle, { color: colors.text }]}>
                         {isZh ? (isHant ? '🎯 自定義每日止食與斷食窗' : '🎯 自定义每日止食与断食窗') : isEs ? '🎯 Ventana Diaria Libre' : tx(language, "🎯 Custom Daily Window")}
                       </Text>
                       <View style={[styles.unlockTag, { backgroundColor: safeHexAlpha(colors.primary, '18') }]}>
@@ -1001,7 +1001,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                 })
               ) : (
                 <>
-                  <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  <Text accessibilityRole="header" style={[styles.modalSub, { color: colors.textSecondary }]}>
                     {isZh
                       ? (isHant ? '純淨斷食（0 熱量、不引起胰島素波動）可保留自噬收益' : '纯净断食（0 热量、不引起胰岛素波动）可保留自噬收益')
                       : isEs

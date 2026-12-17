@@ -185,7 +185,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(
                   ? `🪷 ANCLA ÚNICA · 100% GRATIS · RACHA ${stillMindProgress.consecutiveDays}/7 DÍAS`
                   : txf(language, "🪷 ONE ANCHOR · 100% FREE · {0}/7D", stillMindProgress.consecutiveDays)}
               </Text>
-              <Text style={[styles.title, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                 {isHant
                   ? '7 日「一念代萬念 · 一念不生」'
                   : isZh

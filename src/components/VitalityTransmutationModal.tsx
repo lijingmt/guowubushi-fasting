@@ -355,7 +355,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   ? tx(language, "🌸 FEMALE CYCLE-SAFE · BREATH-HOLD DISABLED")
                   : txf(language, "🌅 MALE URGE SURFING · {0}D STREAK", vitalityStats.currentStreak)}
               </Text>
-              <Text style={[styles.title, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                 {isHant
                   ? !maleResetAllowed
                     ? '女性生理安全護航'

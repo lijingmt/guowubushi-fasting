@@ -303,7 +303,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
             ]}
           >
             <View style={styles.headerRow}>
-              <Text style={[styles.headerTitle, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]}>
                 {isHant
                   ? '清修會員 · 分層定制與奉茶'
                   : isZh
@@ -839,7 +839,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
             >
               <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
               <Text style={styles.thankIcon}>🍵</Text>
-              <Text style={[styles.thankTitle, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.thankTitle, { color: colors.text }]}>
                 {isHant ? '感恩奉茶 · 清心同修' : isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : tx(language, "Thank You for the Tea")}
               </Text>
               <Text style={[styles.thankBody, { color: colors.textSecondary }]}>

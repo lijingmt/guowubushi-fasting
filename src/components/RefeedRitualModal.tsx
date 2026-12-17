@@ -205,7 +205,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
             </TouchableOpacity>
           </View>
 
-          <Text style={[styles.title, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
             {isZh ? zhText(plan.headlineZh) : isEs ? plan.headlineEs : tx(language, plan.headlineEn)}
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>

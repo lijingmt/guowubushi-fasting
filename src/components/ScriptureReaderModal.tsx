@@ -537,7 +537,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: rl.isNarrowCover ? '100%' : 0 }}>
             <ZenIcon name="scroll" size={20} color={colors.primary} />
             <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+              <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                 {isZh ? zhInsight(doc.titleZh) : `${doc.titleZh} · ${tx(language, doc.titleEn)}`}
               </Text>
               <Text numberOfLines={1} style={[styles.subtitle, { color: colors.textSecondary }]}>

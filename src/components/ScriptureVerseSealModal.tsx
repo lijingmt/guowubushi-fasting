@@ -174,7 +174,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = R
               </View>
             </View>
 
-            <Text style={styles.classicTitle}>{title}</Text>
+            <Text accessibilityRole="header" style={styles.classicTitle}>{title}</Text>
             <Text style={styles.verseQuote}>
               「{isZh ? zhInsight(gatha.verseZh) : tx(language, gatha.verseEn)}」
             </Text>

@@ -25862,6 +25862,31 @@ async function main() {
     }
   );
 
+  // 530. Modal Components Batch 2 & 100% Modal Component VoiceOver Headings Invariant
+  await runSection(
+    '530. Modal Components Batch 2 & 100% Modal Component VoiceOver Headings Invariant',
+    async () => {
+      const compDir = path.join(process.cwd(), 'src/components');
+      const modalComps = fs
+        .readdirSync(compDir)
+        .filter((f) => f.endsWith('.tsx'))
+        .filter((f) => fs.readFileSync(path.join(compDir, f), 'utf8').includes('<Modal'))
+        .sort();
+
+      const missing: string[] = [];
+      for (const f of modalComps) {
+        const src = fs.readFileSync(path.join(compDir, f), 'utf8');
+        if (!src.includes('accessibilityRole="header"')) {
+          missing.push(f);
+        }
+      }
+
+      assert.strictEqual(modalComps.length, 19, `Expected 19 modal components, found ${modalComps.length}`);
+      assert.deepStrictEqual(missing, [], `Modal components missing accessibilityRole="header": ${missing.join(', ')}`);
+      console.log(`   -> Verified accessibilityRole="header" across all ${modalComps.length} modal components`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

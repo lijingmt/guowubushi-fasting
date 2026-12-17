@@ -216,7 +216,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = React.mem
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: 0 }}>
               <ZenIcon name="scroll" size={20} color={colors.primary} />
               <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+                <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                   {isHant
                     ? '經典聽經覆蓋 · 排行榜'
                     : isZh

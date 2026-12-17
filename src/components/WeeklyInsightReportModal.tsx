@@ -166,7 +166,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
               <View style={styles.posterTop}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1, minWidth: 0 }}>
                   <ZenIcon name="lotus" size={18} color="#265947" />
-                  <Text style={styles.brandText} numberOfLines={1}>
+                  <Text accessibilityRole="header" style={styles.brandText} numberOfLines={1}>
                     {isHant
                       ? '過午不食 · 週度身心洞察'
                       : isZh
