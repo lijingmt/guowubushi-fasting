@@ -8396,6 +8396,65 @@ async function main() {
     );
   });
 
+  await runSection('146. Sprint 54: 100% Component-Wide VoiceOver A11y Audit + Final 6 Components Polish', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const compDir = path.join(rootDir, 'src/components');
+    const compFiles = fs.readdirSync(compDir).filter((f) => f.endsWith('.tsx'));
+    for (const file of compFiles) {
+      const src = fs.readFileSync(path.join(compDir, file), 'utf8');
+      const toCount = (src.match(/<TouchableOpacity\b/g) || []).length;
+      const roleCount = (src.match(/accessibilityRole=/g) || []).length;
+      if (toCount > 0) {
+        assert.ok(
+          roleCount >= toCount,
+          `${file} has ${toCount} <TouchableOpacity> controls but only ${roleCount} accessibilityRole= annotations`
+        );
+      }
+    }
+
+    const incenseSrc = fs.readFileSync(path.join(compDir, 'IncenseBurnTimer.tsx'), 'utf8');
+    assert.ok(
+      incenseSrc.includes('accessibilityRole="button"') && incenseSrc.includes("fontVariant: ['tabular-nums']"),
+      'IncenseBurnTimer missing button VoiceOver role or tabular-nums'
+    );
+
+    const timelineSrc = fs.readFileSync(path.join(compDir, 'PhysiologicalTimelineCard.tsx'), 'utf8');
+    assert.ok(
+      timelineSrc.includes('accessibilityRole="tablist"') &&
+      timelineSrc.includes('accessibilityRole="tab"') &&
+      timelineSrc.includes("fontVariant: ['tabular-nums']"),
+      'PhysiologicalTimelineCard missing tablist/tab roles or tabular-nums'
+    );
+
+    const quickPickerSrc = fs.readFileSync(path.join(compDir, 'ScriptureQuickPicker.tsx'), 'utf8');
+    assert.ok(
+      quickPickerSrc.includes('accessibilityRole="tablist"') && quickPickerSrc.includes('accessibilityRole="tab"'),
+      'ScriptureQuickPicker missing tablist/tab VoiceOver roles'
+    );
+
+    const shareSrc = fs.readFileSync(path.join(compDir, 'MeditationShareCard.tsx'), 'utf8');
+    assert.ok(
+      shareSrc.includes('accessibilityState={{ busy: isSharing, disabled: isSharing }}'),
+      'MeditationShareCard missing busy/disabled VoiceOver state on Share CTA'
+    );
+
+    const timerSrc = fs.readFileSync(path.join(compDir, 'FastingTimerCard.tsx'), 'utf8');
+    assert.ok(
+      timerSrc.includes('accessibilityRole="checkbox"') &&
+      (timerSrc.match(/marginBottom:\s*Math\.max\(0,\s*insets\.bottom\)/g) || []).length >= 2,
+      'FastingTimerCard missing checkbox VoiceOver roles or disclaimer/setup safe-area insets'
+    );
+
+    const sundialSrc = fs.readFileSync(path.join(compDir, 'SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      sundialSrc.includes('accessibilityRole="radio"') &&
+      sundialSrc.includes('accessibilityRole="tablist"') &&
+      sundialSrc.includes('accessibilityRole="tab"') &&
+      sundialSrc.includes('accessibilityRole="button"'),
+      'SundialCompassCard missing radio/tablist/tab/button VoiceOver roles'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

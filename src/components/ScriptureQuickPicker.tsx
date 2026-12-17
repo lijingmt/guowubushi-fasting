@@ -161,12 +161,16 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
         </View>
       )}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
         {MEDITATION_SCRIPTURES.map((item) => {
           const active = scriptureId === item.id;
+          const label = getScriptureShortLabel(item, language);
           return (
             <TouchableOpacity
               key={item.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={label}
               onPress={() => {
                 Haptics.selectionAsync();
                 onSelectScripture(item.id);
@@ -188,7 +192,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
                   color: active ? accent : colors.textSecondary,
                 }}
               >
-                {getScriptureShortLabel(item, language)}
+                {label}
               </Text>
             </TouchableOpacity>
           );
@@ -214,12 +218,16 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
           >
             {scriptureUi.mokugyoTempoLabel}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
             {MOKUGYO_TEMPO_OPTIONS.map((t) => {
               const active = mokugyoTempo === t.id;
+              const tempoLabel = getMokugyoTempoLabel(t, language);
               return (
                 <TouchableOpacity
                   key={t.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={tempoLabel}
                   onPress={() => {
                     Haptics.selectionAsync();
                     onSelectTempo(t.id);
@@ -241,7 +249,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
                       color: active ? accent : colors.textSecondary,
                     }}
                   >
-                    {getMokugyoTempoLabel(t, language)}
+                    {tempoLabel}
                   </Text>
                 </TouchableOpacity>
               );

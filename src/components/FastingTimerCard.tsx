@@ -552,6 +552,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               ].map((step) => (
                 <TouchableOpacity
                   key={step.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={step.label}
                   onPress={() => {
                     Haptics.selectionAsync();
                     const now = Date.now();
@@ -568,19 +570,22 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     backgroundColor: colors.backgroundSecondary,
                   }}
                 >
-                  <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.primary }}>{step.label}</Text>
+                  <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>{step.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
               {(language === 'zh' || language === 'zh-Hant') ? '目标断食时长' : tx(language, "Target Duration")}
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
               {[14, 16, 18, 20, 24].map((h) => {
                 const active = draftDurationHours === h;
                 return (
                   <TouchableOpacity
                     key={h}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${h}h`}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setDraftDurationHours(h);
@@ -594,7 +599,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                       backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
                     }}
                   >
-                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: active ? colors.primary : colors.textSecondary }}>
+                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.textSecondary }}>
                       {h}h
                     </Text>
                   </TouchableOpacity>
@@ -701,6 +706,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
   colors,
   language,
 }) => {
+  const insets = useSafeAreaInsets();
   const [allChecked, setAllChecked] = useState(false);
   const [checkboxes, setCheckboxes] = useState({
     healthRisk: false,
@@ -798,7 +804,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
-        <View style={[styles.disclaimerContent, { backgroundColor: colors.card }]}>
+        <View style={[styles.disclaimerContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
           <Text style={[styles.disclaimerTitle, { color: colors.text }]}>{terms.title}</Text>
           <Text style={[styles.disclaimerSubtitle, { color: colors.textSecondary }]}>
             {terms.subtitle}
@@ -848,6 +854,8 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
             {/* Checkboxes */}
             <View style={styles.disclaimerCheckboxes}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={terms.agreeAll}
                 style={[styles.agreeAllButton, { backgroundColor: colors.primary + '15', borderColor: colors.primary }]}
                 onPress={handleAgreeAll}
               >
@@ -883,12 +891,20 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
           {/* Buttons */}
           <View style={styles.disclaimerButtons}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={terms.decline}
               style={[styles.disclaimerButton, styles.declineButton, { backgroundColor: colors.backgroundSecondary }]}
-              onPress={onClose}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
             >
               <Text style={[styles.disclaimerButtonText, { color: colors.text }]}>{terms.decline}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !allChecked }}
+              accessibilityLabel={terms.agree}
               style={[
                 styles.disclaimerButton,
                 styles.agreeButton,
@@ -913,7 +929,13 @@ const DisclaimerCheckbox: React.FC<{
   text: string;
   colors: any;
 }> = ({ checked, onPress, text, colors }) => (
-  <TouchableOpacity style={styles.disclaimerCheckboxRow} onPress={onPress}>
+  <TouchableOpacity
+    accessibilityRole="checkbox"
+    accessibilityState={{ checked }}
+    accessibilityLabel={text}
+    style={styles.disclaimerCheckboxRow}
+    onPress={onPress}
+  >
     <View style={[styles.disclaimerCheckbox, checked && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
       {checked && <Text style={styles.disclaimerCheckmark}>✓</Text>}
     </View>
@@ -944,6 +966,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   isBillingEnabled,
   onRequirePro,
 }) => {
+  const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
@@ -1019,16 +1042,19 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
       onRequestClose={handleClose}
     >
       <View style={styles.modalOverlay}>
-        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
           <Text style={[styles.modalTitle, { color: colors.text }]}>{getModalTitle()}</Text>
 
-          <View style={styles.hoursGrid}>
+          <View accessibilityRole="tablist" style={styles.hoursGrid}>
             {EXTENDED_FASTING_PROTOCOLS.map((proto) => {
               const locked = proto.requiresPro && isBillingEnabled && !isProUnlocked;
               const selected = selectedHours === proto.hours;
               return (
                 <TouchableOpacity
                   key={proto.hours}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${proto.hours}h`}
                   style={[
                     styles.hourButton,
                     selected
@@ -1081,6 +1107,9 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
           </View>
 
           <TouchableOpacity
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: warningAcknowledged }}
+            accessibilityLabel={getAcknowledgeText()}
             style={styles.checkboxRow}
             onPress={() => {
               Haptics.selectionAsync();
@@ -1095,12 +1124,20 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
 
           <View style={styles.modalButtons}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.modalButton, styles.cancelModalButton, { backgroundColor: colors.backgroundSecondary }]}
-              onPress={handleClose}
+              onPress={() => {
+                Haptics.selectionAsync();
+                handleClose();
+              }}
             >
               <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !warningAcknowledged }}
+              accessibilityLabel={getStartText()}
               style={[
                 styles.modalButton,
                 styles.startModalButton,
@@ -1241,6 +1278,7 @@ const styles = StyleSheet.create({
   hourButtonText: {
     fontSize: fs(16),
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   warningBox: {
     borderRadius: rs(12),

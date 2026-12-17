@@ -78,6 +78,8 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={isZh ? '一炷沉香 · 轻触炉身窥余时' : tx(language, "Incense Mode · Tap censer to peek")}
       activeOpacity={0.9}
       onPress={() => {
         Haptics.selectionAsync();
@@ -166,7 +168,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
         )}
       </View>
 
-      <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginTop: vs(2) }}>
+      <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.textSecondary, marginTop: vs(2) }}>
         {peekTime
           ? isZh
             ? `尚余香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`

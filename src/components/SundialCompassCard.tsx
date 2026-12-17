@@ -172,6 +172,16 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
             </Text>
           </View>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={
+              daySchedule.status === 'paused'
+                ? isZh ? '护航暂停中' : isEs ? 'En Pausa' : tx(language, "Paused ▾")
+                : daySchedule.status === 'rest'
+                ? isZh ? '弹性休养日' : isEs ? 'Día Libre' : tx(language, "Rest Day ▾")
+                : isZh
+                ? `${rhythm.tier.nameZh} (${rhythm.tier.ratio})`
+                : `${rhythm.tier.ratio} · ${formatClockHour(rhythm.tier.cutoffHour, false)}`
+            }
             style={[styles.tierPill, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
             onPress={() => {
               Haptics.selectionAsync();
@@ -276,6 +286,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
 
             <View style={styles.actionsRow}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={
+                  rhythm.hasActiveTimer
+                    ? isZh ? '计时中' : isEs ? 'Activo' : tx(language, "Timer")
+                    : isZh ? '单次断食' : isEs ? 'Reloj' : tx(language, "Timer")
+                }
                 style={[styles.actionBtn, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -289,6 +305,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '节气日签' : isEs ? 'Postal' : tx(language, "Poster")}
                 style={[styles.posterBtn, { borderColor: colors.warning, backgroundColor: colors.warning + '14' }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -300,6 +318,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '抗饿急救' : isEs ? 'SOS' : tx(language, "SOS")}
                 style={[styles.rescueBtn, { borderColor: colors.error, backgroundColor: colors.error + '12' }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -314,13 +334,16 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
           </View>
         </View>
 
-        <View style={styles.stageTrackRow}>
+        <View accessibilityRole="tablist" style={styles.stageTrackRow}>
           {STAGE_ORDER.map((item, idx) => {
             const active = rhythm.mode === 'fasting' && idx === rhythm.stage.index;
             const passed = rhythm.mode === 'fasting' && idx < rhythm.stage.index;
             return (
               <TouchableOpacity
                 key={item.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${item.hours} ${isZh ? item.zh : isEs ? item.es : tx(language, item.en)}`}
                 style={[
                   styles.stageChip,
                   {
@@ -363,6 +386,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
           })}
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={isZh ? '点击阶段看代谢机理 · 断食期可饮白名单 ⓘ' : isEs ? 'Toca cada fase · Guía de bebidas limpias ⓘ' : tx(language, "Tap any stage for science · Clean-fast drink guide ⓘ")}
           style={styles.stageGuideHintRow}
           onPress={() => {
             Haptics.selectionAsync();
@@ -378,6 +403,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
 
         {onOpenQiZheng && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '24h流注' : isEs ? 'Reloj 24h' : tx(language, "24h Dial ›")}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -471,6 +498,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                     return (
                       <TouchableOpacity
                         key={tierId}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        accessibilityLabel={isZh ? tier.nameZh : isEs ? tier.nameEs : tx(language, tier.nameEn)}
                         style={[
                           styles.tierOption,
                           {
@@ -631,6 +661,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                       return (
                         <TouchableOpacity
                           key={w.day}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${isZh ? w.zh : isEs ? w.es : tx(language, w.en)} ${shortVal}`}
                           style={[
                             styles.weekdayCell,
                             {
@@ -641,7 +673,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           onPress={() => cycleWeekday(w.day)}
                         >
                           <Text style={[styles.weekdayName, { color: colors.text }]}>{isZh ? w.zh : isEs ? w.es : tx(language, w.en)}</Text>
-                          <Text style={[styles.weekdayVal, { color: val === 'rest' ? colors.info : colors.primary }]}>
+                          <Text style={[styles.weekdayVal, { color: val === 'rest' ? colors.info : colors.primary, fontVariant: ['tabular-nums'] }]}>
                             {shortVal}
                           </Text>
                         </TouchableOpacity>
@@ -652,12 +684,16 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                   <Text style={[styles.flexTitle, { color: colors.text, marginTop: vs(12) }]}>
                     {isZh ? '护航请假暂停（保留连胜记录）' : isEs ? 'Pausa Protectora (Conserva tu Racha)' : tx(language, "Pause Pass (Protect Streak)")}
                   </Text>
-                  <View style={styles.reasonWrap}>
+                  <View accessibilityRole="tablist" style={styles.reasonWrap}>
                     {PAUSE_REASONS.map((r) => {
                       const active = pauseReason === r.id;
+                      const reasonLabel = isZh ? r.labelZh : isEs ? r.labelEs : tx(language, r.labelEn);
                       return (
                         <TouchableOpacity
                           key={r.id}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: active }}
+                          accessibilityLabel={reasonLabel}
                           style={[
                             styles.reasonChip,
                             {
@@ -665,22 +701,29 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                               borderColor: active ? colors.primary : colors.border,
                             },
                           ]}
-                          onPress={() => setPauseReason(r.id)}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setPauseReason(r.id);
+                          }}
                         >
                           <Text style={[styles.reasonText, { color: active ? colors.primary : colors.text }]}>
-                            {r.icon} {isZh ? r.labelZh : isEs ? r.labelEs : tx(language, r.labelEn)}
+                            {r.icon} {reasonLabel}
                           </Text>
                         </TouchableOpacity>
                       );
                     })}
                   </View>
 
-                  <View style={styles.daysRow}>
+                  <View accessibilityRole="tablist" style={styles.daysRow}>
                     {([1, 3, 7] as const).map((d) => {
                       const active = pauseDays === d;
+                      const dayLabel = isZh ? `${d} 天` : `${d}d`;
                       return (
                         <TouchableOpacity
                           key={d}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: active }}
+                          accessibilityLabel={dayLabel}
                           style={[
                             styles.dayPickBtn,
                             {
@@ -688,10 +731,13 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                               borderColor: active ? colors.primary : colors.border,
                             },
                           ]}
-                          onPress={() => setPauseDays(d)}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setPauseDays(d);
+                          }}
                         >
-                          <Text style={{ fontSize: fs(12), fontWeight: '700', color: active ? '#FFF' : colors.text }}>
-                            {isZh ? `${d} 天` : `${d}d`}
+                          <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: active ? '#FFF' : colors.text }}>
+                            {dayLabel}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -699,13 +745,23 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                   </View>
 
                   {settings.pausePass?.active ? (
-                    <TouchableOpacity style={[styles.pauseActionBtn, { backgroundColor: colors.error }]} onPress={cancelPause}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={isZh ? '提前结束护航暂停' : isEs ? 'Finalizar Pausa Antes' : tx(language, "End Pause Early")}
+                      style={[styles.pauseActionBtn, { backgroundColor: colors.error }]}
+                      onPress={cancelPause}
+                    >
                       <Text style={styles.pauseActionText}>
                         {isZh ? '提前结束护航暂停' : isEs ? 'Finalizar Pausa Antes' : tx(language, "End Pause Early")}
                       </Text>
                     </TouchableOpacity>
                   ) : (
-                    <TouchableOpacity style={[styles.pauseActionBtn, { backgroundColor: colors.info }]} onPress={activatePause}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={isZh ? `开启 ${pauseDays} 天护航暂停` : isEs ? `Activar Pausa de ${pauseDays} días` : txf(language, "Activate {0}-Day Pause", pauseDays)}
+                      style={[styles.pauseActionBtn, { backgroundColor: colors.info }]}
+                      onPress={activatePause}
+                    >
                       <Text style={styles.pauseActionText}>
                         {isZh ? `开启 ${pauseDays} 天护航暂停` : isEs ? `Activar Pausa de ${pauseDays} días` : txf(language, "Activate {0}-Day Pause", pauseDays)}
                       </Text>
@@ -777,8 +833,14 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                   return (
                     <TouchableOpacity
                       key={g.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: focused }}
+                      accessibilityLabel={isZh ? g.titleZh : isEs ? g.titleEs : tx(language, g.titleEn)}
                       activeOpacity={0.85}
-                      onPress={() => setSelectedStageId(g.id)}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelectedStageId(g.id);
+                      }}
                       style={[
                         styles.tierOption,
                         {

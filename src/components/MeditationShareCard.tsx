@@ -635,12 +635,18 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
           {/* Bottom Actions */}
           <View style={styles.actionsRow}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={copy.cancelBtn}
+              accessibilityState={{ disabled: isSharing }}
               style={[
                 styles.actionBtn,
                 styles.cancelBtn,
                 { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
               ]}
-              onPress={onClose}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               disabled={isSharing}
             >
               <Text style={[styles.cancelBtnText, { color: colors.text }]}>
@@ -649,6 +655,9 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={copy.shareBtn}
+              accessibilityState={{ busy: isSharing, disabled: isSharing }}
               style={[
                 styles.actionBtn,
                 styles.shareBtn,

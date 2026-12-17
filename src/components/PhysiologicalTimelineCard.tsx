@@ -98,7 +98,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
             },
           ]}
         />
-        <View style={styles.nodesRow}>
+        <View accessibilityRole="tablist" style={styles.nodesRow}>
           {progress.nodes.map((node, index) => {
             const reached = elapsedHours >= node.hourThreshold;
             const isActive = index === progress.activeNodeIndex;
@@ -107,6 +107,9 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
             return (
               <TouchableOpacity
                 key={node.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${node.id} · ${getSubtitle(node)}`}
                 style={styles.nodeItem}
                 activeOpacity={0.75}
                 onPress={() => {
@@ -222,10 +225,12 @@ const styles = StyleSheet.create({
   pctBadgeText: {
     fontSize: fs(11),
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   nextCountdown: {
     fontSize: fs(11.5),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
     marginTop: vs(4),
     marginBottom: vs(10),
   },
@@ -269,6 +274,7 @@ const styles = StyleSheet.create({
   },
   nodeHour: {
     fontSize: fs(10.5),
+    fontVariant: ['tabular-nums'],
     marginTop: vs(4),
   },
   nodeShortTitle: {
