@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   Alert,
@@ -3277,6 +3278,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         visible={readerModalVisible}
         animationType="slide"
         presentationStyle="pageSheet"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setReaderModalVisible(false)}
       >
         <View

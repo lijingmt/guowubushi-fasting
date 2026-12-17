@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -352,6 +353,7 @@ export const HistoryScreen: React.FC = () => {
           transparent
           statusBarTranslucent
           animationType="fade"
+          supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => setEditingFast(null)}
         >
           <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>

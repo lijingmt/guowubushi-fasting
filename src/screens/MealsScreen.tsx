@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   View,
   Text,
@@ -1326,6 +1327,7 @@ export const MealsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="slide"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowAddModal(false)}
       >
         <KeyboardAvoidingView
@@ -1687,6 +1689,7 @@ export const MealsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="slide"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowBarcodeModal(false)}
       >
         <KeyboardAvoidingView

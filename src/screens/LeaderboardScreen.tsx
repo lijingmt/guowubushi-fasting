@@ -37,7 +37,7 @@ import {
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
 import { PractitionerCardModal } from '../components/PractitionerCardModal';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import type { LeaderboardEntry } from '../types';
 
 type Category = 'fasting' | 'meditation';
@@ -1379,6 +1379,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           transparent
           statusBarTranslucent
           animationType="fade"
+          supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => setNicknameModalVisible(false)}
         >
         <KeyboardAvoidingView

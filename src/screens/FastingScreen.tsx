@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import { ActivityIndicator, View, Text, StyleSheet, ScrollView, Pressable, TouchableOpacity, Modal, Platform, Share, RefreshControl } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { FastingTimerCard } from '../components/FastingTimerCard';
@@ -419,6 +420,7 @@ export const FastingScreen: React.FC = () => {
         transparent={true}
         statusBarTranslucent
         animationType="slide"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowSharePreview(false)}
       >
         <View style={styles.sharePreviewOverlay}>
@@ -558,6 +560,7 @@ export const FastingScreen: React.FC = () => {
         transparent={true}
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareCardModal(false)}
       >
         <View style={styles.shareCardModalOverlay}>

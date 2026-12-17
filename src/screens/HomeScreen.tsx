@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { KeyboardAvoidingView, Pressable, View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
@@ -1624,6 +1624,7 @@ export const HomeScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowCalorieModal(false)}
       >
         <KeyboardAvoidingView
@@ -1696,6 +1697,7 @@ export const HomeScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowWaterModal(false)}
       >
         <KeyboardAvoidingView
@@ -1768,6 +1770,7 @@ export const HomeScreen: React.FC = () => {
         transparent={true}
         statusBarTranslucent
         animationType="slide"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowSharePreview(false)}
       >
         <View style={styles.sharePreviewOverlay}>
@@ -1831,6 +1834,7 @@ export const HomeScreen: React.FC = () => {
         transparent={true}
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareCardModal(false)}
       >
         <View style={styles.shareCardModalOverlay}>

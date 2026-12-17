@@ -25249,6 +25249,33 @@ async function main() {
     }
   );
 
+  // 508. Screen Modals Batch 1 ALL_MODAL_ORIENTATIONS Parity
+  await runSection(
+    '508. Screen Modals Batch 1 ALL_MODAL_ORIENTATIONS Parity',
+    async () => {
+      const screenBatch1 = [
+        { file: 'BedtimeListeningScreen.tsx', count: 1 },
+        { file: 'FastingScreen.tsx', count: 2 },
+        { file: 'HistoryScreen.tsx', count: 1 },
+        { file: 'HomeScreen.tsx', count: 4 },
+        { file: 'LeaderboardScreen.tsx', count: 1 },
+        { file: 'MealsScreen.tsx', count: 2 },
+      ];
+      for (const item of screenBatch1) {
+        const src = fs.readFileSync(
+          path.join(process.cwd(), 'src/screens', item.file),
+          'utf8'
+        );
+        const matches = src.match(/supportedOrientations=\{ALL_MODAL_ORIENTATIONS\}/g) || [];
+        assert.strictEqual(
+          matches.length,
+          item.count,
+          `${item.file} expected ${item.count} supportedOrientations={ALL_MODAL_ORIENTATIONS}, got ${matches.length}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
