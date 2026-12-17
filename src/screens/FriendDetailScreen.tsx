@@ -53,6 +53,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [cheered, setCheered] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cheeringRef = useRef(false);
 
   useEffect(
     () => () => {
@@ -91,7 +92,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     [onlineUsers, friendId]
   );
   const isOnline = Boolean(onlineUser);
-  const isLoadingRemote = !stats && !statsNotFoundMap[friendId];
+  const isLoadingRemote = Boolean(friendId) && !stats && !statsNotFoundMap[friendId];
   const alreadyEncouragedToday =
     cheered || (retentionState.friendEncouragementsSent[today] || []).includes(friendId);
 
@@ -144,12 +145,15 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
 
   useEffect(() => {
     setCheered(false);
+    cheeringRef.current = false;
+    if (!friendId) return;
     getFriendStats(friendId);
   }, [friendId, getFriendStats]);
 
   const onRefresh = useCallback(() => {
+    if (!friendId) return;
     setRefreshing(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     getFriendStats(friendId);
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = setTimeout(() => {
@@ -159,14 +163,15 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   }, [friendId, getFriendStats]);
 
   const handleRemove = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (!friendId) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     Alert.alert(
       t.removeFriend,
       t.removeFriendConfirm,
       [
         { text: isZh ? '取消' : tx(language, 'Cancel'), style: 'cancel' },
         {
-          text: isZh ? '确定' : tx(language, 'OK'),
+          text: isHant ? '確定' : isZh ? '确定' : tx(language, 'OK'),
           style: 'destructive',
           onPress: () => {
             removeFriend(friendId);
@@ -180,28 +185,38 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   };
 
   const handleEncourage = async () => {
-    if (alreadyEncouragedToday) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!friendId || alreadyEncouragedToday || cheeringRef.current) return;
+    cheeringRef.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setCheered(true);
-    await sendFriendEncouragement(friendId, displayName, 'cheer');
+    try {
+      await sendFriendEncouragement(friendId, displayName, 'cheer');
+    } catch {
+      setCheered(false);
+    } finally {
+      cheeringRef.current = false;
+    }
   };
+
+  const safeStatNum = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0;
 
   const statItems = stats
     ? [
-        { label: isZh ? '连胜天数' : tx(language, 'Streak'), value: `${stats.streak}`, icon: '🔥' },
+        { label: isHant ? '連勝天數' : isZh ? '连胜天数' : tx(language, 'Streak'), value: `${safeStatNum(stats.streak)}`, icon: '🔥' },
         {
-          label: isZh ? '总打坐时长' : tx(language, 'Total Time'),
-          value: formatMeditationDurationParts(stats.totalMeditationMinutes, language).compact,
+          label: isHant ? '總打坐時長' : isZh ? '总打坐时长' : tx(language, 'Total Time'),
+          value: formatMeditationDurationParts(safeStatNum(stats.totalMeditationMinutes), language).compact,
           icon: '⏱️',
         },
-        { label: isZh ? '打坐次数' : tx(language, 'Sessions'), value: `${stats.meditationSessionCount}`, icon: '🧘' },
+        { label: isHant ? '打坐次數' : isZh ? '打坐次数' : tx(language, 'Sessions'), value: `${safeStatNum(stats.meditationSessionCount)}`, icon: '🧘' },
         {
-          label: isZh ? '最长单次' : tx(language, 'Longest'),
-          value: formatMeditationDurationParts(stats.longestMeditationSession, language).compact,
+          label: isHant ? '最長單次' : isZh ? '最长单次' : tx(language, 'Longest'),
+          value: formatMeditationDurationParts(safeStatNum(stats.longestMeditationSession), language).compact,
           icon: '🏆',
         },
-        { label: isZh ? '打坐天数' : tx(language, 'Days'), value: `${stats.totalMeditationDays}`, icon: '📅' },
-        { label: isZh ? '功德值' : tx(language, 'Merit'), value: `${stats.totalMerit}`, icon: '✨' },
+        { label: isHant ? '打坐天數' : isZh ? '打坐天数' : tx(language, 'Days'), value: `${safeStatNum(stats.totalMeditationDays)}`, icon: '📅' },
+        { label: isZh ? '功德值' : tx(language, 'Merit'), value: `${safeStatNum(stats.totalMerit)}`, icon: '✨' },
       ]
     : [];
 
@@ -276,7 +291,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       ) : (
         <Card variant="compact">
           <Text style={[styles.noStats, { color: colors.textSecondary }]}>
-            {isZh ? '对方未分享修行数据或当前不在线' : tx(language, 'Stats not available (user offline or not sharing)')}
+            {isHant ? '對方未分享修行數據或目前不在線' : isZh ? '对方未分享修行数据或当前不在线' : tx(language, 'Stats not available (user offline or not sharing)')}
           </Text>
         </Card>
       )}
@@ -301,6 +316,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
               : isZh
               ? '✨ 已随喜致意'
               : tx(language, 'Cheered')
+            : isHant
+            ? '鼓勵好友堅持今日修行'
             : isZh
             ? '鼓励好友坚持今日修行'
             : tx(language, 'Encourage today')
@@ -325,6 +342,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
               : isZh
               ? '✨ 已随喜致意'
               : tx(language, 'Cheered')
+            : isHant
+            ? '🙏 鼓勵好友堅持今日修行'
             : isZh
             ? '🙏 鼓励好友坚持今日修行'
             : tx(language, 'Encourage today')}

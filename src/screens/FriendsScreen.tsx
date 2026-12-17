@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  FlatList,
   Alert,
   ScrollView,
   Platform,
@@ -26,6 +25,7 @@ import {
   getUserShortTag,
   normalizeNicknameForCompare,
   resolvePractitionerName,
+  stripInvisibleChars,
 } from '../utils/leaderboardDisplay';
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
@@ -51,6 +51,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     giftRepairCard,
   } = useSocial();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
 
@@ -59,9 +60,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const [refreshing, setRefreshing] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const encouragingIdsRef = useRef<Set<string>>(new Set());
+  const giftingRef = useRef(false);
   const today = getLocalDateString();
   const encouragedToday = retentionState.friendEncouragementsSent[today] || [];
-  const canSendRequest = addCode.trim().length > 0;
+  const normalizedAddCode = stripInvisibleChars(addCode).trim();
+  const canSendRequest = normalizedAddCode.length > 0;
 
   const friendNameCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -89,7 +93,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (!isConnected) {
       connect();
     }
@@ -104,15 +108,15 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   }, [isConnected, connect, friends, getFriendStats]);
 
   const handleAddFriend = () => {
-    const code = addCode.trim();
+    const code = normalizedAddCode;
     if (!code) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (code === userId) {
-      Alert.alert(t.error, (language === 'zh' || language === 'zh-Hant') ? '不能加自己为好友' : tx(language, "Cannot add yourself"));
+      Alert.alert(t.error, isHant ? '不能加自己為好友' : isZh ? '不能加自己为好友' : tx(language, "Cannot add yourself"));
       return;
     }
     if (friends.find((f) => f.userId === code)) {
-      Alert.alert(t.error, (language === 'zh' || language === 'zh-Hant') ? '已经是好友了' : tx(language, "Already friends"));
+      Alert.alert(t.error, isHant ? '已經是好友了' : isZh ? '已经是好友了' : tx(language, "Already friends"));
       return;
     }
     sendFriendRequest(code);
@@ -121,24 +125,24 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   };
 
   const handleAccept = (requestId: string, fromUserId: string) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     respondToFriendRequest(requestId, fromUserId, true);
   };
 
   const handleReject = (requestId: string, fromUserId: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     respondToFriendRequest(requestId, fromUserId, false);
   };
 
   const handleRemoveFriend = (friendUserId: string, friendNickname: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     Alert.alert(
       t.removeFriend,
       t.removeFriendConfirm,
       [
-        { text: (language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel"), style: 'cancel' },
+        { text: isZh ? '取消' : tx(language, "Cancel"), style: 'cancel' },
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '确定' : tx(language, "OK"),
+          text: isHant ? '確定' : isZh ? '确定' : tx(language, "OK"),
           style: 'destructive',
           onPress: () => removeFriend(friendUserId),
         },
@@ -147,30 +151,56 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   };
 
   const handleEncourage = async (friendUserId: string, friendNickname: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await sendFriendEncouragement(friendUserId, friendNickname, 'cheer');
-    Alert.alert(
-      t.success,
-      (language === 'zh' || language === 'zh-Hant') ? `已鼓励 ${friendNickname || '好友'}，今日社交任务已记录。` : tx(language, "Encouragement sent.")
-    );
+    if (!friendUserId || encouragedToday.includes(friendUserId) || encouragingIdsRef.current.has(friendUserId)) {
+      return;
+    }
+    encouragingIdsRef.current.add(friendUserId);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    try {
+      await sendFriendEncouragement(friendUserId, friendNickname, 'cheer');
+      Alert.alert(
+        t.success,
+        isHant
+          ? `已鼓勵 ${friendNickname || '好友'}，今日社交任務已記錄。`
+          : isZh
+          ? `已鼓励 ${friendNickname || '好友'}，今日社交任务已记录。`
+          : tx(language, "Encouragement sent.")
+      );
+    } finally {
+      encouragingIdsRef.current.delete(friendUserId);
+    }
   };
 
   const handleGiftRepairCard = async (friendUserId: string, friendNickname: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (retentionState.repairCards <= 0) {
-      Alert.alert(
-        isZh ? '护航补签卡不足' : tx(language, "No Repair Cards"),
-        isZh ? '完成今日满星或里程碑即可获得护航补签卡。' : tx(language, "Earn repair cards from daily milestones first.")
-      );
-      return;
-    }
-    const ok = await giftRepairCard(friendUserId);
-    if (ok) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        t.success,
-        isZh ? `已向 ${friendNickname || '同修'} 赠送 1 张护航补签卡！` : txf(language, "Gifted 1 repair card to {0}!", friendNickname || 'Buddy')
-      );
+    if (!friendUserId || giftingRef.current) return;
+    giftingRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    try {
+      if (retentionState.repairCards <= 0) {
+        Alert.alert(
+          isHant ? '護航補簽卡不足' : isZh ? '护航补签卡不足' : tx(language, "No Repair Cards"),
+          isHant
+            ? '完成今日滿星或里程碑即可獲得護航補簽卡。'
+            : isZh
+            ? '完成今日满星或里程碑即可获得护航补签卡。'
+            : tx(language, "Earn repair cards from daily milestones first.")
+        );
+        return;
+      }
+      const ok = await giftRepairCard(friendUserId);
+      if (ok) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        Alert.alert(
+          t.success,
+          isHant
+            ? `已向 ${friendNickname || '同修'} 贈送 1 張護航補簽卡！`
+            : isZh
+            ? `已向 ${friendNickname || '同修'} 赠送 1 张护航补签卡！`
+            : txf(language, "Gifted 1 repair card to {0}!", friendNickname || 'Buddy')
+        );
+      }
+    } finally {
+      giftingRef.current = false;
     }
   };
 
@@ -195,9 +225,15 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         <TouchableOpacity
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel={isZh ? '☁️ 共修云端连接中 · 点击重连' : tx(language, 'Offline · Tap to reconnect')}
+          accessibilityLabel={
+            isHant
+              ? '☁️ 共修雲端連線中 · 點擊重連'
+              : isZh
+              ? '☁️ 共修云端连接中 · 点击重连'
+              : tx(language, 'Offline · Tap to reconnect')
+          }
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
             connect();
           }}
           style={[
@@ -206,7 +242,11 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           ]}
         >
           <Text style={[styles.offlineBannerText, { color: colors.textSecondary }]}>
-            {isZh ? '☁️ 共修云端连接中 · 点击重连' : tx(language, 'Offline · Tap to reconnect')}
+            {isHant
+              ? '☁️ 共修雲端連線中 · 點擊重連'
+              : isZh
+              ? '☁️ 共修云端连接中 · 点击重连'
+              : tx(language, 'Offline · Tap to reconnect')}
           </Text>
         </TouchableOpacity>
       )}
@@ -219,21 +259,28 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t.copyFriendCode}
+            accessibilityState={{ disabled: !userId }}
+            disabled={!userId}
             hitSlop={HIT_SLOP}
-            style={[styles.copyBtn, { backgroundColor: copiedCode ? colors.success : colors.primary }]}
+            style={[styles.copyBtn, { backgroundColor: copiedCode ? colors.success : colors.primary, opacity: userId ? 1 : 0.45 }]}
             onPress={async () => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              await Clipboard.setStringAsync(userId);
-              setCopiedCode(true);
-              if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-              copyTimerRef.current = setTimeout(() => {
-                copyTimerRef.current = null;
-                setCopiedCode(false);
-              }, 2000);
+              if (!userId) return;
+              try {
+                await Clipboard.setStringAsync(userId);
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                setCopiedCode(true);
+                if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                copyTimerRef.current = setTimeout(() => {
+                  copyTimerRef.current = null;
+                  setCopiedCode(false);
+                }, 2000);
+              } catch {
+                // ignore clipboard failure
+              }
             }}
           >
             <Text style={styles.copyBtnText}>
-              {copiedCode ? (isZh ? '✓ 已复制' : tx(language, 'Copied!')) : t.copyFriendCode}
+              {copiedCode ? (isHant ? '✓ 已複製' : isZh ? '✓ 已复制' : tx(language, 'Copied!')) : t.copyFriendCode}
             </Text>
           </TouchableOpacity>
         </View>
@@ -308,15 +355,17 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       <Card variant="compact" style={styles.sectionGap}>
         <View style={styles.buddyHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
-            🏮 {isZh ? '双人结伴过午挑战' : tx(language, "7-Day / 21-Day Buddy Pact")}
+            🏮 {isHant ? '雙人結伴過午挑戰' : isZh ? '双人结伴过午挑战' : tx(language, "7-Day / 21-Day Buddy Pact")}
           </Text>
           <Text style={[styles.buddyCardBadge, { color: colors.primary }]}>
-            {isZh ? `护航卡 ${retentionState.repairCards} 张` : txf(language, "{0} Cards", retentionState.repairCards)}
+            {isHant ? `護航卡 ${retentionState.repairCards} 張` : isZh ? `护航卡 ${retentionState.repairCards} 张` : txf(language, "{0} Cards", retentionState.repairCards)}
           </Text>
         </View>
         {buddyChallenges.length === 0 ? (
           <Text style={[styles.emptyText, { color: colors.textSecondary, paddingVertical: vs(10) }]}>
-            {isZh
+            {isHant
+              ? '在下方好友列表中點擊「7天結伴」，互相點亮今日過午心燈！'
+              : isZh
               ? '在下方好友列表中点击“7天结伴”，互相点亮今日过午心灯！'
               : tx(language, "Tap \"7d Pact\" on any friend below to co-light your daily fasting lamp!")}
           </Text>
@@ -334,10 +383,16 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               <View key={challenge.id} style={[styles.buddyRow, { borderColor: colors.border, backgroundColor: colors.backgroundSecondary }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.friendName, { color: colors.text }]}>
-                    {isZh ? `${challenge.durationDays}天过午搭子 · ${partnerName}` : txf(language, "{0}d Pact · {1}", challenge.durationDays, partnerName)}
+                    {isHant
+                      ? `${challenge.durationDays}天過午搭子 · ${partnerName}`
+                      : isZh
+                      ? `${challenge.durationDays}天过午搭子 · ${partnerName}`
+                      : txf(language, "{0}d Pact · {1}", challenge.durationDays, partnerName)}
                   </Text>
                   <Text style={[styles.friendStatus, { color: colors.textSecondary }]}>
-                    {isZh
+                    {isHant
+                      ? `你 ${myDates.length}/${challenge.durationDays} 天 ${myLitToday ? '🏮' : '·'} | 對方 ${partnerDates.length}/${challenge.durationDays} 天 ${partnerLitToday ? '🏮' : '·'}`
+                      : isZh
                       ? `你 ${myDates.length}/${challenge.durationDays} 天 ${myLitToday ? '🏮' : '·'} | 对方 ${partnerDates.length}/${challenge.durationDays} 天 ${partnerLitToday ? '🏮' : '·'}`
                       : txf(language, "You {0}/{1}d {2} | Partner {3}/{4}d {5}", myDates.length, challenge.durationDays, myLitToday ? '🏮' : '', partnerDates.length, challenge.durationDays, partnerLitToday ? '🏮' : '')}
                   </Text>
@@ -346,20 +401,22 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   accessibilityRole="button"
                   accessibilityLabel={
                     myLitToday
-                      ? (isZh ? '已点灯' : tx(language, "Lit"))
-                      : (isZh ? '点今日灯' : tx(language, "Light"))
+                      ? (isHant ? '已點燈' : isZh ? '已点灯' : tx(language, "Lit"))
+                      : (isHant ? '點今日燈' : isZh ? '点今日灯' : tx(language, "Light"))
                   }
                   accessibilityState={{ disabled: myLitToday }}
                   hitSlop={HIT_SLOP}
                   style={[styles.encourageBtn, { backgroundColor: myLitToday ? colors.divider : colors.primary }]}
                   disabled={myLitToday}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     lightBuddyLamp(partnerId, today);
                   }}
                 >
                   <Text style={[styles.encourageBtnText, { color: myLitToday ? colors.textSecondary : '#fff' }]}>
-                    {myLitToday ? (isZh ? '已点灯' : tx(language, "Lit")) : (isZh ? '点今日灯' : tx(language, "Light"))}
+                    {myLitToday
+                      ? (isHant ? '已點燈' : isZh ? '已点灯' : tx(language, "Lit"))
+                      : (isHant ? '點今日燈' : isZh ? '点今日灯' : tx(language, "Light"))}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -388,11 +445,15 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                 ? '🧘 正在打坐'
                 : `🧘 ${tx(language, 'Meditating now')}`
               : onlineUser.activity === 'fasting'
-              ? isZh
+              ? isHant
+                ? '🌙 正在過午'
+                : isZh
                 ? '🌙 正在过午'
                 : `🌙 ${tx(language, 'Fasting now')}`
               : onlineUser.activity === 'checkin'
-              ? isZh
+              ? isHant
+                ? '✅ 剛剛打卡'
+                : isZh
                 ? '✅ 刚刚打卡'
                 : `✅ ${tx(language, 'Practicing now')}`
               : t.onlineStatus;
@@ -450,57 +511,64 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     disabled={encouraged}
                   >
                     <Text style={[styles.encourageBtnText, { color: encouraged ? colors.textSecondary : '#fff' }]}>
-                      {encouraged ? (isZh ? '已鼓励' : tx(language, "Sent")) : (isZh ? '鼓励' : tx(language, "Cheer"))}
+                      {encouraged ? (isHant ? '已鼓勵' : isZh ? '已鼓励' : tx(language, "Sent")) : (isHant ? '鼓勵' : isZh ? '鼓励' : tx(language, "Cheer"))}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? `与 ${friendDisplayName} 7天结伴` : `${tx(language, "7d Pact")} · ${friendDisplayName}`}
+                    accessibilityLabel={isHant ? `與 ${friendDisplayName} 7天結伴` : isZh ? `与 ${friendDisplayName} 7天结伴` : `${tx(language, "7d Pact")} · ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '12' }]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       startBuddyChallenge(friend.userId, friendDisplayName, 7);
                       Alert.alert(
                         t.success,
-                        isZh ? `已和 ${friendDisplayName} 开启 7 天结伴过午挑战！` : tx(language, "Started 7-day buddy pact!")
+                        isHant
+                          ? `已和 ${friendDisplayName} 開啟 7 天結伴過午挑戰！`
+                          : isZh
+                          ? `已和 ${friendDisplayName} 开启 7 天结伴过午挑战！`
+                          : tx(language, "Started 7-day buddy pact!")
                       );
                     }}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.primary }]}>
-                      {isZh ? '7天结伴' : tx(language, "7d Pact")}
+                      {isHant ? '7天結伴' : isZh ? '7天结伴' : tx(language, "7d Pact")}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? `与 ${friendDisplayName} 21天结伴` : `${tx(language, "21d Pact")} · ${friendDisplayName}`}
+                    accessibilityLabel={isHant ? `與 ${friendDisplayName} 21天結伴` : isZh ? `与 ${friendDisplayName} 21天结伴` : `${tx(language, "21d Pact")} · ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.info, backgroundColor: colors.info + '12' }]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       startBuddyChallenge(friend.userId, friendDisplayName, 21);
                       Alert.alert(
                         t.success,
-                        isZh ? `已和 ${friendDisplayName} 开启 21 天结伴修行挑战！` : tx(language, "Started 21-day buddy pact!")
+                        isHant
+                          ? `已和 ${friendDisplayName} 開啟 21 天結伴修行挑戰！`
+                          : isZh
+                          ? `已和 ${friendDisplayName} 开启 21 天结伴修行挑战！`
+                          : tx(language, "Started 21-day buddy pact!")
                       );
                     }}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.info }]}>
-                      {isZh ? '21天结伴' : tx(language, "21d Pact")}
+                      {isHant ? '21天結伴' : isZh ? '21天结伴' : tx(language, "21d Pact")}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? `向 ${friendDisplayName} 赠护航卡` : `${tx(language, "Gift Card")} · ${friendDisplayName}`}
+                    accessibilityLabel={isHant ? `向 ${friendDisplayName} 贈護航卡` : isZh ? `向 ${friendDisplayName} 赠护航卡` : `${tx(language, "Gift Card")} · ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.warning, backgroundColor: colors.warning + '12' }]}
                     onPress={() => {
-                      Haptics.selectionAsync();
                       void handleGiftRepairCard(friend.userId, friendDisplayName);
                     }}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.warning }]}>
-                      {isZh ? '赠护航卡' : tx(language, "Gift Card")}
+                      {isHant ? '贈護航卡' : isZh ? '赠护航卡' : tx(language, "Gift Card")}
                     </Text>
                   </TouchableOpacity>
                 </View>

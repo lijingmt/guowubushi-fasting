@@ -11137,6 +11137,41 @@ async function main() {
     );
   });
 
+  await runSection('204. Sprint 112: Harden FriendDetailScreen, FriendsScreen & LeaderboardScreen', () => {
+    const repoRoot = process.cwd();
+
+    const fdSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      fdSrc.includes('Boolean(friendId)') &&
+      fdSrc.includes('cheeringRef') &&
+      fdSrc.includes('safeStatNum') &&
+      fdSrc.includes("'連勝天數'") &&
+      fdSrc.includes('.catch(() => {})'),
+      'FriendDetailScreen.tsx missing empty friendId guard, cheeringRef, safeStatNum, zh-Hant stat labels, or haptic catch'
+    );
+
+    const frSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      !frSrc.includes('FlatList') &&
+      frSrc.includes('stripInvisibleChars(addCode)') &&
+      frSrc.includes('encouragingIdsRef') &&
+      frSrc.includes('giftingRef') &&
+      frSrc.includes("'雙人結伴過午挑戰'") &&
+      frSrc.includes('disabled={!userId}'),
+      'FriendsScreen.tsx missing unused FlatList removal, normalized addCode, in-flight guards, zh-Hant Buddy Pact, or copy empty-userId guard'
+    );
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('activeSelectedRow') &&
+      lbSrc.includes('stripInvisibleChars(nicknameDraft)') &&
+      lbSrc.includes("scope === 'friends' && social.friends.length === 0") &&
+      lbSrc.includes("'該法號可用'") &&
+      lbSrc.includes('t.requestSent,\n'),
+      'LeaderboardScreen.tsx missing activeSelectedRow sync, nickname sanitization, empty-friends scope reset, zh-Hant availability copy, or renderItem requestSent dep'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

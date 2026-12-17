@@ -29,6 +29,7 @@ import {
   normalizeNicknameForCompare,
   pickUniqueCallsignSuggestion,
   resolvePractitionerName,
+  stripInvisibleChars,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
 import { PractitionerCardModal } from '../components/PractitionerCardModal';
@@ -296,14 +297,28 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       );
       social.publishLeaderboardStats(entry);
     }
-  }, [social.isConnected, social.userId, social.nickname, stats]);
+  }, [
+    social.isConnected,
+    social.userId,
+    social.nickname,
+    stats,
+    checkInRecords,
+    practiceRecords,
+    social.publishLeaderboardStats,
+  ]);
 
   useEffect(() => {
     social.requestLeaderboard(category, period);
-  }, [category, period]);
+  }, [category, period, social.isConnected, social.requestLeaderboard]);
+
+  useEffect(() => {
+    if (scope === 'friends' && social.friends.length === 0) {
+      setScope('all');
+    }
+  }, [scope, social.friends.length]);
 
   const onRefresh = useCallback(async () => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     setRefreshing(true);
     social.requestLeaderboard(category, period);
     if (refreshTimerRef.current) {
@@ -395,20 +410,22 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const getEntryValue = useCallback(
     (entry: LeaderboardEntry): string => {
       if (category === 'fasting') {
-        const days =
+        const rawDays =
           period === 'weekly'
             ? entry.fastingDaysThisWeek
             : period === 'monthly'
             ? entry.fastingDaysThisMonth
             : entry.fastingDaysThisYear;
+        const days = typeof rawDays === 'number' && Number.isFinite(rawDays) && rawDays >= 0 ? Math.round(rawDays) : 0;
         return `${days} ${t.fastingDays}`;
       }
-      const mins =
+      const rawMins =
         period === 'weekly'
           ? entry.meditationMinutesThisWeek
           : period === 'monthly'
           ? entry.meditationMinutesThisMonth
           : entry.meditationMinutesThisYear;
+      const mins = typeof rawMins === 'number' && Number.isFinite(rawMins) && rawMins >= 0 ? Math.round(rawMins) : 0;
       return `${mins} ${t.meditationMinsUnit}`;
     },
     [category, period, t.fastingDays, t.meditationMinsUnit]
@@ -417,7 +434,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const handleAddFriend = useCallback(
     (entry: LeaderboardEntry) => {
       if (sentRequestIds[entry.userId]) return;
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setSentRequestIds((prev) => ({ ...prev, [entry.userId]: true }));
       social.sendFriendRequest(entry.userId);
       Alert.alert(t.success, t.requestSent);
@@ -508,7 +525,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const handleOpenPractitionerCard = useCallback(
     (row: LeaderboardDisplayRow) => {
-      Haptics.selectionAsync();
+      void Haptics.selectionAsync().catch(() => {});
       setSelectedRow(row);
       setPractitionerCardVisible(true);
       if (row.entry.userId && row.entry.userId !== social.userId) {
@@ -576,9 +593,21 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     myProfileDisplay,
   ]);
 
+  const activeSelectedRow = useMemo(() => {
+    if (!selectedRow) return null;
+    const liveRow = displayRows.find((r) => r.entry.userId === selectedRow.entry.userId);
+    if (liveRow) return liveRow;
+    if (selectedRow.entry.userId === social.userId) return myFallbackRow;
+    return selectedRow;
+  }, [selectedRow, displayRows, social.userId, myFallbackRow]);
+
   const handleSaveNickname = useCallback(() => {
-    const trimmed = nicknameDraft.trim().slice(0, 20);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const trimmed = stripInvisibleChars(nicknameDraft)
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .slice(0, 20);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setNicknameModalVisible(false);
     social.updateNickname(trimmed);
     if (social.userId && stats) {
@@ -600,7 +629,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const handleJumpToMe = useCallback(() => {
     if (myListIndex < 0 || !flatListRef.current) return;
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     flatListRef.current.scrollToIndex({
       index: myListIndex,
       animated: true,
@@ -641,6 +670,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       t.you,
       t.friendStats,
       t.addAsFriend,
+      t.requestSent,
       ui.streakUnit,
       colors,
       handleAddFriend,
@@ -759,16 +789,24 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t.accept}
+                  hitSlop={ACTION_HIT_SLOP}
                   style={[styles.friendRequestBtn, { backgroundColor: colors.success }]}
-                  onPress={() => social.respondToFriendRequest(req.id, req.fromUserId, true)}
+                  onPress={() => {
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    social.respondToFriendRequest(req.id, req.fromUserId, true);
+                  }}
                 >
                   <Text style={styles.friendRequestBtnText}>{t.accept}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t.reject}
+                  hitSlop={ACTION_HIT_SLOP}
                   style={[styles.friendRequestBtn, { backgroundColor: colors.error || '#F44336' }]}
-                  onPress={() => social.respondToFriendRequest(req.id, req.fromUserId, false)}
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                    social.respondToFriendRequest(req.id, req.fromUserId, false);
+                  }}
                 >
                   <Text style={styles.friendRequestBtnText}>{t.reject}</Text>
                 </TouchableOpacity>
@@ -801,7 +839,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               accessibilityLabel={label}
               style={[styles.tab, selected && { backgroundColor: colors.primary + '20' }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setPeriod(p);
               }}
             >
@@ -834,7 +872,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 selected && { backgroundColor: colors.primary + '20' },
               ]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setCategory(c);
               }}
             >
@@ -871,7 +909,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   },
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setScope(s);
                 }}
               >
@@ -972,7 +1010,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           accessibilityRole="button"
           accessibilityLabel={ui.offlineBanner}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
             social.connect();
           }}
           style={[
@@ -1068,7 +1106,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   accessibilityRole="button"
                   accessibilityLabel={isSearching ? ui.clearSearch : ui.showAll}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     if (isSearching) setSearchQuery('');
                     else setScope('all');
                   }}
@@ -1090,7 +1128,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       {/* Practitioner Card + Interactive Practice Curve Modal */}
       <PractitionerCardModal
         visible={practitionerCardVisible}
-        row={selectedRow}
+        row={activeSelectedRow}
         initialMetric={category === 'fasting' ? 'fasting' : 'meditation'}
         isFriend={Boolean(selectedRow && friendIdSet.has(selectedRow.entry.userId))}
         isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}
@@ -1167,17 +1205,17 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 }}
               >
                 {nicknameAvailability.status === 'available'
-                  ? `✓ ${isZh ? '该法号可用' : tx(language, 'Name available')}`
+                  ? `✓ ${isHant ? '該法號可用' : isZh ? '该法号可用' : tx(language, 'Name available')}`
                   : nicknameAvailability.status === 'placeholder'
-                  ? `⚠ ${isZh ? '通用占位名将自动分配唯一雅号' : tx(language, 'Generic placeholder name')}`
-                  : `⚠ ${isZh ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（将附尾标区分）` : tx(language, 'Already used on leaderboard')}`}
+                  ? `⚠ ${isHant ? '通用佔位名將自動分配唯一雅號' : isZh ? '通用占位名将自动分配唯一雅号' : tx(language, 'Generic placeholder name')}`
+                  : `⚠ ${isHant ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（將附尾標區分）` : isZh ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（将附尾标区分）` : tx(language, 'Already used on leaderboard')}`}
               </Text>
             )}
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '随机生成不重名雅号' : tx(language, 'Random Name')}
+              accessibilityLabel={isHant ? '隨機生成不重名雅號' : isZh ? '随机生成不重名雅号' : tx(language, 'Random Name')}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 const nextSeed = nicknameSeed + 101;
                 setNicknameSeed(nextSeed);
                 setNicknameDraft(
@@ -1196,7 +1234,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               ]}
             >
               <Text style={[styles.modalBtnText, { color: colors.primary, fontWeight: '700' }]}>
-                🎲 {isZh ? '随机不重名雅号' : tx(language, 'Random Name')}
+                🎲 {isHant ? '隨機不重名雅號' : isZh ? '随机不重名雅号' : tx(language, 'Random Name')}
               </Text>
             </TouchableOpacity>
             <View style={styles.modalButtons}>
@@ -1205,7 +1243,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 accessibilityLabel={ui.cancel}
                 style={[styles.modalBtn, { backgroundColor: colors.backgroundSecondary }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setNicknameModalVisible(false);
                 }}
               >
