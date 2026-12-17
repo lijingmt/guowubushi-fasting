@@ -17,6 +17,7 @@ import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
+import { safeHexAlpha } from '../theme/colors';
 import { rs, vs, fs } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -580,7 +581,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     accessibilityRole="button"
                     accessibilityLabel={isHant ? `與 ${friendDisplayName} 21天結伴` : isZh ? `与 ${friendDisplayName} 21天结伴` : `${tx(language, "21d Pact")} · ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
-                    style={[styles.pactBtn, { borderColor: colors.info, backgroundColor: colors.info + '12' }]}
+                    style={[styles.pactBtn, { borderColor: colors.info, backgroundColor: safeHexAlpha(colors.info, '12', '#4A7C9B') }]}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
                       startBuddyChallenge(friend.userId, friendDisplayName, 21);
@@ -602,7 +603,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     accessibilityRole="button"
                     accessibilityLabel={isHant ? `向 ${friendDisplayName} 贈護航卡` : isZh ? `向 ${friendDisplayName} 赠护航卡` : `${tx(language, "Gift Card")} · ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
-                    style={[styles.pactBtn, { borderColor: colors.warning, backgroundColor: colors.warning + '12' }]}
+                    style={[styles.pactBtn, { borderColor: colors.warning, backgroundColor: safeHexAlpha(colors.warning, '12', '#C48329') }]}
                     onPress={() => {
                       void handleGiftRepairCard(friend.userId, friendDisplayName);
                     }}

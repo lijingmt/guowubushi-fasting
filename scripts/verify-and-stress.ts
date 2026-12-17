@@ -334,7 +334,7 @@ import {
   parseAndValidateBackupPayload,
   serializeBackupPayload,
 } from '../src/utils/backup';
-import { getThemeColors, THEME_SKINS } from '../src/theme/colors';
+import { getThemeColors, safeHexAlpha, THEME_SKINS } from '../src/theme/colors';
 import { POSTER_STYLES } from '../src/utils/posterStyles';
 import { buildRefeedRitual } from '../src/utils/refeedRitual';
 import { analyzeCravingTide } from '../src/utils/cravingTide';
@@ -13511,6 +13511,57 @@ async function main() {
       !fdSrc.includes("colors.primary + '"),
       'FriendDetailScreen.tsx missing primaryHex, optional chaining, or still contains raw hex concat'
     );
+  });
+
+  await runSection('246. Sprint 154 — Centralized safeHexAlpha, Zero-Overlap Audio Modal Teardown & Mount Guards', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    assert.equal(safeHexAlpha('#265947', '16'), '#26594716');
+    assert.equal(safeHexAlpha('#abc', '20'), '#aabbcc20');
+    assert.equal(safeHexAlpha('#11223344', '99'), '#11223399');
+    assert.equal(safeHexAlpha('rgb(1,2,3)', '16', '#334455'), '#33445516');
+    assert.equal(safeHexAlpha(undefined, 'zz', 'bad'), '#26594720');
+
+    const guideSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    assert.ok(
+      guideSrc.includes('isMountedRef') &&
+      guideSrc.includes('Number.isFinite(ms)') &&
+      guideSrc.includes('safeHexAlpha') &&
+      (guideSrc.match(/releaseAudioChannel\('audio_guide'\)/g) || []).length >= 4 &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(guideSrc),
+      'AudioGuideLibraryModal.tsx missing mount guard, finite ms guard, safeHexAlpha, or full audio_guide release'
+    );
+
+    const breathSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(
+      breathSrc.includes('isMountedRef') &&
+      breathSrc.includes('return stopAmbientSound();') &&
+      breathSrc.includes('useRef<() => Promise<void>>') &&
+      breathSrc.includes('safeHexAlpha') &&
+      (breathSrc.match(/releaseAudioChannel\('breathwork'\)/g) || []).length >= 2 &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(breathSrc),
+      'BreathworkNapModal.tsx missing async stopAllRef/stopAmbientSound, mount guard, safeHexAlpha, or wake-chime release'
+    );
+
+    const hungerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(
+      hungerSrc.includes('isMountedRef') &&
+      (hungerSrc.match(/releaseAudioChannel\('hunger_rescue'\)/g) || []).length >= 2,
+      'HungerRescueModal.tsx missing mount guard or rain releaseAudioChannel guard'
+    );
+
+    for (const rel of [
+      'src/components/PractitionerCardModal.tsx',
+      'src/screens/FriendsScreen.tsx',
+      'src/components/MeditationConfigSheets.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.ok(
+        src.includes('safeHexAlpha') &&
+        !/colors\.(primary|success|warning|info|border) \+ '[0-9A-Fa-f]{2}'/.test(src),
+        `${rel} missing safeHexAlpha or still contains raw colors.* hex concat`
+      );
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

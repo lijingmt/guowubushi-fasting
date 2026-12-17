@@ -21,6 +21,7 @@ import {
   type BreathworkProtocolId,
 } from '../utils/breathworkStudio';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { registerAudioChannel, claimAudioChannel, releaseAudioChannel } from '../services/audioCoordinator';
 
@@ -82,7 +83,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   const startingNapRef = useRef(false);
   const onCompleteSessionRef = useRef(onCompleteSession);
   onCompleteSessionRef.current = onCompleteSession;
-  const stopAllRef = useRef<() => void>(() => {});
+  const isMountedRef = useRef(true);
+  const stopAllRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => registerAudioChannel('breathwork', () => stopAllRef.current()), []);
 
@@ -91,11 +93,17 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       setTab(initialTab);
       setProtocolId(initialProtocolId);
     } else {
-      stopAllAudioAndTimers();
+      void stopAllAudioAndTimers();
     }
   }, [visible, initialTab, initialProtocolId]);
 
-  useEffect(() => () => stopAllAudioAndTimers(), []);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      void stopAllAudioAndTimers();
+    };
+  }, []);
 
   const stopAmbientSound = async () => {
     const s = ambientSoundRef.current;
@@ -126,25 +134,32 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
     }
   };
 
-  const stopAllAudioAndTimers = () => {
+  const stopAllAudioAndTimers = (): Promise<void> => {
     napSessionGenRef.current += 1;
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
     clearChimeTimeouts();
-    setBreathRunning(false);
-    setNapRunning(false);
+    if (isMountedRef.current) {
+      setBreathRunning(false);
+      setNapRunning(false);
+    }
     releaseAudioChannel('breathwork');
-    void stopAmbientSound();
+    return stopAmbientSound();
   };
   stopAllRef.current = stopAllAudioAndTimers;
 
   const playGentleNapWakeChime = async (volumes: readonly number[]) => {
     clearChimeTimeouts();
+    if (volumes.length === 0) {
+      releaseAudioChannel('breathwork');
+      return;
+    }
     const myGen = napSessionGenRef.current;
     for (let idx = 0; idx < volumes.length; idx += 1) {
       const vol = volumes[idx];
+      const isLast = idx === volumes.length - 1;
       const timeoutId = setTimeout(() => {
         void (async () => {
           if (napSessionGenRef.current !== myGen) return;
@@ -162,10 +177,16 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             const unloadId = setTimeout(() => {
               chimeSoundsRef.current = chimeSoundsRef.current.filter((item) => item !== sound);
               void sound.unloadAsync().catch(() => {});
+              if (isLast && napSessionGenRef.current === myGen) {
+                releaseAudioChannel('breathwork');
+              }
             }, 6500);
             chimeTimeoutsRef.current.push(unloadId);
           } catch {
             // Non-fatal chime error
+            if (isLast && napSessionGenRef.current === myGen) {
+              releaseAudioChannel('breathwork');
+            }
           }
         })();
       }, idx * 2400);
@@ -211,20 +232,24 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   }, [breathRunning, visualStep.orbScale, visualStep.haptic, hapticOn]);
 
   const startBreathwork = () => {
-    stopAllAudioAndTimers();
+    void stopAllAudioAndTimers();
     const totalSec = breathMinutes * 60;
     const startedAt = Date.now();
     setBreathElapsedSec(0);
     setBreathRunning(true);
     timerRef.current = setInterval(() => {
       const tick = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-      setBreathElapsedSec(tick);
+      if (isMountedRef.current) {
+        setBreathElapsedSec(tick);
+      }
       if (tick >= totalSec) {
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
         }
-        setBreathRunning(false);
+        if (isMountedRef.current) {
+          setBreathRunning(false);
+        }
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         onCompleteSessionRef.current?.(breathMinutes);
       }
@@ -242,11 +267,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
     if (startingNapRef.current) return;
     startingNapRef.current = true;
     try {
-      stopAllAudioAndTimers();
+      await stopAllAudioAndTimers();
       const myGen = ++napSessionGenRef.current;
       const stillOwner = await claimAudioChannel('breathwork');
       if (!stillOwner) return;
-      if (napSessionGenRef.current !== myGen) return;
+      if (napSessionGenRef.current !== myGen || !isMountedRef.current) return;
       setNapCompletedBanner(false);
       const schedule = buildNapWakeSchedule(napMinutes);
       const napEndAt = Date.now() + schedule.totalSeconds * 1000;
@@ -267,7 +292,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             volume: 0.42,
             shouldPlay: true,
           });
-          if (napSessionGenRef.current !== myGen) {
+          if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
             await sound.stopAsync().catch(() => {});
             await sound.unloadAsync().catch(() => {});
             return;
@@ -278,10 +303,12 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
         }
       }
 
-      if (napSessionGenRef.current !== myGen) return;
+      if (napSessionGenRef.current !== myGen || !isMountedRef.current) return;
       timerRef.current = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((napEndAt - Date.now()) / 1000));
-        setNapRemainingSec(remaining);
+        if (isMountedRef.current) {
+          setNapRemainingSec(remaining);
+        }
         if (
           remaining > 0 &&
           remaining <= schedule.fadeOutStartSecRemaining &&
@@ -295,8 +322,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             clearInterval(timerRef.current);
             timerRef.current = null;
           }
-          setNapRunning(false);
-          setNapCompletedBanner(true);
+          if (isMountedRef.current) {
+            setNapRunning(false);
+            setNapCompletedBanner(true);
+          }
           void stopAmbientSound();
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
           void playGentleNapWakeChime(schedule.gentleChimeVolumes);
@@ -395,7 +424,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     borderRadius: rs(12),
                     borderWidth: 1,
                     borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                    backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                     alignItems: 'center',
                   }}
                 >
@@ -476,9 +505,9 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                       width: rs(122),
                       height: rs(122),
                       borderRadius: rs(61),
-                      backgroundColor: colors.primary + '22',
+                      backgroundColor: safeHexAlpha(colors.primary, '22'),
                       borderWidth: 2,
-                      borderColor: colors.primary + '70',
+                      borderColor: safeHexAlpha(colors.primary, '70'),
                       alignItems: 'center',
                       justifyContent: 'center',
                       transform: [{ scale: orbScale }],
@@ -489,7 +518,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         width: rs(86),
                         height: rs(86),
                         borderRadius: rs(43),
-                        backgroundColor: colors.primary + '36',
+                        backgroundColor: safeHexAlpha(colors.primary, '36'),
                         alignItems: 'center',
                         justifyContent: 'center',
                         paddingHorizontal: rs(6),
@@ -538,7 +567,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           borderRadius: rs(12),
                           borderWidth: 1,
                           borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? colors.primary + '12' : colors.backgroundSecondary,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '12') : colors.backgroundSecondary,
                         }}
                       >
                         <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
@@ -571,7 +600,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           borderRadius: rs(10),
                           borderWidth: 1,
                           borderColor: breathMinutes === m ? colors.primary : colors.border,
-                          backgroundColor: breathMinutes === m ? colors.primary + '16' : colors.backgroundSecondary,
+                          backgroundColor: breathMinutes === m ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                         }}
                       >
                         <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: breathMinutes === m ? colors.primary : colors.textSecondary }}>
@@ -592,7 +621,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                       paddingHorizontal: rs(10),
                       paddingVertical: vs(6),
                       borderRadius: rs(10),
-                      backgroundColor: hapticOn ? colors.primary + '18' : colors.backgroundSecondary,
+                      backgroundColor: hapticOn ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
                     }}
                   >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: hapticOn ? colors.primary : colors.textSecondary }}>
@@ -616,7 +645,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
                         if (breathRunning) {
-                          stopAllAudioAndTimers();
+                          void stopAllAudioAndTimers();
                         } else {
                           startBreathwork();
                         }
@@ -690,7 +719,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           borderRadius: rs(12),
                           borderWidth: 1,
                           borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                           alignItems: 'center',
                         }}
                       >
@@ -726,7 +755,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           borderRadius: rs(10),
                           borderWidth: 1,
                           borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                         }}
                       >
                         <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
@@ -748,7 +777,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
                         if (napRunning) {
-                          stopAllAudioAndTimers();
+                          void stopAllAudioAndTimers();
                         } else {
                           void startPowerNap();
                         }

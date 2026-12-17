@@ -27,6 +27,7 @@ import {
 } from '../services/audioCoordinator';
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface AudioGuideLibraryModalProps {
@@ -74,6 +75,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   const unloadRef = useRef<() => Promise<void>>(async () => {});
   const playRequestIdRef = useRef(0);
   const sharingRef = useRef(false);
+  const isMountedRef = useRef(true);
   const rateRef = useRef<0.8 | 1.0 | 1.25>(rate);
   rateRef.current = rate;
   const sleepMinRef = useRef<number>(sleepMin);
@@ -85,13 +87,15 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       clearInterval(sleepTimerRef.current);
       sleepTimerRef.current = null;
     }
-    setSleepRemSec(null);
-    setDownloadPct(null);
     const s = soundRef.current;
     soundRef.current = null;
-    setIsPlaying(false);
-    setPositionMs(0);
-    setDurationMs(0);
+    if (isMountedRef.current) {
+      setSleepRemSec(null);
+      setDownloadPct(null);
+      setIsPlaying(false);
+      setPositionMs(0);
+      setDurationMs(0);
+    }
     releaseAudioChannel('audio_guide');
     if (!s) return;
     try {
@@ -124,8 +128,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     if (list.length > 0) setSelectedGuide(list[0]);
   }, [visible, initialCategory, initialTrackId]);
 
-  useEffect(() => () => {
-    void unloadPlayer();
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      void unloadPlayer();
+    };
   }, []);
 
   const items = useMemo(() => getAudioGuidesByCategory(category), [category]);
@@ -144,12 +152,16 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     setSleepRemSec(minutes * 60);
     sleepTimerRef.current = setInterval(() => {
       const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-      setSleepRemSec(rem);
+      if (isMountedRef.current) {
+        setSleepRemSec(rem);
+      }
       if (rem > 0 && rem <= 8 && soundRef.current) {
         void soundRef.current.setVolumeAsync(Math.max(0.05, rem / 8)).catch(() => {});
       }
       if (rem <= 0) {
-        setSleepMin(0);
+        if (isMountedRef.current) {
+          setSleepMin(0);
+        }
         void unloadPlayer();
       }
     }, 1000);
@@ -162,7 +174,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     const reqId = ++playRequestIdRef.current;
     const stillOwner = await claimAudioChannel('audio_guide');
     if (!stillOwner || reqId !== playRequestIdRef.current) return;
-    setDownloadPct(5);
+    if (isMountedRef.current) {
+      setDownloadPct(5);
+    }
     try {
       await Audio.setAudioModeAsync({
         playsInSilentModeIOS: true,
@@ -170,30 +184,33 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         shouldDuckAndroid: true,
       });
       if (reqId !== playRequestIdRef.current) {
-        setDownloadPct(null);
+        if (isMountedRef.current) setDownloadPct(null);
         return;
       }
       const bundled = getBundledGuideAsset(guide.cdnFile);
       let source: any = bundled !== null ? bundled : null;
       if (source === null) {
         const uri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => {
-          if (reqId === playRequestIdRef.current) {
+          if (reqId === playRequestIdRef.current && isMountedRef.current) {
             setDownloadPct(pct);
           }
         });
         if (reqId !== playRequestIdRef.current) {
-          setDownloadPct(null);
+          if (isMountedRef.current) setDownloadPct(null);
           return;
         }
         if (!uri) {
-          setDownloadPct(null);
-          setLoadError(
-            isHant
-              ? '音頻暫未載入成功，下方可先閱讀完整白話導讀文字。'
-              : isZh
-              ? '音频暂未加载成功，下方可先阅读完整白话导读文字。'
-              : tx(language, "Audio stream unavailable right now; full guide text is available below.")
-          );
+          releaseAudioChannel('audio_guide');
+          if (isMountedRef.current) {
+            setDownloadPct(null);
+            setLoadError(
+              isHant
+                ? '音頻暫未載入成功，下方可先閱讀完整白話導讀文字。'
+                : isZh
+                ? '音频暂未加载成功，下方可先阅读完整白话导读文字。'
+                : tx(language, "Audio stream unavailable right now; full guide text is available below.")
+            );
+          }
           return;
         }
         source = { uri };
@@ -205,14 +222,17 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       if (reqId !== playRequestIdRef.current) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
-        setDownloadPct(null);
+        if (isMountedRef.current) setDownloadPct(null);
         return;
       }
       soundRef.current = sound;
-      setDownloadPct(null);
-      setIsPlaying(true);
+      if (isMountedRef.current) {
+        setDownloadPct(null);
+        setIsPlaying(true);
+      }
       sound.setOnPlaybackStatusUpdate((status) => {
         if (reqId !== playRequestIdRef.current || !status.isLoaded) return;
+        if (!isMountedRef.current) return;
         setPositionMs(status.positionMillis || 0);
         setDurationMs(status.durationMillis || 0);
         setIsPlaying(status.isPlaying);
@@ -226,8 +246,11 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       }
     } catch {
       if (reqId === playRequestIdRef.current) {
-        setDownloadPct(null);
-        setLoadError(isHant ? '載入失敗，請檢查網路連線。' : isZh ? '加载失败，请检查网络连接。' : tx(language, "Failed to load audio guide."));
+        releaseAudioChannel('audio_guide');
+        if (isMountedRef.current) {
+          setDownloadPct(null);
+          setLoadError(isHant ? '載入失敗，請檢查網路連線。' : isZh ? '加载失败，请检查网络连接。' : tx(language, "Failed to load audio guide."));
+        }
       }
     }
   };
@@ -267,14 +290,17 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       const maxPos = status.durationMillis || durationMs || Number.MAX_SAFE_INTEGER;
       const nextPos = Math.max(0, Math.min(maxPos, (status.positionMillis || 0) + deltaMs));
       await soundRef.current.setPositionAsync(nextPos);
-      setPositionMs(nextPos);
+      if (isMountedRef.current) {
+        setPositionMs(nextPos);
+      }
     } catch {
       // Ignore transient seek errors
     }
   };
 
   const formatMs = (ms: number) => {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const safeMs = Number.isFinite(ms) ? ms : 0;
+    const totalSec = Math.max(0, Math.floor(safeMs / 1000));
     const m = Math.floor(totalSec / 60);
     const s = totalSec % 60;
     return `${m}:${String(s).padStart(2, '0')}`;
@@ -354,7 +380,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     borderRadius: rs(12),
                     borderWidth: 1,
                     borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                    backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                     alignItems: 'center',
                   }}
                 >
@@ -371,8 +397,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
               borderRadius: rs(16),
               padding: rs(12),
               borderWidth: 1,
-              borderColor: colors.primary + '44',
-              backgroundColor: colors.primary + '0C',
+              borderColor: safeHexAlpha(colors.primary, '44'),
+              backgroundColor: safeHexAlpha(colors.primary, '0C'),
               marginBottom: vs(10),
               gap: vs(6),
             }}
@@ -411,7 +437,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     paddingVertical: vs(7),
                     borderRadius: rs(999),
                     borderWidth: 1,
-                    borderColor: colors.primary + '44',
+                    borderColor: safeHexAlpha(colors.primary, '44'),
                     backgroundColor: colors.card,
                   }}
                 >
@@ -525,7 +551,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                         paddingHorizontal: rs(7),
                         paddingVertical: vs(3),
                         borderRadius: rs(8),
-                        backgroundColor: sleepMin === m ? colors.primary + '24' : colors.card,
+                        backgroundColor: sleepMin === m ? safeHexAlpha(colors.primary, '24') : colors.card,
                       }}
                     >
                       <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: sleepMin === m ? colors.primary : colors.textSecondary }}>
@@ -638,7 +664,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     borderRadius: rs(12),
                     borderWidth: 1,
                     borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active ? colors.primary + '12' : colors.backgroundSecondary,
+                    backgroundColor: active ? safeHexAlpha(colors.primary, '12') : colors.backgroundSecondary,
                   }}
                 >
                   <View style={{ flex: 1 }}>

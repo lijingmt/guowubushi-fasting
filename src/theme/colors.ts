@@ -287,3 +287,27 @@ export const getThemeColors = (scheme: 'light' | 'dark', skin: ThemeSkinId = 'ba
 export const getColors = (scheme: 'light' | 'dark'): Colors => {
   return scheme === 'dark' ? darkColors : lightColors;
 };
+
+/**
+ * Safely appends a 2-character hex alpha suffix to a hex color string.
+ */
+export const safeHexAlpha = (
+  hex: string | undefined,
+  alpha: string,
+  fallback = '#265947'
+): string => {
+  const safeAlpha = /^[0-9A-Fa-f]{2}$/.test(alpha) ? alpha : '20';
+  const trimmed = typeof hex === 'string' ? hex.trim() : '';
+  if (/^#[0-9A-Fa-f]{6}$/.test(trimmed)) {
+    return `${trimmed}${safeAlpha}`;
+  }
+  if (/^#[0-9A-Fa-f]{8}$/.test(trimmed)) {
+    return `${trimmed.slice(0, 7)}${safeAlpha}`;
+  }
+  if (/^#[0-9A-Fa-f]{3}$/.test(trimmed)) {
+    const expanded = `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`;
+    return `${expanded}${safeAlpha}`;
+  }
+  const safeFallback = /^#[0-9A-Fa-f]{6}$/.test(fallback) ? fallback : '#265947';
+  return `${safeFallback}${safeAlpha}`;
+};

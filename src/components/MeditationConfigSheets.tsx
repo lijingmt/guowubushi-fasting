@@ -57,6 +57,7 @@ import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition
 import type { PresetBackgroundSound } from '../utils/meditationPresets';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export type ActiveConfigSheet =
@@ -352,7 +353,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                 Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
-              style={[styles.doneBtn, { backgroundColor: colors.primary + '16' }]}
+              style={[styles.doneBtn, { backgroundColor: safeHexAlpha(colors.primary, '16') }]}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.primary }}>
                 {isHant ? '完成' : isZh ? '完成' : isEs ? 'Listo' : tx(language, "Done")}
@@ -397,7 +398,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         styles.modeCard,
                         rl.isDualColumn && { width: '48%' },
                         {
-                          backgroundColor: active ? colors.primary + '14' : colors.backgroundSecondary,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '14') : colors.backgroundSecondary,
                           borderColor: active ? colors.primary : colors.border,
                         },
                       ]}
@@ -431,8 +432,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                     style={[
                       styles.actionPill,
                       {
-                        backgroundColor: colors.primary + '14',
-                        borderColor: colors.primary + '44',
+                        backgroundColor: safeHexAlpha(colors.primary, '14'),
+                        borderColor: safeHexAlpha(colors.primary, '44'),
                       },
                     ]}
                   >
@@ -595,7 +596,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                           styles.scriptureRow,
                           rl.isDualColumn && { width: '48%' },
                           {
-                            backgroundColor: active ? colors.primary + '14' : colors.backgroundSecondary,
+                            backgroundColor: active ? safeHexAlpha(colors.primary, '14') : colors.backgroundSecondary,
                             borderColor: active ? colors.primary : colors.border,
                           },
                         ]}
@@ -611,7 +612,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                                   paddingHorizontal: rs(6),
                                   paddingVertical: vs(1),
                                   borderRadius: rs(6),
-                                  backgroundColor: bundled || cached ? colors.success + '18' : colors.border + '60',
+                                  backgroundColor: bundled || cached ? safeHexAlpha(colors.success, '18', '#2E7D32') : safeHexAlpha(colors.border, '60', '#CCCCCC'),
                                 }}
                               >
                                 <Text
@@ -686,7 +687,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                           style={[
                             styles.miniPill,
                             {
-                              backgroundColor: isPreviewingScripture ? colors.warning + '18' : colors.primary + '16',
+                              backgroundColor: isPreviewingScripture ? safeHexAlpha(colors.warning, '18', '#C48329') : safeHexAlpha(colors.primary, '16'),
                               borderColor: isPreviewingScripture ? colors.warning : colors.primary,
                             },
                           ]}
@@ -714,7 +715,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             style={[
                               styles.miniPill,
                               {
-                                backgroundColor: active ? colors.primary + '18' : colors.card,
+                                backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.card,
                                 borderColor: active ? colors.primary : colors.border,
                               },
                             ]}
@@ -727,7 +728,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       })}
                     </View>
 
-                    <View style={{ height: 1, backgroundColor: colors.border + '66', marginVertical: vs(10) }} />
+                    <View style={{ height: 1, backgroundColor: safeHexAlpha(colors.border, '66', '#CCCCCC'), marginVertical: vs(10) }} />
 
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
@@ -750,7 +751,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                               style={[
                                 styles.miniPill,
                                 {
-                                  backgroundColor: active ? colors.primary + '18' : colors.card,
+                                  backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.card,
                                   borderColor: active ? colors.primary : colors.border,
                                 },
                               ]}
@@ -799,7 +800,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             style={[
                               styles.miniPill,
                               {
-                                backgroundColor: active ? colors.primary + '18' : colors.card,
+                                backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.card,
                                 borderColor: active ? colors.primary : colors.border,
                               },
                             ]}
@@ -838,7 +839,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         style={[
                           styles.soundChip,
                           {
-                            backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                            backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
                             borderColor: active ? colors.primary : colors.border,
                           },
                         ]}
@@ -882,7 +883,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             style={[
                               styles.miniPill,
                               {
-                                backgroundColor: active ? colors.primary + '18' : colors.card,
+                                backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.card,
                                 borderColor: active ? colors.primary : colors.border,
                               },
                             ]}

@@ -78,7 +78,15 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   hapticBreathRef.current = hapticBreath;
   const languageRef = useRef(language);
   languageRef.current = language;
+  const isMountedRef = useRef(true);
   const stopAllAudioRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const stopAllAudio = async () => {
     audioGenRef.current += 1;
@@ -86,7 +94,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
     rainSoundRef.current = null;
     const bell = bellSoundRef.current;
     bellSoundRef.current = null;
-    setRainPlaying(false);
+    if (isMountedRef.current) {
+      setRainPlaying(false);
+    }
     releaseAudioChannel('hunger_rescue');
     try {
       await stopScripturePlayback().catch(() => {});
@@ -177,10 +187,15 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       if (rainPlaying || rainSoundRef.current) {
         const rain = rainSoundRef.current;
         rainSoundRef.current = null;
-        setRainPlaying(false);
+        if (isMountedRef.current) {
+          setRainPlaying(false);
+        }
         if (rain) {
           await rain.stopAsync().catch(() => {});
           await rain.unloadAsync().catch(() => {});
+        }
+        if (rescueMode !== 'zen2m') {
+          releaseAudioChannel('hunger_rescue');
         }
         return;
       }
@@ -192,7 +207,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         require('../../assets/sounds/rain.mp3'),
         { isLooping: true, shouldPlay: true, volume: 0.45 }
       );
-      if (audioGenRef.current !== myGen) {
+      if (audioGenRef.current !== myGen || !isMountedRef.current) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
         return;
@@ -200,7 +215,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       rainSoundRef.current = sound;
       setRainPlaying(true);
     } catch {
-      setRainPlaying(false);
+      if (isMountedRef.current) {
+        setRainPlaying(false);
+      }
+      if (rescueMode !== 'zen2m' && !rainSoundRef.current) {
+        releaseAudioChannel('hunger_rescue');
+      }
     } finally {
       togglingRainRef.current = false;
     }

@@ -30,6 +30,7 @@ import {
   isValidTempleAffiliation,
 } from '../utils/templeAffiliation';
 import { tx } from '../i18n/uiPhrasebook';
+import { safeHexAlpha } from '../theme/colors';
 import { fs, rs, vs } from '../theme/responsive';
 
 interface PractitionerCardModalProps {
@@ -653,7 +654,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     disabled={friendRequested}
                     style={[
                       styles.primaryActionBtn,
-                      { backgroundColor: friendRequested ? colors.success + '88' : colors.success },
+                      { backgroundColor: friendRequested ? safeHexAlpha(colors.success, '88', '#2E7D32') : colors.success },
                     ]}
                     onPress={handleAddFriend}
                   >
