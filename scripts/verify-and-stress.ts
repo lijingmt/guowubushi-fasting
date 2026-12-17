@@ -24052,6 +24052,48 @@ async function main() {
     }
   );
 
+  await runSection(
+    '476. Sprint 384 — OnboardingBlueprint & WelcomeScreen Traditional Chinese (zh-Hant) Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const welcomeSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WelcomeScreen.tsx'), 'utf8');
+      const {
+        ONBOARDING_CHALLENGES,
+        buildOnboardingBlueprint,
+        toZhHantOnboardingText,
+      } = require('../src/utils/onboardingBlueprint');
+
+      const allHant = ONBOARDING_CHALLENGES.flatMap((c: any) =>
+        (['gut_sleep', 'mindful_discipline', 'traditional_practice'] as const).map((goal) => {
+          const bp = buildOnboardingBlueprint({
+            fastingGoal: goal,
+            fastingTier: 'classic',
+            challenge: c.id,
+          });
+          return [
+            c.titleZh,
+            bp.tierSummaryZh,
+            bp.strategyZh,
+            bp.expectedOutcomeZh,
+            ...bp.dailySchedule.map((s: any) => `${s.titleZh} ${s.detailZh}`),
+            ...bp.adaptationCurve.map((p: any) => p.labelZh),
+          ].join(' ');
+        })
+      )
+        .map((s: string) => toZhHantOnboardingText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('準時止食') && allHant.includes('溫和開齋復食') && allHant.includes('古剎晚鐘'));
+      assert.ok(
+        !/[与东个为习优养净准减划刹动压后启唤坚复导将并应开归态总惯斋断无时显松温点热盘稳粮经绪续肠胀胜节虑补计让诱负质轻连里钟间难静顺飙饱饿馋]/.test(
+          allHant
+        ),
+        'Simplified leak found in OnboardingBlueprint zh-Hant output'
+      );
+      assert.ok(welcomeSrc.includes('const zhBlueprint = (s: string) => (isHant ? toZhHantOnboardingText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

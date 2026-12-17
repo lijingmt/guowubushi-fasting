@@ -16,7 +16,7 @@ import Svg, { Path as SvgPath, Circle as SvgCircle, Line as SvgLine, Text as Svg
 import type { Language } from '../i18n/translations';
 import type { FastingGoal, FastingTier, OnboardingChallenge } from '../types';
 import { FASTING_GOALS, FASTING_TIERS, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
-import { ONBOARDING_CHALLENGES, buildOnboardingBlueprint } from '../utils/onboardingBlueprint';
+import { ONBOARDING_CHALLENGES, buildOnboardingBlueprint, toZhHantOnboardingText } from '../utils/onboardingBlueprint';
 import { ZenIcon } from './ZenIcon';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -56,6 +56,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
+  const zhBlueprint = (s: string) => (isHant ? toZhHantOnboardingText(s) : s);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedGoal, setSelectedGoal] = useState<FastingGoal>('mindful_discipline');
   const [selectedTier, setSelectedTier] = useState<FastingTier>('intermediate');
@@ -531,7 +532,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), width: '100%', marginBottom: vs(14) }}>
               {ONBOARDING_CHALLENGES.map((item) => {
                 const active = selectedChallenge === item.id;
-                const hurdleLabel = isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn);
+                const hurdleLabel = isZh ? zhBlueprint(item.titleZh) : isEs ? item.titleEs : tx(language, item.titleEn);
                 return (
                   <TouchableOpacity
                     key={item.id}
@@ -719,7 +720,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 {isHant ? '你的專屬 28 天節律藍圖' : isZh ? '你的专属 28 天节律蓝图' : isEs ? 'Tu Plan de 28 Días Listo' : tx(language, "Your 28-Day Rhythm Blueprint")}
               </Text>
               <Text style={[styles.stepSubtitle, { color: colors.primary, fontWeight: '700' }]}>
-                {isZh ? blueprint.tierSummaryZh : isEs ? blueprint.tierSummaryEs : tx(language, blueprint.tierSummaryEn)}
+                {isZh ? zhBlueprint(blueprint.tierSummaryZh) : isEs ? blueprint.tierSummaryEs : tx(language, blueprint.tierSummaryEn)}
               </Text>
 
               {/* 4-Week Adaptation Curve */}
@@ -741,7 +742,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                         {safePct}%
                       </SvgText>
                       <SvgText x={x} y={svgH - 6} fontSize={9.5} fill={colors.textSecondary} textAnchor="middle">
-                        {isZh ? pt.labelZh : isEs ? pt.labelEs : tx(language, pt.labelEn)}
+                        {isZh ? zhBlueprint(pt.labelZh) : isEs ? pt.labelEs : tx(language, pt.labelEn)}
                       </SvgText>
                     </React.Fragment>
                   ))}
@@ -759,20 +760,20 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <Text style={{ fontSize: fs(13) }}>{slot.icon}</Text>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                        {isZh ? slot.titleZh : isEs ? slot.titleEs : tx(language, slot.titleEn)}
+                        {isZh ? zhBlueprint(slot.titleZh) : isEs ? slot.titleEs : tx(language, slot.titleEn)}
                       </Text>
                       <Text style={{ fontSize: fs(10.5), color: colors.textSecondary }}>
-                        {isZh ? slot.detailZh : isEs ? slot.detailEs : tx(language, slot.detailEn)}
+                        {isZh ? zhBlueprint(slot.detailZh) : isEs ? slot.detailEs : tx(language, slot.detailEn)}
                       </Text>
                     </View>
                   </View>
                 ))}
                 <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: vs(8), marginTop: vs(4) }}>
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                    💡 {isZh ? blueprint.strategyZh : isEs ? blueprint.strategyEs : tx(language, blueprint.strategyEn)}
+                    💡 {isZh ? zhBlueprint(blueprint.strategyZh) : isEs ? blueprint.strategyEs : tx(language, blueprint.strategyEn)}
                   </Text>
                   <Text style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(3) }}>
-                    ✨ {isZh ? blueprint.expectedOutcomeZh : isEs ? blueprint.expectedOutcomeEs : tx(language, blueprint.expectedOutcomeEn)}
+                    ✨ {isZh ? zhBlueprint(blueprint.expectedOutcomeZh) : isEs ? blueprint.expectedOutcomeEs : tx(language, blueprint.expectedOutcomeEn)}
                   </Text>
                 </View>
               </View>

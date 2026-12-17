@@ -258,3 +258,27 @@ export function buildOnboardingBlueprint(params: {
     expectedOutcomeEs: outcome.es,
   };
 }
+
+const ONBOARDING_HANT_CHAR_MAP: Record<string, string> = {
+  '与': '與', '东': '東', '个': '個', '为': '為', '习': '習', '优': '優', '养': '養', '净': '淨',
+  '准': '準', '减': '減', '划': '劃', '刹': '剎', '动': '動', '压': '壓', '后': '後', '启': '啟', '唤': '喚',
+  '坚': '堅', '复': '復', '导': '導', '将': '將', '并': '並', '应': '應', '开': '開', '归': '歸',
+  '态': '態', '总': '總', '惯': '慣', '斋': '齋', '断': '斷', '无': '無', '时': '時', '显': '顯', '松': '鬆',
+  '温': '溫', '点': '點', '热': '熱', '盘': '盤', '稳': '穩', '粮': '糧', '经': '經', '绪': '緒',
+  '续': '續', '肠': '腸', '胀': '脹', '胜': '勝', '节': '節', '虑': '慮', '补': '補', '计': '計',
+  '让': '讓', '诱': '誘', '负': '負', '质': '質', '轻': '輕', '连': '連', '里': '裡', '钟': '鐘',
+  '间': '間', '难': '難', '静': '靜', '顺': '順', '飙': '飆', '饱': '飽', '饿': '餓', '馋': '饞',
+};
+
+/**
+ * Converts 28-Day Onboarding Blueprint challenge titles, timeline slots,
+ * strategies, and expected outcomes to Traditional Chinese cleanly.
+ */
+export function toZhHantOnboardingText(input: string): string {
+  if (!input) return input;
+  let out = '';
+  for (const ch of input) {
+    out += ONBOARDING_HANT_CHAR_MAP[ch] ?? ch;
+  }
+  return out;
+}
