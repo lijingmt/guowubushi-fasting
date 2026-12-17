@@ -114,6 +114,28 @@ export interface BreathVisualStep {
   label: string;
 }
 
+const BREATH_PHASE_LABELS: Record<
+  string,
+  { inhale: string; hold_in: string; exhale: string; hold_out: string; sec: string }
+> = {
+  zh: { inhale: '缓缓吸气', hold_in: '轻屏止观', exhale: '松肩长呼', hold_out: '静悬放空', sec: 's' },
+  'zh-hant': { inhale: '緩緩吸氣', hold_in: '輕屏止觀', exhale: '鬆肩長呼', hold_out: '靜懸放空', sec: 's' },
+  en: { inhale: 'Inhale', hold_in: 'Hold', exhale: 'Exhale', hold_out: 'Rest', sec: 's' },
+  es: { inhale: 'Inhala', hold_in: 'Mantén', exhale: 'Exhala', hold_out: 'Reposa', sec: 's' },
+  ja: { inhale: '吸う', hold_in: '止める', exhale: '吐く', hold_out: '休む', sec: '秒' },
+  ko: { inhale: '들이마시기', hold_in: '멈추기', exhale: '내쉬기', hold_out: '휴식', sec: '초' },
+  fr: { inhale: 'Inspirez', hold_in: 'Retenez', exhale: 'Expirez', hold_out: 'Repos', sec: 's' },
+  de: { inhale: 'Einatmen', hold_in: 'Halten', exhale: 'Ausatmen', hold_out: 'Ruhen', sec: 's' },
+  pt: { inhale: 'Inspire', hold_in: 'Segure', exhale: 'Expire', hold_out: 'Repouse', sec: 's' },
+  it: { inhale: 'Inspira', hold_in: 'Trattieni', exhale: 'Espira', hold_out: 'Riposa', sec: 's' },
+  ru: { inhale: 'Вдох', hold_in: 'Задержка', exhale: 'Выдох', hold_out: 'Пауза', sec: 'с' },
+  ar: { inhale: 'شهيق', hold_in: 'احبس', exhale: 'زفير', hold_out: 'راحة', sec: 'ث' },
+  hi: { inhale: 'श्वास लें', hold_in: 'रोकें', exhale: 'छोड़ें', hold_out: 'विश्राम', sec: 'से' },
+  th: { inhale: 'หายใจเข้า', hold_in: 'กลั้นไว้', exhale: 'หายใจออก', hold_out: 'พักนิ่ง', sec: 'วิ' },
+  vi: { inhale: 'Hít vào', hold_in: 'Giữ hơi', exhale: 'Thở ra', hold_out: 'Thư giãn', sec: 'giây' },
+  id: { inhale: 'Tarik Napas', hold_in: 'Tahan', exhale: 'Hembuskan', hold_out: 'Istirahat', sec: 'dtk' },
+};
+
 export function computeBreathVisualStep(
   elapsedSec: number,
   protocolId: BreathworkProtocolId,
@@ -128,6 +150,9 @@ export function computeBreathVisualStep(
   const isHant = !/^zh[-_]hans\b/i.test(rawLang) && (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang));
   const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
   const isEs = rawLang === 'es' || /^es[-_]/i.test(rawLang);
+  const baseLang = rawLang.toLowerCase().replace(/_/g, '-').split('-')[0];
+  const langKey = isHant ? 'zh-hant' : isZh ? 'zh' : isEs ? 'es' : baseLang === 'in' ? 'id' : baseLang;
+  const phaseCopy = BREATH_PHASE_LABELS[langKey] ?? BREATH_PHASE_LABELS.en;
   const safeInhale = Math.max(1, proto.inhaleSec);
   const safeExhale = Math.max(1, proto.exhaleSec);
 
@@ -139,13 +164,7 @@ export function computeBreathVisualStep(
       phaseRemainingSec: proto.inhaleSec - s,
       orbScale: Number((0.72 + progress * 0.48).toFixed(3)),
       haptic: s === 0 ? 'light' : null,
-      label: isHant
-        ? `緩緩吸氣 · ${proto.inhaleSec - s}s`
-        : isZh
-        ? `缓缓吸气 · ${proto.inhaleSec - s}s`
-        : isEs
-        ? `Inhala · ${proto.inhaleSec - s}s`
-        : `Inhale · ${proto.inhaleSec - s}s`,
+      label: `${phaseCopy.inhale} · ${proto.inhaleSec - s}${phaseCopy.sec}`,
     };
   }
 
@@ -157,13 +176,7 @@ export function computeBreathVisualStep(
       phaseRemainingSec: proto.holdInSec - afterIn,
       orbScale: 1.2,
       haptic: afterIn === 0 ? 'medium' : null,
-      label: isHant
-        ? `輕屏止觀 · ${proto.holdInSec - afterIn}s`
-        : isZh
-        ? `轻屏止观 · ${proto.holdInSec - afterIn}s`
-        : isEs
-        ? `Mantén · ${proto.holdInSec - afterIn}s`
-        : `Hold · ${proto.holdInSec - afterIn}s`,
+      label: `${phaseCopy.hold_in} · ${proto.holdInSec - afterIn}${phaseCopy.sec}`,
     };
   }
 
@@ -176,13 +189,7 @@ export function computeBreathVisualStep(
       phaseRemainingSec: proto.exhaleSec - afterHoldIn,
       orbScale: Number((1.2 - progress * 0.48).toFixed(3)),
       haptic: afterHoldIn === 0 ? 'soft' : null,
-      label: isHant
-        ? `鬆肩長呼 · ${proto.exhaleSec - afterHoldIn}s`
-        : isZh
-        ? `松肩长呼 · ${proto.exhaleSec - afterHoldIn}s`
-        : isEs
-        ? `Exhala · ${proto.exhaleSec - afterHoldIn}s`
-        : `Exhale · ${proto.exhaleSec - afterHoldIn}s`,
+      label: `${phaseCopy.exhale} · ${proto.exhaleSec - afterHoldIn}${phaseCopy.sec}`,
     };
   }
 
@@ -194,13 +201,7 @@ export function computeBreathVisualStep(
     phaseRemainingSec: rem,
     orbScale: 0.72,
     haptic: null,
-    label: isHant
-      ? `靜懸放空 · ${rem}s`
-      : isZh
-      ? `静悬放空 · ${rem}s`
-      : isEs
-      ? `Reposa · ${rem}s`
-      : `Rest · ${rem}s`,
+    label: `${phaseCopy.hold_out} · ${rem}${phaseCopy.sec}`,
   };
 }
 

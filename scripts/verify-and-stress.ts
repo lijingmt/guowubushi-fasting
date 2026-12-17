@@ -32657,6 +32657,55 @@ async function main() {
     }
   );
 
+  // ── 673. Visual Breathwork Studio 15-Language Live Orb Phase Labels (Inhale / Hold / Exhale / Rest) ──
+  await runSection(
+    '673. Visual Breathwork Studio 15-Language Live Orb Phase Labels (Inhale / Hold / Exhale / Rest)',
+    async () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ];
+      const elapsedPoints = [0, 4, 8, 12];
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      for (const t of elapsedPoints) {
+        const enStep = computeBreathVisualStep(t, 'box_4444', 'en');
+        for (const loc of locales) {
+          const step = computeBreathVisualStep(t, 'box_4444', loc as never);
+          assert.ok(step.label.trim().length > 0, `${loc} elapsed=${t} empty label`);
+          if (loc !== 'en') {
+            assert.notEqual(step.label, enStep.label, `${loc} elapsed=${t} leaked EN: ${step.label}`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(step.label), `ja elapsed=${t} missing kana: ${step.label}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(step.label), false, `${loc} elapsed=${t} leaked CJK: ${step.label}`);
+          }
+        }
+        assert.strictEqual(
+          computeBreathVisualStep(t, 'box_4444', 'in-ID' as never).label,
+          computeBreathVisualStep(t, 'box_4444', 'id' as never).label,
+          `in-ID alias mismatch at elapsed=${t}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
