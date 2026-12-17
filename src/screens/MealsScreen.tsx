@@ -23,7 +23,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
-import { CALORIE_REFERENCES, CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES, toZhHantCalorieRefText } from '../constants/achievements';
+import {
+  CALORIE_REFERENCES,
+  getLocalizedCalorieReferences,
+  toZhHantCalorieRefText,
+} from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { MEAL_QUALITY_TAG_META, computeMealQualityScore, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
 import {
@@ -1688,7 +1692,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 style={styles.quickAddScroll}
                 showsHorizontalScrollIndicator={false}
               >
-                {Object.entries(isZh ? CALORIE_REFERENCES : isEs ? CALORIE_REFERENCES_ES : CALORIE_REFERENCES_EN).slice(0, 10).map(
+                {Object.entries(isZh ? CALORIE_REFERENCES : getLocalizedCalorieReferences(language)).slice(0, 10).map(
                   ([name, calories]) => {
                     const displayName = isZh && isHant ? toZhHantCalorieRefText(name) : name;
                     return (

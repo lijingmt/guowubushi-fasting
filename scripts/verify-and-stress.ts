@@ -15,7 +15,11 @@ import {
   parseLocalDate,
 } from '../src/utils/date';
 import { computeUserStats, isAbstinenceCompleted, build30DayHeatmap, computeTargetWeightProgress } from '../src/utils/stats';
-import { CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../src/constants/achievements';
+import {
+  CALORIE_REFERENCES_EN,
+  CALORIE_REFERENCES_ES,
+  getLocalizedCalorieReferences,
+} from '../src/constants/achievements';
 import { getTranslations, translations } from '../src/i18n/translations';
 import { tx, txf } from '../src/i18n/uiPhrasebook';
 import uiPhrasebookJson from '../src/i18n/uiPhrasebook.json';
@@ -34502,6 +34506,79 @@ async function main() {
       assert.ok(
         bedtimeSrc.includes('getLocalizedZenAmbientLabel'),
         'BedtimeListeningScreen.tsx missing getLocalizedZenAmbientLabel wiring'
+      );
+    }
+  );
+
+  await runSection(
+    '690. Sprint 598 — Quick-Add Calorie Reference Chips Full 15-Language Parity (+ zh-Hans-TW & in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const enKeys = new Set(Object.keys(CALORIE_REFERENCES_EN));
+
+      for (const loc of locales) {
+        const refs = getLocalizedCalorieReferences(loc);
+        const entries = Object.entries(refs);
+        assert.ok(entries.length >= 12, `${loc} calorie references fewer than 12 (${entries.length})`);
+
+        for (const [label, kcal] of entries) {
+          assert.ok(label.trim().length > 0, `${loc} calorie ref label empty`);
+          assert.ok(
+            Number.isFinite(kcal) && kcal >= 0 && kcal <= 1000,
+            `${loc} calorie ref "${label}" invalid kcal: ${kcal}`
+          );
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(label), `ja calorie ref missing kana: ${label}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(label), false, `${loc} calorie ref leaked CJK: ${label}`);
+          }
+          if (loc !== 'en' && !(loc === 'es' && label === 'Tofu (100g)')) {
+            assert.strictEqual(
+              enKeys.has(label),
+              false,
+              `${loc} calorie ref key overlapped EN: ${label}`
+            );
+          }
+        }
+      }
+
+      const hansTwRefs = getLocalizedCalorieReferences('zh-Hans-TW');
+      const twRefs = getLocalizedCalorieReferences('zh-TW');
+      assert.ok(Object.prototype.hasOwnProperty.call(hansTwRefs, '米饭（一碗）'));
+      assert.ok(Object.prototype.hasOwnProperty.call(twRefs, '麵條（一碗）'));
+
+      assert.deepStrictEqual(
+        getLocalizedCalorieReferences('in-ID'),
+        getLocalizedCalorieReferences('id'),
+        'in-ID calorie references mismatch'
+      );
+
+      const mealsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        mealsSrc.includes('getLocalizedCalorieReferences'),
+        'MealsScreen.tsx missing getLocalizedCalorieReferences wiring'
       );
     }
   );
