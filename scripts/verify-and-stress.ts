@@ -9012,6 +9012,59 @@ async function main() {
     );
   });
 
+  await runSection('162. Sprint 70: NaN-Proof & Sorted PractitionerCurve Geometry + Array-Safe AsyncStorage & Backup Restore', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const geom = buildBezierCurveGeometry([10, Number.NaN, Number.POSITIVE_INFINITY, -5, 25], 280, 120);
+    assert.ok(
+      geom.coords.length === 5 &&
+      !geom.linePath.includes('NaN') &&
+      !geom.linePath.includes('Infinity') &&
+      !geom.areaPath.includes('NaN') &&
+      geom.coords.every((c) => Number.isFinite(c.x) && Number.isFinite(c.y)),
+      'buildBezierCurveGeometry must sanitize NaN/Infinity/negative inputs'
+    );
+
+    const series = buildPracticeCurveRenderSeries({
+      timeframe: '30d',
+      metric: 'fasting',
+      language: 'en',
+      sharedStats: {
+        userId: 'u_unsorted',
+        nickname: 'Unsorted',
+        streak: 2,
+        totalMeditationMinutes: 30,
+        totalMerit: 10,
+        meditationSessionCount: 1,
+        longestMeditationSession: 30,
+        totalMeditationDays: 1,
+        dailyCurve: [
+          { date: '2026-12-03', fasting: 1, meditation: 15 },
+          { date: '2026-12-01', fasting: 1, meditation: 5 },
+          { date: '2026-12-02', fasting: 0, meditation: 10 },
+        ],
+      },
+    });
+    assert.deepStrictEqual(
+      series.points.map((p) => p.fullLabel),
+      ['2026-12-01', '2026-12-02', '2026-12-03'],
+      'Out-of-order dailyCurve must be sorted chronologically'
+    );
+    assert.deepStrictEqual(
+      series.points.map((p) => p.value),
+      [1, 1, 2],
+      'Cumulative fasting values must stay monotonically non-decreasing after sorting'
+    );
+
+    const storageSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storage.ts'), 'utf8');
+    assert.ok(
+      storageSrc.includes('function parseStoredArray') &&
+      !storageSrc.includes('return data ? JSON.parse(data) : [];') &&
+      storageSrc.includes('if (Array.isArray(d.checkInRecords))'),
+      'storage.ts missing parseStoredArray helper, unguarded JSON.parse arrays left, or missing restoreAllLocalData Array.isArray checks'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

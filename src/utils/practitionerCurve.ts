@@ -180,10 +180,14 @@ export function buildPracticeCurveRenderSeries({
   const isZh = language === 'zh' || isHant;
 
   const daily = Array.isArray(sharedStats?.dailyCurve)
-    ? sharedStats!.dailyCurve.filter((d) => d && VALID_DATE_RE.test(d.date))
+    ? [...sharedStats!.dailyCurve]
+        .filter((d) => d && VALID_DATE_RE.test(d.date))
+        .sort((a, b) => a.date.localeCompare(b.date))
     : [];
   const monthly = Array.isArray(sharedStats?.monthlyCurve)
-    ? sharedStats!.monthlyCurve.filter((m) => m && VALID_MONTH_RE.test(m.month))
+    ? [...sharedStats!.monthlyCurve]
+        .filter((m) => m && VALID_MONTH_RE.test(m.month))
+        .sort((a, b) => a.month.localeCompare(b.month))
     : [];
 
   const hasDailyCurve = daily.length > 0;
@@ -343,17 +347,17 @@ export function buildBezierCurveGeometry(
     return { linePath, areaPath, baselineY, midY, coords: [] };
   }
 
+  const safeValues = values.map((val) => (Number.isFinite(val) && val > 0 ? val : 0));
   const maxVal = Math.max(
     1,
     scaleMax && Number.isFinite(scaleMax) ? scaleMax : 0,
-    ...values,
+    ...safeValues,
   );
   const usableW = Math.max(10, width - padX * 2);
   const usableH = Math.max(10, baselineY - padTop);
 
-  const coords: BezierCurveCoord[] = values.map((val, idx) => {
-    const safeVal = Number.isFinite(val) && val > 0 ? val : 0;
-    const ratioX = values.length === 1 ? 0.5 : idx / (values.length - 1);
+  const coords: BezierCurveCoord[] = safeValues.map((safeVal, idx) => {
+    const ratioX = safeValues.length === 1 ? 0.5 : idx / (safeValues.length - 1);
     const x = padX + ratioX * usableW;
     const ratioY = safeVal > 0 ? safeVal / maxVal : 0;
     const y = baselineY - ratioY * usableH;

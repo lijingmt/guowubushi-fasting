@@ -49,6 +49,16 @@ const KEYS = {
   SCRIPTURE_LISTENING_STATS: '@guowu_scripture_listening_stats_v1', // 经典听经覆盖(>=80%计1遍)与排行榜
 };
 
+function parseStoredArray<T = any>(raw: string | null): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 // 设置相关
 export const getSettings = async (): Promise<UserSettings> => {
   try {
@@ -85,7 +95,7 @@ export const saveSettings = async (settings: UserSettings): Promise<void> => {
 export const getCheckInRecords = async (): Promise<DailyCheckIn[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.CHECKIN_RECORDS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting checkin records:', error);
     return [];
@@ -127,7 +137,7 @@ export const isTodayCheckedIn = async (): Promise<boolean> => {
 export const getMealRecords = async (): Promise<MealRecord[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.MEAL_RECORDS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting meal records:', error);
     return [];
@@ -184,7 +194,7 @@ export const getTodayCalories = async (): Promise<number> => {
 export const getWeightRecords = async (): Promise<WeightRecord[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.WEIGHT_RECORDS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting weight records:', error);
     return [];
@@ -222,7 +232,7 @@ export const deleteWeightRecord = async (id: string): Promise<void> => {
 export const getWaterRecords = async (): Promise<WaterRecord[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.WATER_RECORDS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting water records:', error);
     return [];
@@ -310,7 +320,7 @@ export const saveHealthSyncStatus = async (status: HealthSyncStatus): Promise<vo
 export const getPracticeRecords = async (): Promise<PracticeRecord[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.PRACTICE_RECORDS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting practice records:', error);
     return [];
@@ -417,7 +427,7 @@ export const clearAllData = async (): Promise<void> => {
 export const getFastingSessions = async (): Promise<FastingSession[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.FASTING_SESSIONS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting fasting sessions:', error);
     return [];
@@ -657,7 +667,7 @@ export const saveRetentionState = async (state: RetentionState): Promise<void> =
 export const getSacredSiteCheckIns = async (): Promise<SacredSiteCheckIn[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.SACRED_SITE_CHECKINS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting sacred site check-ins:', error);
     return [];
@@ -731,7 +741,7 @@ export const saveNickname = async (nickname: string): Promise<void> => {
 export const getFriendsList = async (): Promise<Friend[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.FRIENDS_LIST);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting friends list:', error);
     return [];
@@ -768,7 +778,7 @@ export const removeFriend = async (userId: string): Promise<void> => {
 export const getWellnessRecords = async (): Promise<WellnessRecord[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.WELLNESS_RECORDS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting wellness records:', error);
     return [];
@@ -797,7 +807,7 @@ export const saveWellnessRecord = async (record: WellnessRecord): Promise<Wellne
 export const getCravingEvents = async (): Promise<CravingEvent[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.CRAVING_EVENTS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting craving events:', error);
     return [];
@@ -834,7 +844,7 @@ export const incrementHungerRescueCount = async (): Promise<number> => {
 export const getVitalityResetRecords = async (): Promise<VitalityResetRecord[]> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.VITALITY_RESETS);
-    return data ? JSON.parse(data) : [];
+    return parseStoredArray(data);
   } catch (error) {
     console.error('Error getting vitality reset records:', error);
     return [];
@@ -955,43 +965,43 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
 export const restoreAllLocalData = async (payload: BackupPayload): Promise<void> => {
   const d = payload.data;
   const writes: Promise<void>[] = [];
-  if (d.settings) {
+  if (d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings)) {
     writes.push(AsyncStorage.setItem(KEYS.SETTINGS, JSON.stringify({ ...DEFAULT_SETTINGS, ...d.settings })));
   }
-  if (d.checkInRecords) {
+  if (Array.isArray(d.checkInRecords)) {
     writes.push(AsyncStorage.setItem(KEYS.CHECKIN_RECORDS, JSON.stringify(d.checkInRecords)));
   }
-  if (d.mealRecords) {
+  if (Array.isArray(d.mealRecords)) {
     writes.push(AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(d.mealRecords)));
   }
-  if (d.weightRecords) {
+  if (Array.isArray(d.weightRecords)) {
     writes.push(AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(d.weightRecords)));
   }
-  if (d.waterRecords) {
+  if (Array.isArray(d.waterRecords)) {
     writes.push(AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(d.waterRecords)));
   }
-  if (d.practiceRecords) {
+  if (Array.isArray(d.practiceRecords)) {
     writes.push(AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(d.practiceRecords)));
   }
-  if (d.fastingSessions) {
+  if (Array.isArray(d.fastingSessions)) {
     writes.push(AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(d.fastingSessions)));
   }
-  if (d.retentionState) {
+  if (d.retentionState && typeof d.retentionState === 'object' && !Array.isArray(d.retentionState)) {
     writes.push(AsyncStorage.setItem(KEYS.RETENTION_STATE, JSON.stringify(normalizeRetentionState(d.retentionState))));
   }
-  if (d.sacredSiteCheckIns) {
+  if (Array.isArray(d.sacredSiteCheckIns)) {
     writes.push(AsyncStorage.setItem(KEYS.SACRED_SITE_CHECKINS, JSON.stringify(d.sacredSiteCheckIns)));
   }
-  if (d.wellnessRecords) {
+  if (Array.isArray(d.wellnessRecords)) {
     writes.push(AsyncStorage.setItem(KEYS.WELLNESS_RECORDS, JSON.stringify(d.wellnessRecords)));
   }
-  if (d.cravingEvents) {
+  if (Array.isArray(d.cravingEvents)) {
     writes.push(AsyncStorage.setItem(KEYS.CRAVING_EVENTS, JSON.stringify(d.cravingEvents)));
   }
-  if (typeof d.hungerRescueCount === 'number') {
+  if (typeof d.hungerRescueCount === 'number' && Number.isFinite(d.hungerRescueCount)) {
     writes.push(AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(Math.max(0, Math.floor(d.hungerRescueCount)))));
   }
-  if (d.scriptureListeningStats && typeof d.scriptureListeningStats === 'object') {
+  if (d.scriptureListeningStats && typeof d.scriptureListeningStats === 'object' && !Array.isArray(d.scriptureListeningStats)) {
     writes.push(
       AsyncStorage.setItem(KEYS.SCRIPTURE_LISTENING_STATS, JSON.stringify(d.scriptureListeningStats))
     );
