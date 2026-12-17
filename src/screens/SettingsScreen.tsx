@@ -2628,6 +2628,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={isHant ? '匯入 JSON 備份文字' : isZh ? '导入 JSON 备份文本' : tx(language, "Paste exported backup JSON here...")}
               value={importJsonText}
               onChangeText={setImportJsonText}
+              maxLength={2000000}
             />
             {importValidation && (
               <Text
@@ -2745,6 +2746,7 @@ export const SettingsScreen: React.FC = () => {
             <TextInput
               value={lhSleepInput}
               onChangeText={setLhSleepInput}
+              maxLength={8}
               keyboardType="decimal-pad"
               returnKeyType="next"
               blurOnSubmit={false}
@@ -2766,6 +2768,7 @@ export const SettingsScreen: React.FC = () => {
               ref={lhRhrInputRef}
               value={lhRhrInput}
               onChangeText={setLhRhrInput}
+              maxLength={8}
               keyboardType="number-pad"
               returnKeyType="next"
               blurOnSubmit={false}
@@ -2787,6 +2790,7 @@ export const SettingsScreen: React.FC = () => {
               ref={lhHrvInputRef}
               value={lhHrvInput}
               onChangeText={setLhHrvInput}
+              maxLength={8}
               keyboardType="number-pad"
               returnKeyType="next"
               blurOnSubmit={false}
@@ -2808,6 +2812,7 @@ export const SettingsScreen: React.FC = () => {
               ref={lhStepsInputRef}
               value={lhStepsInput}
               onChangeText={setLhStepsInput}
+              maxLength={8}
               keyboardType="number-pad"
               returnKeyType="done"
               placeholder={isHant ? '今日步數（如 8500）' : isZh ? '今日步数（如 8500）' : tx(language, "Today steps (e.g. 8500)")}

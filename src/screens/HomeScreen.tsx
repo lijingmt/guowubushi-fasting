@@ -1547,6 +1547,7 @@ export const HomeScreen: React.FC = () => {
             <TextInput
               style={[styles.calorieInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
               value={calorieInput}
+              maxLength={6}
               onChangeText={setCalorieInput}
               keyboardType="number-pad"
               returnKeyType="done"
@@ -1618,6 +1619,7 @@ export const HomeScreen: React.FC = () => {
             <TextInput
               style={[styles.calorieInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
               value={waterInput}
+              maxLength={6}
               onChangeText={setWaterInput}
               keyboardType="number-pad"
               returnKeyType="done"

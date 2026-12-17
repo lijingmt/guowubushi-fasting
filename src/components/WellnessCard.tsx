@@ -277,6 +277,7 @@ export const WellnessCard: React.FC = () => {
                 },
               ]}
               value={waistText}
+              maxLength={8}
               onChangeText={setWaistText}
               placeholder={useInches ? 'e.g. 30.5' : 'e.g. 74.5'}
               placeholderTextColor={colors.textLight}

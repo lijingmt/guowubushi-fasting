@@ -994,6 +994,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         <TextInput
           value={query}
           onChangeText={setQuery}
+          maxLength={60}
           placeholder={copy.search}
           placeholderTextColor={colors.textLight}
           accessibilityLabel={copy.search}

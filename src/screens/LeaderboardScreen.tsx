@@ -1175,6 +1175,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
+            maxLength={40}
             placeholder={ui.searchPlaceholder}
             placeholderTextColor={colors.textSecondary}
             returnKeyType="search"

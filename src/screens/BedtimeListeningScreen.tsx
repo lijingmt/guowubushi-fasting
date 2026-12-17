@@ -2553,6 +2553,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             <Text style={{ fontSize: fs(13), color: colors.textSecondary }}>{'🔍'}</Text>
             <TextInput
               value={searchQuery}
+              maxLength={60}
               onChangeText={setSearchQuery}
               placeholder={isHant ? '搜經名/作者：金剛經、心經、道德經、莊子…' : isZh ? '搜经名/作者：金刚经、心经、道德经、庄子…' : intlUi.searchPlaceholder}
               placeholderTextColor={colors.textSecondary}

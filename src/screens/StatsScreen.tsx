@@ -1532,6 +1532,7 @@ export const StatsScreen: React.FC = () => {
             <TextInput
               value={targetWeightInput}
               onChangeText={setTargetWeightInput}
+              maxLength={8}
               keyboardType="decimal-pad"
               returnKeyType="done"
               autoFocus

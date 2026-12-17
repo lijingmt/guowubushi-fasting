@@ -838,6 +838,7 @@ export const MealsScreen: React.FC = () => {
             <TextInput
               value={refeedQuery}
               onChangeText={setRefeedQuery}
+              maxLength={60}
               placeholder={isHant ? '搜豆腐、鱸魚、羅漢齋、小米粥、牛肉...' : isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
               placeholderTextColor={colors.textLight}
               accessibilityLabel={isHant ? '搜尋開食食材' : isZh ? '搜索开食食材' : tx(language, "Search tofu, bass, broth, eggs...")}
@@ -1350,6 +1351,7 @@ export const MealsScreen: React.FC = () => {
                 accessibilityLabel={t.mealName}
                 value={mealName}
                 onChangeText={setMealName}
+                maxLength={80}
                 returnKeyType="next"
                 onSubmitEditing={() => mealCaloriesInputRef.current?.focus()}
               />
@@ -1362,6 +1364,7 @@ export const MealsScreen: React.FC = () => {
                 accessibilityLabel={t.calories}
                 value={mealCalories}
                 onChangeText={setMealCalories}
+                maxLength={8}
                 keyboardType="numeric"
                 returnKeyType="next"
                 onSubmitEditing={() => mealProteinInputRef.current?.focus()}
@@ -1375,6 +1378,7 @@ export const MealsScreen: React.FC = () => {
                 accessibilityLabel={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                 value={mealProtein}
                 onChangeText={setMealProtein}
+                maxLength={8}
                 keyboardType="numeric"
                 returnKeyType="done"
               />
@@ -1541,6 +1545,7 @@ export const MealsScreen: React.FC = () => {
                 accessibilityLabel={t.notes}
                 value={mealNotes}
                 onChangeText={setMealNotes}
+                maxLength={240}
                 multiline
               />
 
@@ -1718,6 +1723,7 @@ export const MealsScreen: React.FC = () => {
                 <TextInput
                   value={barcodeInput}
                   onChangeText={setBarcodeInput}
+                  maxLength={32}
                   keyboardType="number-pad"
                   returnKeyType="done"
                   placeholder={isHant ? '或輸入條形碼數字（如 690...）' : isZh ? '或输入条形码数字（如 690...）' : tx(language, "Enter barcode digits...")}
@@ -1753,6 +1759,7 @@ export const MealsScreen: React.FC = () => {
               <TextInput
                 value={scanDraftName}
                 onChangeText={setScanDraftName}
+                maxLength={80}
                 placeholder={isHant ? '食品名稱' : isZh ? '食品名称' : tx(language, "Food name")}
                 placeholderTextColor={colors.textLight}
                 accessibilityLabel={isHant ? '食品名稱' : isZh ? '食品名称' : tx(language, "Food name")}
@@ -1763,6 +1770,7 @@ export const MealsScreen: React.FC = () => {
                 <TextInput
                   value={scanDraftKcal}
                   onChangeText={setScanDraftKcal}
+                  maxLength={8}
                   keyboardType="numeric"
                   returnKeyType="done"
                   placeholder={isHant ? '熱量 (kcal)' : isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
@@ -1773,6 +1781,7 @@ export const MealsScreen: React.FC = () => {
                 <TextInput
                   value={scanDraftProtein}
                   onChangeText={setScanDraftProtein}
+                  maxLength={8}
                   keyboardType="numeric"
                   returnKeyType="done"
                   placeholder={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}

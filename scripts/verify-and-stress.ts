@@ -20522,6 +20522,46 @@ async function main() {
     }
   );
 
+  await runSection(
+    '379. Sprint 287 — Global 100% Bounded <TextInput> Invariant (maxLength, accessibilityLabel & returnKeyType/multiline)',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const walkTsx = (dir: string, acc: string[] = []): string[] => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const p = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTsx(p, acc);
+          else if (p.endsWith('.tsx')) acc.push(p);
+        }
+        return acc;
+      };
+      const allTsx = walkTsx(path.join(repoRoot, 'src'));
+      let count = 0;
+      for (const file of allTsx) {
+        const src = fs.readFileSync(file, 'utf8');
+        const re = /<TextInput\b[\s\S]*?\/>/g;
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          count += 1;
+          const blk = m[0];
+          const line = src.slice(0, m.index).split('\n').length;
+          assert.ok(
+            /maxLength=/.test(blk),
+            `${path.relative(repoRoot, file)}:${line} <TextInput> missing maxLength`
+          );
+          assert.ok(
+            /accessibilityLabel=/.test(blk),
+            `${path.relative(repoRoot, file)}:${line} <TextInput> missing accessibilityLabel`
+          );
+          assert.ok(
+            /returnKeyType=/.test(blk) || /multiline/.test(blk),
+            `${path.relative(repoRoot, file)}:${line} <TextInput> missing returnKeyType or multiline`
+          );
+        }
+      }
+      assert.ok(count >= 30, `Expected >= 30 <TextInput> elements across src/, found ${count}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

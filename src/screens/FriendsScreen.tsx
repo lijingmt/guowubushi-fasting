@@ -442,6 +442,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             <TextInput
               style={[styles.addInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
               value={addCode}
+              maxLength={48}
               onChangeText={setAddCode}
               placeholder={t.enterFriendCode}
               placeholderTextColor={colors.textSecondary}
