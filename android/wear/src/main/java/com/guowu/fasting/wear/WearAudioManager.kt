@@ -176,23 +176,27 @@ object WearAudioManager {
     }
   }
 
-  private fun stopAmbientOnlyLocked() {
-    isPaused = false
+  private fun releasePlayerSafely(player: MediaPlayer?) {
+    if (player == null) return
     try {
-      ambientPlayer?.stop()
-      ambientPlayer?.release()
+      player.stop()
     } catch (_: Throwable) {
     }
+    try {
+      player.release()
+    } catch (_: Throwable) {
+    }
+  }
+
+  private fun stopAmbientOnlyLocked() {
+    isPaused = false
+    releasePlayerSafely(ambientPlayer)
     ambientPlayer = null
   }
 
   private fun stopAllLocked() {
     stopAmbientOnlyLocked()
-    try {
-      bellPlayer?.stop()
-      bellPlayer?.release()
-    } catch (_: Throwable) {
-    }
+    releasePlayerSafely(bellPlayer)
     bellPlayer = null
   }
 

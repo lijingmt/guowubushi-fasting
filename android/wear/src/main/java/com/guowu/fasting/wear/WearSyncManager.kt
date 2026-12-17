@@ -73,13 +73,13 @@ object WearSyncManager {
         if (incoming.targetDurationHours.isFinite() && incoming.targetDurationHours > 0.0) {
           current.targetDurationHours = incoming.targetDurationHours.coerceIn(1.0, 72.0)
         }
+        current.stageTitleZh = incoming.stageTitleZh
+        current.stageTitleEn = incoming.stageTitleEn
+        current.currentStreak = maxOf(0, incoming.currentStreak)
       }
       current.cutoffHour = incoming.cutoffHour.coerceIn(0, 23)
-      current.stageTitleZh = incoming.stageTitleZh
-      current.stageTitleEn = incoming.stageTitleEn
       current.shichenZh = incoming.shichenZh
       current.shichenEn = incoming.shichenEn
-      current.currentStreak = maxOf(0, incoming.currentStreak)
       current.hasCheckedToday = incoming.hasCheckedToday || current.hasCheckedToday
       current.todayWaterMl = maxOf(maxOf(0, incoming.todayWaterMl), current.todayWaterMl)
       current.dailyWaterGoalMl = maxOf(500, incoming.dailyWaterGoalMl)

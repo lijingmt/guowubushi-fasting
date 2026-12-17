@@ -22684,6 +22684,32 @@ async function main() {
     }
   );
 
+  await runSection(
+    '433. Sprint 341 — WearSyncManager Stale-Snapshot Streak/Stage Protection & WearAudioManager Safe MediaPlayer Release',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const syncSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearSyncManager.kt'),
+        'utf8'
+      );
+      const audioSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearAudioManager.kt'),
+        'utf8'
+      );
+
+      assert.ok(
+        /if\s*\(!isStaleSnapshot\)\s*\{[\s\S]*current\.stageTitleZh = incoming\.stageTitleZh[\s\S]*current\.currentStreak = maxOf\(0, incoming\.currentStreak\)\s*\}/.test(
+          syncSrc
+        )
+      );
+      assert.ok(
+        audioSrc.includes('private fun releasePlayerSafely(player: MediaPlayer?)') &&
+          audioSrc.includes('releasePlayerSafely(ambientPlayer)') &&
+          audioSrc.includes('releasePlayerSafely(bellPlayer)')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
