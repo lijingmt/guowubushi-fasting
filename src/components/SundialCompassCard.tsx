@@ -109,7 +109,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
     now,
     currentTierId,
     activeFasting,
-    isProUnlocked && settings.customCutoffHour && settings.customFastingHours
+    isProUnlocked &&
+    typeof settings.customCutoffHour === 'number' &&
+    Number.isFinite(settings.customCutoffHour) &&
+    typeof settings.customFastingHours === 'number' &&
+    Number.isFinite(settings.customFastingHours) &&
+    settings.customFastingHours > 0
       ? {
           cutoffHour: settings.customCutoffHour,
           fastingHours: settings.customFastingHours,

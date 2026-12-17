@@ -98,6 +98,7 @@ export const WellnessCard: React.FC = () => {
         mood,
         sleep,
         waistCm: validWaistCm,
+        note: todayWellness?.note,
       });
       if (!isMountedRef.current) return;
       setExpanded(false);

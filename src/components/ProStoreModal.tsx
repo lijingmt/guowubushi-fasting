@@ -120,6 +120,7 @@ export const ProStoreModal: React.FC = () => {
         : planId === PRO_YEARLY_ID
         ? isZh ? 398 : 59.99
         : fallbackNum;
+    if (!Number.isFinite(rawNum) || rawNum <= 0) return null;
     const priceStr = getPriceText(planId).trim();
     const prefixSym = priceStr.match(/^[^\d.,\s]+/)?.[0] || '';
     const suffixSym = !prefixSym ? priceStr.match(/[^\d.,\s]+$/)?.[0] || '' : '';
@@ -142,7 +143,13 @@ export const ProStoreModal: React.FC = () => {
       : txf(language, "≈ {0}{1}/mo", sym, monthly);
   };
 
-  const supporterBadge = getTeaSupporterBadge(proState.teaTipsCount);
+  const safeTeaCount =
+    typeof proState.teaTipsCount === 'number' &&
+    Number.isFinite(proState.teaTipsCount) &&
+    proState.teaTipsCount > 0
+      ? Math.floor(proState.teaTipsCount)
+      : 0;
+  const supporterBadge = getTeaSupporterBadge(safeTeaCount);
 
   const liteFeatures = isHant
     ? [
@@ -258,13 +265,13 @@ export const ProStoreModal: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="slide"
-        onRequestClose={closeProStore}
+        onRequestClose={() => { if (!proBusy) closeProStore(); }}
       >
         <View style={styles.overlay}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
-            onPress={closeProStore}
+            onPress={() => { if (!proBusy) closeProStore(); }}
           />
           <View
             style={[
@@ -289,8 +296,10 @@ export const ProStoreModal: React.FC = () => {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
+                disabled={proBusy}
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
                 onPress={() => {
+                  if (proBusy) return;
                   void Haptics.selectionAsync().catch(() => {});
                   closeProStore();
                 }}
@@ -588,7 +597,13 @@ export const ProStoreModal: React.FC = () => {
                             {isZh ? '第 7 天' : isEs ? 'Día 7' : tx(language, "Day 7")}
                           </Text>
                           <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
-                            {isZh ? `未取消则按 ${getPriceText(PRO_YEARLY_ID)}/年` : isEs ? `${getPriceText(PRO_YEARLY_ID)}/año` : txf(language, "Billed {0}/yr", getPriceText(PRO_YEARLY_ID))}
+                            {isHant
+                              ? `未取消則按 ${getPriceText(PRO_YEARLY_ID)}/年`
+                              : isZh
+                              ? `未取消则按 ${getPriceText(PRO_YEARLY_ID)}/年`
+                              : isEs
+                              ? `${getPriceText(PRO_YEARLY_ID)}/año`
+                              : txf(language, "Billed {0}/yr", getPriceText(PRO_YEARLY_ID))}
                           </Text>
                         </View>
                       </View>
@@ -670,7 +685,7 @@ export const ProStoreModal: React.FC = () => {
                   ? 'Propinas 100% voluntarias sin bloquear funciones.'
                   : tx(language, "100% voluntary indie support — unlocks no hidden gates.")}
                 {supporterBadge
-                  ? ` (${isZh ? supporterBadge.titleZh : isEs ? supporterBadge.titleEs : tx(language, supporterBadge.titleEn)} ×${proState.teaTipsCount})`
+                  ? ` (${isZh ? supporterBadge.titleZh : isEs ? supporterBadge.titleEs : tx(language, supporterBadge.titleEn)} ×${safeTeaCount})`
                   : ''}
               </Text>
 

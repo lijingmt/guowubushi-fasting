@@ -14280,7 +14280,9 @@ async function main() {
 
     const proSrc = fs.readFileSync(path.join(srcRoot, 'components/ProStoreModal.tsx'), 'utf8');
     assert.ok(
-      proSrc.includes('onPress={closeProStore}') && proSrc.includes('onPress={dismissTeaThankYou}'),
+      (proSrc.includes('onPress={closeProStore}') ||
+        proSrc.includes('onPress={() => { if (!proBusy) closeProStore(); }}')) &&
+        proSrc.includes('onPress={dismissTeaThankYou}'),
       'ProStoreModal.tsx missing backdrop Pressable close handlers'
     );
   });
@@ -18426,6 +18428,49 @@ async function main() {
           qpSrc
         ),
         'ScriptureQuickPicker savePersistedScripturePrefs missing inner self-healing JSON.parse guard'
+      );
+    }
+  );
+
+  await runSection(
+    '342. Sprint 250 — ProStoreModal Busy-Dismiss Guard, Finite Price/Tea Count & zh-Hant Parity + WellnessCard Note Preservation + SundialCompassCard Midnight Cutoff',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const proSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ProStoreModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        proSrc.includes('if (!Number.isFinite(rawNum) || rawNum <= 0) return null;') &&
+          proSrc.includes('const safeTeaCount =') &&
+          proSrc.includes('getTeaSupporterBadge(safeTeaCount)') &&
+          proSrc.includes('onRequestClose={() => { if (!proBusy) closeProStore(); }}') &&
+          proSrc.includes('if (!proBusy) closeProStore();') &&
+          proSrc.includes('disabled={proBusy}') &&
+          proSrc.includes('未取消則按 ${getPriceText(PRO_YEARLY_ID)}/年') &&
+          proSrc.includes('×${safeTeaCount}'),
+        'ProStoreModal missing finite price guard, safeTeaCount, busy-dismiss guard, or zh-Hant Day 7 copy'
+      );
+
+      const wellSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/WellnessCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        wellSrc.includes('note: todayWellness?.note'),
+        'WellnessCard missing todayWellness?.note preservation in handleSave'
+      );
+
+      const sundialSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        sundialSrc.includes("typeof settings.customCutoffHour === 'number'") &&
+          sundialSrc.includes('Number.isFinite(settings.customCutoffHour)') &&
+          sundialSrc.includes('settings.customFastingHours > 0'),
+        'SundialCompassCard missing numeric midnight customCutoffHour === 0 guard'
       );
     }
   );
