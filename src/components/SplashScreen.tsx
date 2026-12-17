@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Image, Animated, TouchableOpacity } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getLocales } from 'expo-localization';
 import { resolveDeviceLocale, type DeviceLocaleInput } from '../utils/locale';
 import { tx } from '../i18n/uiPhrasebook';
@@ -16,6 +17,7 @@ function detectSplashLocale() {
 
 export const SplashScreen: React.FC<{ onFinished: () => void }> = React.memo(({ onFinished }) => {
   const rl = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const logoWidth = Math.min(280, Math.max(180, Math.round(rl.width * 0.72)));
   const logoHeight = Math.round(logoWidth * (100 / 280));
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -58,7 +60,15 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = React.memo(({ 
       accessibilityRole="button"
       accessibilityLabel={isHant ? '進入應用' : isZh ? '进入应用' : tx(language, 'Enter NoonFast')}
       onPress={finishOnce}
-      style={styles.container}
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
     >
       <StatusBar style="light" />
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>

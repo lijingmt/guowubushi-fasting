@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type { Language } from '../i18n/translations';
 import { tx } from '../i18n/uiPhrasebook';
@@ -95,11 +95,23 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
       : tx(lang, 'Resume Calmly');
 
     return (
-      <View style={[styles.container, { backgroundColor: c.background }]}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.background }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: 24,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
         <View
           accessibilityRole="alert"
           accessibilityLiveRegion="assertive"
-          style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}
+          style={[
+            styles.card,
+            { backgroundColor: c.card, borderColor: c.border, maxWidth: 480, width: '100%' },
+          ]}
         >
           <Text
             accessibilityElementsHidden
@@ -120,7 +132,7 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
             <Text style={styles.buttonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{buttonLabel}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 }

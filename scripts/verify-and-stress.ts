@@ -25548,6 +25548,25 @@ async function main() {
     }
   );
 
+  // 519. SplashScreen & AppErrorBoundary Landscape / Foldable Resilience
+  await runSection(
+    '519. SplashScreen & AppErrorBoundary Landscape / Foldable Resilience',
+    async () => {
+      const splashSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/SplashScreen.tsx'),
+        'utf8'
+      );
+      const errSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/AppErrorBoundary.tsx'),
+        'utf8'
+      );
+      assert.ok(splashSrc.includes('useSafeAreaInsets'));
+      assert.ok(splashSrc.includes('insets.left') && splashSrc.includes('insets.right'));
+      assert.ok(errSrc.includes('<ScrollView'));
+      assert.ok(errSrc.includes('maxWidth: 480'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
