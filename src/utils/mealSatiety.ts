@@ -247,8 +247,11 @@ export function getDailySatietySummary(
   const goal = Number.isFinite(dailyProteinGoalGrams)
     ? Math.max(30, Math.round(dailyProteinGoalGrams || 70))
     : 70;
+  const safeMeals = Array.isArray(meals)
+    ? meals.filter((m): m is MealRecord => Boolean(m) && typeof m === 'object')
+    : [];
 
-  if (!meals || meals.length === 0) {
+  if (safeMeals.length === 0) {
     return {
       totalCalories: 0,
       totalProteinGrams: 0,
@@ -267,7 +270,7 @@ export function getDailySatietySummary(
   let totalProteinGrams = 0;
   let scoreSum = 0;
 
-  for (const meal of meals) {
+  for (const meal of safeMeals) {
     totalCalories += Number.isFinite(meal.calories) ? Math.max(0, meal.calories) : 0;
     const protein = Number.isFinite(meal.proteinGrams)
       ? Math.max(0, meal.proteinGrams || 0)
@@ -277,7 +280,7 @@ export function getDailySatietySummary(
     totalProteinGrams += protein;
     const score =
       typeof meal.satietyScore === 'number' && Number.isFinite(meal.satietyScore)
-        ? meal.satietyScore
+        ? Math.max(0, Math.min(100, meal.satietyScore))
         : computeMealSatietyScore({
             proteinGrams: protein,
             calories: meal.calories,
@@ -286,7 +289,7 @@ export function getDailySatietySummary(
     scoreSum += score;
   }
 
-  const avgSatietyScore = Math.round(scoreSum / meals.length);
+  const avgSatietyScore = Math.round(scoreSum / safeMeals.length);
   const proteinGoalProgressPct = Math.min(100, Math.round((totalProteinGrams / goal) * 100));
   const preFastReady = avgSatietyScore >= 75 && proteinGoalProgressPct >= 60;
 

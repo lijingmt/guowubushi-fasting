@@ -224,17 +224,22 @@ export function computeVitalityStats(
   records: readonly VitalityResetRecord[],
   todayDate: string = getLocalDateString()
 ): VitalityStats {
-  const totalCount = records.length;
-  const todayCount = records.filter((r) => r.date === todayDate).length;
-  const totalSeconds = records.reduce(
+  const safeRecords = Array.isArray(records)
+    ? records.filter((r): r is VitalityResetRecord => Boolean(r) && typeof r === 'object' && typeof r.date === 'string')
+    : [];
+  const safeToday = typeof todayDate === 'string' && todayDate.length > 0 ? todayDate : getLocalDateString();
+
+  const totalCount = safeRecords.length;
+  const todayCount = safeRecords.filter((r) => r.date === safeToday).length;
+  const totalSeconds = safeRecords.reduce(
     (sum, r) => sum + (typeof r.durationSec === 'number' && Number.isFinite(r.durationSec) && r.durationSec > 0 ? r.durationSec : 0),
     0
   );
   const totalMinutes = Math.round(totalSeconds / 60);
 
-  const uniqueDates = new Set(records.map((r) => r.date));
+  const uniqueDates = new Set(safeRecords.map((r) => r.date));
   let currentStreak = 0;
-  let cursor = uniqueDates.has(todayDate) ? todayDate : addLocalDays(todayDate, -1);
+  let cursor = uniqueDates.has(safeToday) ? safeToday : addLocalDays(safeToday, -1);
   while (uniqueDates.has(cursor) && currentStreak < 3650) {
     currentStreak += 1;
     const nextCursor = addLocalDays(cursor, -1);

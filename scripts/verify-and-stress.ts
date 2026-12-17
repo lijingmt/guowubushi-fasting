@@ -12320,6 +12320,51 @@ async function main() {
     assert.ok(Number.isFinite(resReport.overallResonanceScore));
   });
 
+  await runSection('226. Sprint 134 — BreathHaptic, MealSatiety, OnboardingBlueprint, VitalityReset & AthleteRhythm Hardening', () => {
+    // 1) breathHapticPattern.ts runtime tests: NaN & Infinity elapsedSec
+    const cueNaN = getBreathHapticCue(Number.NaN, 'office_446');
+    const cueInf = getBreathHapticCue(Number.POSITIVE_INFINITY, 'dao_408');
+    assert.equal(cueNaN.phase, 'inhale');
+    assert.equal(cueNaN.secInCycle, 0);
+    assert.ok(!cueNaN.labelZh.includes('NaN') && !cueNaN.labelEn.includes('NaN'));
+    assert.equal(cueInf.phase, 'inhale');
+    assert.equal(cueInf.secInCycle, 0);
+
+    // 2) mealSatiety.ts runtime tests: null items & explicit satietyScore clamping <= 100
+    const satClamped = getDailySatietySummary([
+      null as any,
+      {
+        id: 'm1',
+        date: '2026-12-16',
+        type: 'lunch',
+        name: 'T',
+        calories: 400,
+        proteinGrams: 30,
+        satietyScore: 9999,
+        time: '12:00',
+      },
+    ]);
+    assert.ok(satClamped.avgSatietyScore <= 100);
+    assert.equal(getDailySatietySummary([null as any]).avgSatietyScore, 0);
+
+    // 3) onboardingBlueprint.ts runtime tests: unrecognized goal & tier
+    const bp = buildOnboardingBlueprint({
+      fastingGoal: 'unknown' as any,
+      fastingTier: 'unknown' as any,
+    });
+    assert.ok(bp.dailySchedule.length === 4 && bp.adaptationCurve.length === 4);
+    assert.ok(!bp.tierSummaryEn.includes('NaN') && !bp.tierSummaryZh.includes('NaN'));
+
+    // 4) vitalityReset.ts & athleteRhythm.ts runtime tests
+    const vitStats = computeVitalityStats(
+      [null as any, { id: 'v1', date: '2026-12-16', durationSec: 180, timestamp: 1 } as any],
+      '2026-12-16'
+    );
+    assert.equal(vitStats.totalCount, 1);
+    assert.equal(vitStats.currentStreak, 1);
+    assert.equal(computeAthleteCampStreak([] as any, '2026-12-16'), 0);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -69,7 +69,7 @@ export function getBreathHapticCue(
 ): BreathHapticCue {
   const preset = BREATH_HAPTIC_PRESETS[presetId] || BREATH_HAPTIC_PRESETS.office_446;
   const cycleLength = Math.max(1, preset.inhaleSec + preset.holdSec + preset.exhaleSec);
-  const safeSec = Math.max(0, Math.floor(elapsedSec));
+  const safeSec = Number.isFinite(elapsedSec) ? Math.max(0, Math.floor(elapsedSec)) : 0;
   const secInCycle = safeSec % cycleLength;
 
   if (secInCycle < preset.inhaleSec) {

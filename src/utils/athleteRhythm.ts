@@ -227,9 +227,10 @@ export function computeAthleteCampStreak(
   campCheckIns?: Record<string, boolean>,
   today: string = getLocalDateString()
 ): number {
-  if (!campCheckIns) return 0;
+  if (!campCheckIns || typeof campCheckIns !== 'object' || Array.isArray(campCheckIns)) return 0;
+  const safeToday = typeof today === 'string' && today.length > 0 ? today : getLocalDateString();
   let streak = 0;
-  let cursor = campCheckIns[today] ? today : addLocalDays(today, -1);
+  let cursor = campCheckIns[safeToday] ? safeToday : addLocalDays(safeToday, -1);
   while (campCheckIns[cursor] && streak < 3650) {
     streak += 1;
     const nextCursor = addLocalDays(cursor, -1);

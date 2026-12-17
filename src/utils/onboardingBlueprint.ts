@@ -106,7 +106,8 @@ export interface Blueprint28Day {
 }
 
 function formatHourClock(hour: number): string {
-  const safe = ((Math.round(hour) % 24) + 24) % 24;
+  const safeHour = Number.isFinite(hour) ? Math.round(hour) : 0;
+  const safe = ((safeHour % 24) + 24) % 24;
   return `${String(safe).padStart(2, '0')}:00`;
 }
 
@@ -120,8 +121,11 @@ export function buildOnboardingBlueprint(params: {
   challenge?: OnboardingChallenge;
   traditionalMode?: boolean;
 }): Blueprint28Day {
-  const tierConfig = FASTING_TIERS[params.fastingTier] || FASTING_TIERS.beginner;
-  const challengeId: OnboardingChallenge = params.challenge || 'late_cravings';
+  const tierConfig =
+    params?.fastingTier && FASTING_TIERS[params.fastingTier]
+      ? FASTING_TIERS[params.fastingTier]
+      : FASTING_TIERS.beginner;
+  const challengeId: OnboardingChallenge = params?.challenge || 'late_cravings';
   const challengeMeta =
     ONBOARDING_CHALLENGES.find((item) => item.id === challengeId) || ONBOARDING_CHALLENGES[0];
 
