@@ -71,8 +71,18 @@ export function savePersistedScripturePrefs(patch: {
   const nextOp = persistScripturePrefsQueue.then(async () => {
     try {
       const raw = await AsyncStorage.getItem(MEDITATION_MIXER_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      const existing = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      let parsed: unknown = {};
+      if (raw) {
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = {};
+        }
+      }
+      const existing =
+        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : {};
       const next = {
         ...existing,
         ...(patch.scriptureId !== undefined ? { scriptureId: patch.scriptureId } : {}),

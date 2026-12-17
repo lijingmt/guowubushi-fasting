@@ -18377,6 +18377,59 @@ async function main() {
     }
   );
 
+  await runSection(
+    '341. Sprint 249 — TempleMapScreen Localized Share Zero-CJK Leak & Proto-Safety + Self-Healing Storage JSON Parse (Cantongqi / Meditation / ScriptureQuickPicker)',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const mapSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/TempleMapScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        mapSrc.includes('Object.prototype.hasOwnProperty.call(SACRED_RITE_LABELS, rite)') &&
+          mapSrc.includes('Object.prototype.hasOwnProperty.call(TRADITION_LABELS, tr)') &&
+          mapSrc.includes('localizedSite.displayName, label, localizedSite.cityLabel, localizedSite.address') &&
+          mapSrc.includes('localizedSite.displayName') &&
+          mapSrc.includes("await recordShareAction('daily').catch(() => {});"),
+        'TempleMapScreen missing localized share fields, proto-safe label lookups, or recordShareAction catch'
+      );
+
+      const cqSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /toggleAnchorDone[\s\S]*let parsed: unknown = \{\};[\s\S]*try\s*\{\s*parsed = JSON\.parse\(raw\);\s*\}\s*catch\s*\{\s*parsed = \{\};\s*\}/.test(
+          cqSrc
+        ),
+        'CantongqiScreen toggleAnchorDone missing inner self-healing JSON.parse guard'
+      );
+
+      const medSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /persistCantongqiCompletion[\s\S]*parsed = JSON\.parse\(raw\);[\s\S]*Object\.prototype\.hasOwnProperty\.call\(map, today\)[\s\S]*dateKeys\.length > 90/.test(
+          medSrc
+        ),
+        'MeditationScreen persistCantongqiCompletion missing self-healing JSON.parse, hasOwnProperty lookup, or 90-day pruning'
+      );
+
+      const qpSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ScriptureQuickPicker.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /savePersistedScripturePrefs[\s\S]*let parsed: unknown = \{\};[\s\S]*try\s*\{\s*parsed = JSON\.parse\(raw\);\s*\}\s*catch\s*\{\s*parsed = \{\};\s*\}/.test(
+          qpSrc
+        ),
+        'ScriptureQuickPicker savePersistedScripturePrefs missing inner self-healing JSON.parse guard'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

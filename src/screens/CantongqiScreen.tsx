@@ -170,9 +170,18 @@ export const CantongqiScreen: React.FC = () => {
     try {
       const today = getLocalDateString();
       const raw = await AsyncStorage.getItem(CANTONGQI_DAILY_LOG_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
+      let parsed: unknown = {};
+      if (raw) {
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = {};
+        }
+      }
       const map: Record<string, CantongqiDayLog> =
-        parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as Record<string, CantongqiDayLog>)
+          : {};
       const rawEntry = Object.prototype.hasOwnProperty.call(map, today) ? map[today] : undefined;
       const existingAnchors = Array.isArray(rawEntry?.anchors) ? rawEntry.anchors : [];
       const existingShichens = Array.isArray(rawEntry?.shichens) ? rawEntry.shichens : [];

@@ -417,13 +417,18 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   };
 
   const getRiteLabel = (rite: string) => {
-    const entry = SACRED_RITE_LABELS[rite];
+    const entry = Object.prototype.hasOwnProperty.call(SACRED_RITE_LABELS, rite)
+      ? SACRED_RITE_LABELS[rite]
+      : undefined;
     if (!entry) return rite;
     return isZh ? entry.zh : tx(language, entry.en);
   };
 
   const getTraditionLabel = (tr: SacredTradition) => {
-    const entry = TRADITION_LABELS[tr];
+    const entry = Object.prototype.hasOwnProperty.call(TRADITION_LABELS, tr)
+      ? TRADITION_LABELS[tr]
+      : undefined;
+    if (!entry) return String(tr);
     return isZh ? entry.zh : tx(language, entry.en);
   };
 
@@ -438,6 +443,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     checkingInRef.current = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     try {
+      const localizedSite = getLocalizedSacredSite(selectedSite, language);
       const label = getRiteLabel(selectedRite);
       const record: SacredSiteCheckIn = {
         id: `${selectedSite.id}-${today}`,
@@ -456,7 +462,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           ? `今天在「${selectedSite.name}」記錄了「${label}」。`
           : isZh
           ? `今天在「${selectedSite.name}」记录了「${label}」。`
-          : txf(language, "Saved {0} at {1}.", label, selectedSite.localName || selectedSite.name)
+          : txf(language, "Saved {0} at {1}.", label, localizedSite.displayName)
       );
     } catch {
       // ignore check-in storage failure
@@ -470,16 +476,17 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     sharingRef.current = true;
     void Haptics.selectionAsync().catch(() => {});
     try {
+      const localizedSite = getLocalizedSacredSite(selectedSite, language);
       const label = getRiteLabel(todaySiteCheckIn ? todaySiteCheckIn.rite : selectedRite);
       const traditionLabel = getTraditionLabel(selectedSite.tradition);
       const message = isHant
         ? `我在「過午不食」地圖打卡了${traditionLabel}道場「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n願今日清淨、節制、向善。`
         : isZh
         ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
-        : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", selectedSite.localName || selectedSite.name, label, selectedSite.city, selectedSite.address);
+        : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", localizedSite.displayName, label, localizedSite.cityLabel, localizedSite.address);
       const res = await Share.share({ message });
       if (res.action !== Share.dismissedAction) {
-        await recordShareAction('daily');
+        await recordShareAction('daily').catch(() => {});
       }
     } catch {
       // user dismissed share sheet

@@ -1372,12 +1372,31 @@ export const MeditationScreen = () => {
     try {
       const today = getLocalDateString();
       const raw = await AsyncStorage.getItem(CANTONGQI_DAILY_LOG_KEY);
-      const map: Record<string, { anchors: string[]; shichens: number[] }> = raw ? JSON.parse(raw) : {};
-      const entry = map[today] || { anchors: [], shichens: [] };
+      let parsed: unknown = {};
+      if (raw) {
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = {};
+        }
+      }
+      const map: Record<string, { anchors: string[]; shichens: number[] }> =
+        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as Record<string, { anchors: string[]; shichens: number[] }>)
+          : {};
+      const rawEntry = Object.prototype.hasOwnProperty.call(map, today) ? map[today] : undefined;
+      const existingAnchors = Array.isArray(rawEntry?.anchors) ? rawEntry.anchors : [];
+      const existingShichens = Array.isArray(rawEntry?.shichens) ? rawEntry.shichens : [];
       const anchorId = getDailyAnchorForShichen(shichenIdx);
-      const anchors = Array.from(new Set([...(entry.anchors || []), anchorId]));
-      const shichens = Array.from(new Set([...(entry.shichens || []), shichenIdx]));
+      const anchors = Array.from(new Set([...existingAnchors, anchorId]));
+      const shichens = Array.from(new Set([...existingShichens, shichenIdx]));
       map[today] = { anchors, shichens };
+      const dateKeys = Object.keys(map).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+      if (dateKeys.length > 90) {
+        for (const staleKey of dateKeys.slice(0, dateKeys.length - 90)) {
+          delete map[staleKey];
+        }
+      }
       await AsyncStorage.setItem(CANTONGQI_DAILY_LOG_KEY, JSON.stringify(map));
     } catch {
       // Ignore storage write error
