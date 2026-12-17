@@ -122,6 +122,14 @@ if (fs.existsSync(path.join(root, settingsScreenPath))) {
   writeText(settingsScreenPath, settingsScreen);
 }
 
+const backupUtilPath = 'src/utils/backup.ts';
+if (fs.existsSync(path.join(root, backupUtilPath))) {
+  const backupUtil = readText(backupUtilPath)
+    .replace(/(appVersion:\s*string\s*=\s*')([0-9]+\.[0-9]+\.[0-9]+)(')/, `$1${version}$3`)
+    .replace(/(:\s*')([0-9]+\.[0-9]+\.[0-9]+)(')/, `$1${version}$3`);
+  writeText(backupUtilPath, backupUtil);
+}
+
 if (bumpType) {
   console.log(`Version bumped ${currentVersion} -> ${version}`);
   console.log(`Android versionCode ${currentAndroidVersionCode} -> ${androidVersionCode}`);

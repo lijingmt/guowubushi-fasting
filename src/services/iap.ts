@@ -353,7 +353,7 @@ export async function purchaseNativeProduct(
       await saveProState(optimistic);
       const refreshed = await syncNativeEntitlements(optimistic, true);
       const finalState = mergeVerifiedPurchaseWithSync(optimistic, refreshed);
-      if (finalState === optimistic) {
+      if (finalState !== refreshed) {
         await saveProState(finalState);
       }
       return { result, state: finalState };
@@ -381,13 +381,21 @@ export async function incrementMonthlyPausePassUsage(
   current?: ProEntitlementState
 ): Promise<ProEntitlementState> {
   const run = async (): Promise<ProEntitlementState> => {
-    const base = current || (await loadProState());
+    const stored = await loadProState();
     const ym = getCurrentYearMonth();
-    const safeStoredCount =
-      typeof base.pausePassMonthlyCount === 'number' && Number.isFinite(base.pausePassMonthlyCount)
+    const safeCount = (v: unknown) =>
+      typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+    const base = current ? { ...stored, ...current } : stored;
+    const storedCountForMonth = stored.pausePassUsageMonth === ym ? safeCount(stored.pausePassMonthlyCount) : 0;
+    const currentCountForMonth =
+      current && current.pausePassUsageMonth === ym ? safeCount(current.pausePassMonthlyCount) : 0;
+    const baseCountForMonth =
+      base.pausePassUsageMonth === ym &&
+      typeof base.pausePassMonthlyCount === 'number' &&
+      Number.isFinite(base.pausePassMonthlyCount)
         ? Math.max(0, Math.floor(base.pausePassMonthlyCount))
         : 0;
-    const prevCount = base.pausePassUsageMonth === ym ? safeStoredCount : 0;
+    const prevCount = Math.max(storedCountForMonth, currentCountForMonth, baseCountForMonth);
     const next: ProEntitlementState = {
       ...base,
       pausePassUsageMonth: ym,

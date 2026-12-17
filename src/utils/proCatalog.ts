@@ -276,9 +276,15 @@ export function getTeaSupporterBadge(
   };
 }
 
+const SUBSCRIPTION_TIER_RANK: Record<SubscriptionTier, number> = {
+  free: 0,
+  lite: 1,
+  pro: 2,
+};
+
 /**
  * Prevents StoreKit 2 / Play Billing propagation lag right after a verified purchase
- * from temporarily overwriting an active optimistic entitlement with an empty sync result.
+ * from temporarily overwriting an active optimistic entitlement with an empty or lower-tier sync result.
  */
 export function mergeVerifiedPurchaseWithSync<
   T extends { tier: SubscriptionTier; isPro: boolean; activeProductIds: string[] }
@@ -286,6 +292,13 @@ export function mergeVerifiedPurchaseWithSync<
   const syncedIds = Array.isArray(synced?.activeProductIds) ? synced.activeProductIds : [];
   const optIds = Array.isArray(optimistic?.activeProductIds) ? optimistic.activeProductIds : [];
   if (syncedIds.length === 0 && optIds.length > 0) {
+    return optimistic;
+  }
+  const optRank = SUBSCRIPTION_TIER_RANK[optimistic?.tier ?? 'free'] ?? 0;
+  const syncedRank = SUBSCRIPTION_TIER_RANK[synced?.tier ?? 'free'] ?? 0;
+  const isStrictSubset =
+    syncedIds.length < optIds.length && syncedIds.every((id) => optIds.includes(id));
+  if (isStrictSubset && optRank > syncedRank) {
     return optimistic;
   }
   return synced;

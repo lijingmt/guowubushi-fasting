@@ -21436,6 +21436,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '401. Sprint 309 — Lite-to-Pro Upgrade Protection, Serialized Pause-Pass Max & Backup Version Sync',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const liteToProOptimistic: { tier: 'free' | 'lite' | 'pro'; isPro: boolean; activeProductIds: string[] } = {
+        tier: 'pro',
+        isPro: true,
+        activeProductIds: ['com.guowu.fasting.lite.monthly', 'com.guowu.fasting.pro.yearly'],
+      };
+      const laggyLiteSync: { tier: 'free' | 'lite' | 'pro'; isPro: boolean; activeProductIds: string[] } = {
+        tier: 'lite',
+        isPro: false,
+        activeProductIds: ['com.guowu.fasting.lite.monthly'],
+      };
+      const validProSync: { tier: 'free' | 'lite' | 'pro'; isPro: boolean; activeProductIds: string[] } = {
+        tier: 'pro',
+        isPro: true,
+        activeProductIds: ['com.guowu.fasting.pro.yearly'],
+      };
+      assert.strictEqual(mergeVerifiedPurchaseWithSync(liteToProOptimistic, laggyLiteSync), liteToProOptimistic);
+      assert.strictEqual(mergeVerifiedPurchaseWithSync(liteToProOptimistic, validProSync), validProSync);
+
+      const iapSrc = fs.readFileSync(path.join(repoRoot, 'src/services/iap.ts'), 'utf8');
+      assert.ok(iapSrc.includes('if (finalState !== refreshed)'));
+      assert.ok(iapSrc.includes('const stored = await loadProState();'));
+
+      const bumpSrc = fs.readFileSync(path.join(repoRoot, 'scripts/bump-version.js'), 'utf8');
+      assert.ok(bumpSrc.includes('src/utils/backup.ts'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
