@@ -26447,6 +26447,41 @@ async function main() {
     }
   );
 
+  // 551. 100% App-Wide <Switch> Dark-Mode Track & Contrast Invariant
+  await runSection(
+    '551. 100% App-Wide <Switch> Dark-Mode Track & Contrast Invariant',
+    async () => {
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(settingsSrc.includes('const switchTrackColor = useMemo('));
+      assert.ok(settingsSrc.includes('ios_backgroundColor={colors.border}'));
+
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      let totalSwitches = 0;
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        for (const m of src.matchAll(/<Switch[\s\S]*?\/>/g)) {
+          totalSwitches += 1;
+          assert.ok(m[0].includes('trackColor'), `${rel} <Switch> missing trackColor`);
+          assert.ok(m[0].includes('thumbColor'), `${rel} <Switch> missing thumbColor`);
+          assert.ok(
+            !m[0].includes("'#ccc'") && !m[0].includes('"#ccc"'),
+            `${rel} <Switch> has hardcoded #ccc off-track color`
+          );
+        }
+      }
+      assert.ok(totalSwitches >= 8, `Expected >= 8 <Switch> instances, got ${totalSwitches}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

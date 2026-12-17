@@ -175,6 +175,14 @@ export const SettingsScreen: React.FC = () => {
     requestOnboardingRerun,
   } = useApp();
   const social = useSocial();
+  const switchTrackColor = useMemo(
+    () => ({ false: colors.border, true: colors.primary }),
+    [colors.border, colors.primary]
+  );
+  const roseSwitchTrackColor = useMemo(
+    () => ({ false: colors.border, true: '#D47B96' }),
+    [colors.border]
+  );
   const initialTime = parseReminderTime(settings.reminderTime);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [tempHourInput, setTempHourInput] = useState(initialTime.hour);
@@ -852,7 +860,8 @@ export const SettingsScreen: React.FC = () => {
               void Haptics.selectionAsync().catch(() => {});
               void updateSettings({ homeFocusMode: val }).catch(() => {});
             }}
-            trackColor={{ false: '#ccc', true: colors.primary }}
+            trackColor={switchTrackColor}
+            ios_backgroundColor={colors.border}
             thumbColor="#fff"
           />
         </View>
@@ -879,7 +888,8 @@ export const SettingsScreen: React.FC = () => {
               void Haptics.selectionAsync().catch(() => {});
               void updateSettings({ traditionalMode: val }).catch(() => {});
             }}
-            trackColor={{ false: '#ccc', true: colors.primary }}
+            trackColor={switchTrackColor}
+            ios_backgroundColor={colors.border}
             thumbColor="#fff"
           />
         </View>
@@ -909,7 +919,8 @@ export const SettingsScreen: React.FC = () => {
                 athleteDayPhase: settings.athleteDayPhase || 'training',
               }).catch(() => {});
             }}
-            trackColor={{ false: '#ccc', true: colors.primary }}
+            trackColor={switchTrackColor}
+            ios_backgroundColor={colors.border}
             thumbColor="#fff"
           />
         </View>
@@ -965,7 +976,8 @@ export const SettingsScreen: React.FC = () => {
                 );
               }
             }}
-            trackColor={{ false: '#ccc', true: '#D47B96' }}
+            trackColor={roseSwitchTrackColor}
+            ios_backgroundColor={colors.border}
             thumbColor="#fff"
           />
         </View>
@@ -997,7 +1009,8 @@ export const SettingsScreen: React.FC = () => {
                 vitalityProfile: val ? 'female_cycle' : settings.vitalityProfile,
               }).catch(() => {});
             }}
-            trackColor={{ false: '#ccc', true: colors.primary }}
+            trackColor={switchTrackColor}
+            ios_backgroundColor={colors.border}
             thumbColor="#fff"
           />
         </View>
@@ -1040,7 +1053,8 @@ export const SettingsScreen: React.FC = () => {
             value={settings.enableNotifications}
             accessibilityLabel={t.enableDailyReminder}
             onValueChange={handleToggleNotifications}
-            trackColor={{ false: '#ccc', true: colors.primary }}
+            trackColor={switchTrackColor}
+            ios_backgroundColor={colors.border}
             thumbColor="#fff"
           />
         </View>
@@ -1086,7 +1100,8 @@ export const SettingsScreen: React.FC = () => {
                     },
                   }).catch(() => {});
                 }}
-                trackColor={{ false: '#ccc', true: colors.primary }}
+                trackColor={switchTrackColor}
+                ios_backgroundColor={colors.border}
                 thumbColor="#fff"
               />
             </View>
@@ -1118,7 +1133,8 @@ export const SettingsScreen: React.FC = () => {
                     },
                   }).catch(() => {});
                 }}
-                trackColor={{ false: '#ccc', true: colors.primary }}
+                trackColor={switchTrackColor}
+                ios_backgroundColor={colors.border}
                 thumbColor="#fff"
               />
             </View>
