@@ -4,10 +4,26 @@ import WidgetKit
 
 @available(iOS 16.2, *)
 struct GuowuFastingLiveActivity: Widget {
+  private func safeDate(ms: Double) -> Date {
+    guard ms.isFinite, ms > 0 else { return Date() }
+    return Date(timeIntervalSince1970: ms / 1000.0)
+  }
+
+  private func hasValidInterval(startMs: Double, endMs: Double) -> Bool {
+    startMs.isFinite && endMs.isFinite && startMs > 0 && endMs > startMs
+  }
+
+  private func safeTargetHoursInt(_ hours: Double) -> Int {
+    guard hours.isFinite else { return 16 }
+    return max(1, min(72, Int(hours.rounded())))
+  }
+
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: GuowuFastingAttributes.self) { context in
-      let startDate = Date(timeIntervalSince1970: context.state.startTimeMs / 1000.0)
-      let endDate = Date(timeIntervalSince1970: context.state.endTimeMs / 1000.0)
+      let startDate = safeDate(ms: context.state.startTimeMs)
+      let endDate = safeDate(ms: context.state.endTimeMs)
+      let validRange = hasValidInterval(startMs: context.state.startTimeMs, endMs: context.state.endTimeMs)
+      let safeHours = safeTargetHoursInt(context.state.targetHours)
       let isZh = context.state.language.hasPrefix("zh")
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
@@ -36,7 +52,7 @@ struct GuowuFastingLiveActivity: Widget {
               .foregroundColor(goldBright)
               .lineLimit(1)
             Spacer()
-            if playingNow, endDate > startDate {
+            if playingNow, validRange {
               Text(timerInterval: startDate...endDate, countsDown: true)
                 .font(.caption.bold().monospacedDigit())
                 .foregroundColor(jadeBright)
@@ -71,7 +87,7 @@ struct GuowuFastingLiveActivity: Widget {
           .background(Color.white.opacity(0.08))
           .clipShape(RoundedRectangle(cornerRadius: 10))
 
-          if playingNow, endDate > startDate {
+          if playingNow, validRange {
             ProgressView(timerInterval: startDate...endDate, countsDown: false) {
               EmptyView()
             }
@@ -102,7 +118,7 @@ struct GuowuFastingLiveActivity: Widget {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-              if isMeditation, endDate > startDate {
+              if isMeditation, validRange {
                 Text(timerInterval: startDate...endDate, countsDown: true)
                   .font(.system(size: 22, weight: .heavy, design: .rounded))
                   .monospacedDigit()
@@ -115,13 +131,13 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.system(size: 22, weight: .heavy, design: .rounded))
                   .monospacedDigit()
                   .foregroundColor(jadeBright)
-                Text(isZh ? "目标 \(Int(context.state.targetHours))h" : "Goal \(Int(context.state.targetHours))h")
+                Text(isZh ? "目标 \(safeHours)h" : "Goal \(safeHours)h")
                   .font(.caption2)
                   .foregroundColor(inkSecondary)
               }
             }
           }
-          if endDate > startDate {
+          if validRange {
             ProgressView(timerInterval: startDate...endDate, countsDown: isMeditation) {
               EmptyView()
             }
@@ -141,8 +157,10 @@ struct GuowuFastingLiveActivity: Widget {
       .activityBackgroundTint(surfaceTint)
       .activitySystemActionForegroundColor(inkPrimary)
     } dynamicIsland: { context in
-      let startDate = Date(timeIntervalSince1970: context.state.startTimeMs / 1000.0)
-      let endDate = Date(timeIntervalSince1970: context.state.endTimeMs / 1000.0)
+      let startDate = safeDate(ms: context.state.startTimeMs)
+      let endDate = safeDate(ms: context.state.endTimeMs)
+      let validRange = hasValidInterval(startMs: context.state.startTimeMs, endMs: context.state.endTimeMs)
+      let safeHours = safeTargetHoursInt(context.state.targetHours)
       let isZh = context.state.language.hasPrefix("zh")
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
@@ -177,7 +195,7 @@ struct GuowuFastingLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.trailing) {
           if isListening {
-            if playingNow, endDate > startDate {
+            if playingNow, validRange {
               Text(timerInterval: startDate...endDate, countsDown: true)
                 .font(.headline.monospacedDigit())
                 .foregroundColor(jadeTint)
@@ -186,7 +204,7 @@ struct GuowuFastingLiveActivity: Widget {
                 .font(.headline)
                 .foregroundColor(inkSecondary)
             }
-          } else if isMeditation, endDate > startDate {
+          } else if isMeditation, validRange {
             Text(timerInterval: startDate...endDate, countsDown: true)
               .font(.headline.monospacedDigit())
               .foregroundColor(goldTint)
@@ -209,7 +227,7 @@ struct GuowuFastingLiveActivity: Widget {
                   .foregroundColor(inkSecondary)
                   .lineLimit(1)
               }
-              if playingNow, endDate > startDate {
+              if playingNow, validRange {
                 ProgressView(timerInterval: startDate...endDate, countsDown: false) {
                   EmptyView()
                 }
@@ -226,12 +244,12 @@ struct GuowuFastingLiveActivity: Widget {
                 Text(
                   isMeditation
                     ? (isZh ? "观息入定" : "Zen Sit")
-                    : (isZh ? "过午修心 · \(Int(context.state.targetHours))h" : "NoonFast · \(Int(context.state.targetHours))h")
+                    : (isZh ? "过午修心 · \(safeHours)h" : "NoonFast · \(safeHours)h")
                 )
                 .font(.caption)
                 .foregroundColor(.secondary)
               }
-              if endDate > startDate {
+              if validRange {
                 ProgressView(timerInterval: startDate...endDate, countsDown: isMeditation) {
                   EmptyView()
                 }
@@ -259,7 +277,7 @@ struct GuowuFastingLiveActivity: Widget {
         )
       } compactTrailing: {
         if isListening {
-          if playingNow, endDate > startDate {
+          if playingNow, validRange {
             Text(timerInterval: startDate...endDate, countsDown: true)
               .font(.caption2.monospacedDigit())
               .foregroundColor(jadeTint)
@@ -269,7 +287,7 @@ struct GuowuFastingLiveActivity: Widget {
               .font(.caption2)
               .foregroundColor(inkSecondary)
           }
-        } else if isMeditation, endDate > startDate {
+        } else if isMeditation, validRange {
           Text(timerInterval: startDate...endDate, countsDown: true)
             .font(.caption2.monospacedDigit())
             .foregroundColor(goldTint)

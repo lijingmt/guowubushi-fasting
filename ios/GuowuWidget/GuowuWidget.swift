@@ -14,6 +14,9 @@ struct GuowuQuickWaterIntent: AppIntent {
     let defaults = UserDefaults(suiteName: "group.com.guowu.fasting")
     var pending = defaults?.stringArray(forKey: "guowu_widget_pending_actions") ?? []
     pending.append("water_250|\(Int(Date().timeIntervalSince1970 * 1000))")
+    if pending.count > 60 {
+      pending = Array(pending.suffix(60))
+    }
     defaults?.set(pending, forKey: "guowu_widget_pending_actions")
     defaults?.synchronize()
     return .result()
@@ -29,6 +32,9 @@ struct GuowuToggleFastIntent: AppIntent {
     let defaults = UserDefaults(suiteName: "group.com.guowu.fasting")
     var pending = defaults?.stringArray(forKey: "guowu_widget_pending_actions") ?? []
     pending.append("toggle_fast|\(Int(Date().timeIntervalSince1970 * 1000))")
+    if pending.count > 60 {
+      pending = Array(pending.suffix(60))
+    }
     defaults?.set(pending, forKey: "guowu_widget_pending_actions")
     defaults?.synchronize()
     WidgetCenter.shared.reloadAllTimelines()
@@ -186,13 +192,17 @@ struct GuowuFastingWidgetView: View {
 
   private var progressRatio: Double {
     if !isFasting { return 0.25 }
-    let elapsedMin = Double(entry.snapshot.fastingElapsedMinutes ?? 0)
-    let targetMin = max(60.0, (entry.snapshot.targetDurationHours ?? 16.0) * 60.0)
-    return min(1.0, max(0.05, elapsedMin / targetMin))
+    let elapsedMin = Double(max(0, entry.snapshot.fastingElapsedMinutes ?? 0))
+    let rawTargetHours = entry.snapshot.targetDurationHours ?? 16.0
+    let safeTargetHours = (rawTargetHours.isFinite && rawTargetHours > 0) ? rawTargetHours : 16.0
+    let targetMin = max(60.0, safeTargetHours * 60.0)
+    let ratio = elapsedMin / targetMin
+    guard ratio.isFinite else { return 0.05 }
+    return min(1.0, max(0.05, ratio))
   }
 
   private var fastStartDate: Date? {
-    guard let ms = entry.snapshot.fastStartEpochMs, ms > 0 else { return nil }
+    guard let ms = entry.snapshot.fastStartEpochMs, ms.isFinite, ms > 0 else { return nil }
     return Date(timeIntervalSince1970: ms / 1000.0)
   }
 
@@ -216,8 +226,8 @@ struct GuowuFastingWidgetView: View {
         } currentValueLabel: {
           Text(
             isFasting
-              ? "\((entry.snapshot.fastingElapsedMinutes ?? 0) / 60)h"
-              : "\((entry.snapshot.countdownMinutes ?? 0) / 60)h"
+              ? "\(max(0, entry.snapshot.fastingElapsedMinutes ?? 0) / 60)h"
+              : "\(max(0, entry.snapshot.countdownMinutes ?? 0) / 60)h"
           )
           .font(.system(size: 12, weight: .bold))
           .monospacedDigit()

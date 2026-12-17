@@ -69,7 +69,8 @@ struct GuowuWatchProvider: TimelineProvider {
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, date.timeIntervalSince(start))
       let rem = max(0, Int(end.timeIntervalSince(date)))
-      progress = min(1.0, elapsed / total)
+      let rawProgress = elapsed / total
+      progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
       remHours = rem / 3600
       remMins = (rem % 3600) / 60
     } else {
@@ -78,13 +79,16 @@ struct GuowuWatchProvider: TimelineProvider {
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, date.timeIntervalSince(start))
       let rem = max(0, Int(end.timeIntervalSince(date)))
-      progress = min(1.0, elapsed / total)
+      let rawProgress = elapsed / total
+      progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
       remHours = rem / 3600
       remMins = (rem % 3600) / 60
     }
 
     let isZh = Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? true
-    let remText = isZh ? "\(remHours)h\(remMins)m" : "\(remHours)h \(remMins)m"
+    let remText = isZh
+      ? String(format: "%dh%02dm", remHours, remMins)
+      : String(format: "%dh %02dm", remHours, remMins)
 
     return GuowuWatchTimelineEntry(
       date: date,

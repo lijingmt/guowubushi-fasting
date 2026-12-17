@@ -10444,6 +10444,46 @@ async function main() {
     assert.ok(typeof nanSeedCallsign === 'string' && nanSeedCallsign.length >= 2);
   });
 
+  await runSection('189. Sprint 97: Harden iOS Live Activity, Widgets, NowPlaying & Watch Complications', () => {
+    const repoRoot = process.cwd();
+    const liveActivitySrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuLiveActivity.swift'), 'utf8');
+    assert.ok(
+      liveActivitySrc.includes('safeTargetHoursInt') && liveActivitySrc.includes('hasValidInterval'),
+      'GuowuLiveActivity.swift missing safeTargetHoursInt or hasValidInterval'
+    );
+    assert.ok(
+      !/\bInt\(context\.state\.targetHours\)/.test(liveActivitySrc),
+      'GuowuLiveActivity.swift still contains unguarded Int(context.state.targetHours)'
+    );
+
+    const widgetBridgeSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+    assert.ok(
+      widgetBridgeSrc.includes('pendingLock') && widgetBridgeSrc.includes('sanitizeTimeRange') && widgetBridgeSrc.includes('.isFinite'),
+      'GuowuWidgetBridge.swift missing pendingLock or sanitizeTimeRange finite guards'
+    );
+
+    const widgetSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuWidget.swift'), 'utf8');
+    assert.ok(
+      widgetSrc.includes('pending.count > 60') &&
+      widgetSrc.includes('ratio.isFinite') &&
+      widgetSrc.includes('ms.isFinite') &&
+      widgetSrc.includes('max(0, entry.snapshot.fastingElapsedMinutes ?? 0) / 60'),
+      'GuowuWidget.swift missing pending cap or finite progress/date/hour guards'
+    );
+
+    const nowPlayingSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+    assert.ok(
+      nowPlayingSrc.includes('durationSec.isFinite') && nowPlayingSrc.includes('elapsedSec.isFinite'),
+      'GuowuNowPlaying.swift missing durationSec/elapsedSec finite guards'
+    );
+
+    const watchWidgetSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'), 'utf8');
+    assert.ok(
+      watchWidgetSrc.includes('rawProgress.isFinite') && watchWidgetSrc.includes('%02dm'),
+      'GuowuWatchWidgets.swift missing rawProgress finite guard or zero-padded minute formatting'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

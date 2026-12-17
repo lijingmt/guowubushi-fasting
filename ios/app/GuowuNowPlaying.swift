@@ -175,18 +175,21 @@ final class GuowuNowPlaying: RCTEventEmitter {
         return
       }
       self.ensureRemoteCommandsConfigured()
+      let safeDuration = (durationSec.isFinite && durationSec > 0) ? durationSec : 0.0
+      let rawElapsed = (elapsedSec.isFinite && elapsedSec >= 0) ? elapsedSec : 0.0
+      let safeElapsed = safeDuration > 0 ? min(rawElapsed, safeDuration) : rawElapsed
       let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
       let albumTitle = hasHan ? "过午不食 · 听经藏经阁" : "NoonFast · Eastern Wisdom"
       var info: [String: Any] = [
         MPMediaItemPropertyTitle: title,
         MPMediaItemPropertyArtist: artist,
         MPMediaItemPropertyAlbumTitle: albumTitle,
-        MPNowPlayingInfoPropertyElapsedPlaybackTime: max(0, elapsedSec),
+        MPNowPlayingInfoPropertyElapsedPlaybackTime: safeElapsed,
         MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         MPMediaItemPropertyArtwork: self.artworkForTrack(title: title, artist: artist),
       ]
-      if durationSec > 0 {
-        info[MPMediaItemPropertyPlaybackDuration] = durationSec
+      if safeDuration > 0 {
+        info[MPMediaItemPropertyPlaybackDuration] = safeDuration
       }
       MPNowPlayingInfoCenter.default().nowPlayingInfo = info
       MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused

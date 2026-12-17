@@ -11,6 +11,14 @@ final class GuowuWidgetBridge: NSObject {
   private let appGroupId = "group.com.guowu.fasting"
   private let snapshotKey = "guowu_widget_snapshot"
   private let pendingActionsKey = "guowu_widget_pending_actions"
+  private let pendingLock = NSLock()
+
+  private func sanitizeTimeRange(startMs: Double, endMs: Double) -> (Double, Double) {
+    let nowMs = Date().timeIntervalSince1970 * 1000.0
+    let safeStart = (startMs.isFinite && startMs > 0) ? startMs : nowMs
+    let safeEnd = (endMs.isFinite && endMs >= safeStart) ? endMs : safeStart
+    return (safeStart, safeEnd)
+  }
 
   @objc static func requiresMainQueueSetup() -> Bool {
     false
@@ -38,6 +46,8 @@ final class GuowuWidgetBridge: NSObject {
     _ resolve: RCTPromiseResolveBlock,
     rejecter reject: RCTPromiseRejectBlock
   ) {
+    pendingLock.lock()
+    defer { pendingLock.unlock() }
     let defaults = UserDefaults(suiteName: appGroupId)
     let items = defaults?.stringArray(forKey: pendingActionsKey) ?? []
     if !items.isEmpty {
@@ -75,11 +85,13 @@ final class GuowuWidgetBridge: NSObject {
           return
         }
 
+        let (safeStartMs, safeEndMs) = sanitizeTimeRange(startMs: startTimeMs, endMs: endTimeMs)
+        let safeTargetHours = targetHours.isFinite ? max(1.0, min(72.0, targetHours)) : 16.0
         let state = GuowuFastingAttributes.ContentState(
           mode: mode,
-          startTimeMs: startTimeMs,
-          endTimeMs: endTimeMs,
-          targetHours: targetHours,
+          startTimeMs: safeStartMs,
+          endTimeMs: safeEndMs,
+          targetHours: safeTargetHours,
           stageTitleZh: stageTitleZh,
           stageTitleEn: stageTitleEn,
           shichenZh: shichenZh,
@@ -155,10 +167,11 @@ final class GuowuWidgetBridge: NSObject {
           return
         }
 
+        let (safeStartMs, safeEndMs) = sanitizeTimeRange(startMs: startTimeMs, endMs: endTimeMs)
         let state = GuowuFastingAttributes.ContentState(
           mode: "listening",
-          startTimeMs: startTimeMs,
-          endTimeMs: endTimeMs,
+          startTimeMs: safeStartMs,
+          endTimeMs: safeEndMs,
           targetHours: 0,
           stageTitleZh: currentLine,
           stageTitleEn: currentLine,
