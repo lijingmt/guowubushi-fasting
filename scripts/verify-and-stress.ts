@@ -22993,6 +22993,39 @@ async function main() {
     }
   );
 
+  await runSection(
+    '445. Sprint 353 — Apple Watch Ambient Sound & ActiveMeditation isHant + iOS zh-hans Script-Priority Guards',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const watchDir = path.join(repoRoot, 'ios/GuowuWatch');
+      const audioSrc = fs.readFileSync(path.join(watchDir, 'WatchAudioManager.swift'), 'utf8');
+      const setupSrc = fs.readFileSync(path.join(watchDir, 'MeditationSetupView.swift'), 'utf8');
+      const activeSrc = fs.readFileSync(path.join(watchDir, 'ActiveMeditationView.swift'), 'utf8');
+      const modelsSrc = fs.readFileSync(path.join(watchDir, 'WatchModels.swift'), 'utf8');
+      const liveActSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuLiveActivity.swift'), 'utf8');
+      const widgetSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuWidget.swift'), 'utf8');
+      const bridgeSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+
+      assert.ok(
+        audioSrc.includes('func title(_ zh: Bool, isHant: Bool = false) -> String') &&
+          audioSrc.includes('微雨輕音') &&
+          audioSrc.includes('func buttonLabel(_ zh: Bool, isHant: Bool = false) -> String') &&
+          audioSrc.includes('let prefix = isHant ? "音聲" : (zh ? "音声" : "Audio")')
+      );
+      assert.ok(setupSrc.includes('selectedSound.buttonLabel(zh, isHant: isHant)'));
+      assert.ok(
+        activeSrc.includes(': mode.title(zh, isHant: isHant)') &&
+          activeSrc.includes('summary.mode.title(true, isHant: true)')
+      );
+      assert.ok(
+        modelsSrc.includes('if l.hasPrefix("zh-hans") { return false }') &&
+          liveActSrc.includes('if norm.hasPrefix("zh-hans") { return false }') &&
+          widgetSrc.includes('if normalizedLanguage.hasPrefix("zh-hans") { return false }') &&
+          bridgeSrc.includes('if norm.hasPrefix("zh-hans") { return false }')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

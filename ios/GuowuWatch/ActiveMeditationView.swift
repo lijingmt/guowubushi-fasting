@@ -89,7 +89,7 @@ struct ActiveMeditationView: View {
         .accessibilityLabel(
           mode == .cantongqi
             ? (isHant ? (showScriptureScroll ? "隱藏滾動經文背景" : "顯示滾動經文背景") : (zh ? (showScriptureScroll ? "隐藏滚动经文背景" : "显示滚动经文背景") : (showScriptureScroll ? "Hide scripture backdrop" : "Show scripture backdrop")))
-            : mode.title(zh)
+            : mode.title(zh, isHant: isHant)
         )
 
         // Clock: Always-On hides volatile seconds to save OLED & keep calm
@@ -201,7 +201,7 @@ struct ActiveMeditationView: View {
           .font(.headline)
 
         Text(isHant
-          ? "\(summary.mode.title(true)) · \(summary.actualMinutes) 分鐘"
+          ? "\(summary.mode.title(true, isHant: true)) · \(summary.actualMinutes) 分鐘"
           : (zh
             ? "\(summary.mode.title(true)) · \(summary.actualMinutes) 分钟"
             : "\(summary.mode.title(false)) · \(summary.actualMinutes) min"))

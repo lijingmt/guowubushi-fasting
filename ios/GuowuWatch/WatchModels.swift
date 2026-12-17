@@ -372,6 +372,7 @@ struct WatchState: Codable, Equatable {
 
   var isHant: Bool {
     let l = language.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    if l.hasPrefix("zh-hans") { return false }
     return l == "zh-hant"
       || l.hasPrefix("zh-hant-")
       || l == "zh-tw"

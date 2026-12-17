@@ -212,7 +212,7 @@ struct MeditationSetupView: View {
             Image(systemName: selectedSound.iconName)
               .font(.caption2)
               .foregroundColor(selectedMode.accentColor)
-            Text(selectedSound.buttonLabel(zh))
+            Text(selectedSound.buttonLabel(zh, isHant: isHant))
               .font(.system(size: 11, weight: .medium))
               .lineLimit(1)
             Spacer()

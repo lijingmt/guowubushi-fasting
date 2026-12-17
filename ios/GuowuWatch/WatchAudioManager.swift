@@ -51,21 +51,21 @@ enum WatchAmbientSound: String, CaseIterable, Identifiable {
     }
   }
 
-  func title(_ zh: Bool) -> String {
+  func title(_ zh: Bool, isHant: Bool = false) -> String {
     switch self {
-    case .rain: return zh ? "微雨轻音" : "Gentle Rain"
-    case .ocean: return zh ? "松涛海潮" : "Soft Ocean"
-    case .insects: return zh ? "夜静虫鸣" : "Night Crickets"
-    case .birds: return zh ? "晨林鸟语" : "Morning Birds"
-    case .amitabhaChant: return zh ? "南无阿弥陀佛" : "Amitabha Chant"
-    case .bellOnly: return zh ? "仅起止禅钟" : "Bell Only"
-    case .silent: return zh ? "静音仅震动" : "Silent (Haptic)"
+    case .rain: return isHant ? "微雨輕音" : (zh ? "微雨轻音" : "Gentle Rain")
+    case .ocean: return isHant ? "松濤海潮" : (zh ? "松涛海潮" : "Soft Ocean")
+    case .insects: return isHant ? "夜靜蟲鳴" : (zh ? "夜静虫鸣" : "Night Crickets")
+    case .birds: return isHant ? "晨林鳥語" : (zh ? "晨林鸟语" : "Morning Birds")
+    case .amitabhaChant: return isHant ? "南無阿彌陀佛" : (zh ? "南无阿弥陀佛" : "Amitabha Chant")
+    case .bellOnly: return isHant ? "僅起止禪鐘" : (zh ? "仅起止禅钟" : "Bell Only")
+    case .silent: return isHant ? "靜音僅震動" : (zh ? "静音仅震动" : "Silent (Haptic)")
     }
   }
 
-  func buttonLabel(_ zh: Bool) -> String {
-    let prefix = zh ? "音声" : "Audio"
-    return "\(prefix): \(title(zh))"
+  func buttonLabel(_ zh: Bool, isHant: Bool = false) -> String {
+    let prefix = isHant ? "音聲" : (zh ? "音声" : "Audio")
+    return "\(prefix): \(title(zh, isHant: isHant))"
   }
 }
 

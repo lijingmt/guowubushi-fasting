@@ -30,6 +30,7 @@ struct GuowuFastingLiveActivity: Widget {
 
   private func isTraditionalChineseLang(_ raw: String) -> Bool {
     let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    if norm.hasPrefix("zh-hans") { return false }
     return norm == "zh-hant"
       || norm.hasPrefix("zh-hant-")
       || norm == "zh-tw"

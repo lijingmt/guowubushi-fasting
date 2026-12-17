@@ -190,7 +190,8 @@ struct GuowuFastingWidgetView: View {
   }
 
   private var isHant: Bool {
-    normalizedLanguage == "zh-hant"
+    if normalizedLanguage.hasPrefix("zh-hans") { return false }
+    return normalizedLanguage == "zh-hant"
       || normalizedLanguage.hasPrefix("zh-hant-")
       || normalizedLanguage == "zh-tw"
       || normalizedLanguage.hasPrefix("zh-tw-")
