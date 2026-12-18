@@ -45,7 +45,7 @@ const sanitizeTypedArray = <T>(arr: T[] | undefined): T[] => sanitizeObjectArray
  */
 export function serializeBackupPayload(
   data: BackupPayload['data'],
-  appVersion: string = '1.0.80'
+  appVersion: string = '1.0.81'
 ): string {
   const payload: BackupPayload = {
     schemaVersion: 1,
@@ -119,7 +119,7 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
       typeof candidate.exportedAt === 'number' && Number.isFinite(candidate.exportedAt) && candidate.exportedAt > 0
         ? candidate.exportedAt
         : Date.now(),
-    appVersion: typeof candidate.appVersion === 'string' ? candidate.appVersion.slice(0, 32) : '1.0.80',
+    appVersion: typeof candidate.appVersion === 'string' ? candidate.appVersion.slice(0, 32) : '1.0.81',
     data: {
       settings: d.settings ? stripProtoKeys(d.settings) : d.settings,
       checkInRecords: sanitizeTypedArray(d.checkInRecords),

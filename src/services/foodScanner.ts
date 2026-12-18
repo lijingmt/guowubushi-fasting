@@ -30,7 +30,7 @@ export interface FoodPhotoScanOutcome {
   needsManualLabelFallback: boolean;
 }
 
-const OFF_USER_AGENT = 'NoonFast-GuowuBushi/1.0.80 (https://guowubushi.net)';
+const OFF_USER_AGENT = 'NoonFast-GuowuBushi/1.0.81 (https://guowubushi.net)';
 const inFlightBarcodeLookups = new Map<string, Promise<ParsedNutritionResult | null>>();
 
 export async function lookupFoodByBarcode(
