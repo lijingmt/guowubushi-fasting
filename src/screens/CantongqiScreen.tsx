@@ -24,6 +24,13 @@ import { safeHexAlpha } from '../theme/colors';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { CANTONGQI_BOOK_CHAPTERS, getCantongqiChapterById, type CantongqiVolume } from '../data/cantongqiBook';
 import { localizeCantongqiBookChapter } from '../utils/cantongqiBookLocale';
+import {
+  localizeCantongqiCorePrinciple,
+  localizeCantongqiDailyAnchor,
+  localizeCantongqiFirePhase,
+  localizeCantongqiHeartKidneyStep,
+  localizeCantongqiLunarNaJia,
+} from '../utils/cantongqiTheoryLocale';
 import { formatMeditationDurationLabel } from '../utils/meditationModes';
 import {
   CANTONGQI_24H_GUIDE,
@@ -236,10 +243,12 @@ export const CantongqiScreen: React.FC = React.memo(() => {
   const hourEntry = getCantongqiHourEntry(selectedHour);
   const slot = getCantongqiSlotByIndex(hourEntry.shichenIndex);
   const fireMeta = getFirePhaseMeta(slot.firePhase);
+  const localizedFirePhase = localizeCantongqiFirePhase(slot.firePhase, language);
   const isNowHour = hourEntry.hour === currentHour;
   const isFemaleSafe =
     settings.vitalityProfile === 'female_cycle' || Boolean(settings.cyclePauseActive);
   const lunar = getLunarNaJiaInfo(now);
+  const localizedLunar = localizeCantongqiLunarNaJia(lunar, language);
   const primaryChapter = getCantongqiChapterById(hourEntry.chapterId);
   const secondaryChapter = getCantongqiChapterById(hourEntry.secondaryChapterId);
 
@@ -510,7 +519,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                     <View style={[styles.badgePill, { backgroundColor: fireMeta.color }]}>
                       <Text style={styles.badgePillText}>
                         {fireMeta.icon}{' '}
-                        {isZh ? zhText(fireMeta.labelZh) : isEs ? fireMeta.labelEs : tx(language, fireMeta.labelEn)}
+                        {localizedFirePhase.label}
                       </Text>
                     </View>
                     <View style={[styles.badgePill, { backgroundColor: suitabilityBadge.bg }]}>
@@ -787,6 +796,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                 {CANTONGQI_DAILY_ANCHORS.map((anchor) => {
                   const done = dayLog.anchors.includes(anchor.id);
                   const isSelected = anchor.shichenIndices.includes(slot.shichenIndex);
+                  const localizedAnchor = localizeCantongqiDailyAnchor(anchor, language);
                   return (
                     <View
                       key={anchor.id}
@@ -801,7 +811,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                     >
                       <TouchableOpacity
                         accessibilityRole="button"
-                        accessibilityLabel={isZh ? zhText(anchor.titleZh) : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
+                        accessibilityLabel={localizedAnchor.title}
                         style={{ flex: 1 }}
                         activeOpacity={0.8}
                         onPress={() => {
@@ -810,20 +820,20 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                         }}
                       >
                         <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                          {anchor.icon} {isZh ? zhText(anchor.titleZh) : isEs ? anchor.titleEs : tx(language, anchor.titleEn)} ·{' '}
+                          {anchor.icon} {localizedAnchor.title} ·{' '}
                           <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.textLight }}>
                             {anchor.timeWindow}
                           </Text>
                         </Text>
                         <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}>
-                          {isZh ? zhText(anchor.subtitleZh) : isEs ? anchor.subtitleEs : tx(language, anchor.subtitleEn)}
+                          {localizedAnchor.subtitle}
                         </Text>
                       </TouchableOpacity>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                         <TouchableOpacity
                           accessibilityRole="checkbox"
                           accessibilityState={{ checked: done }}
-                          accessibilityLabel={isZh ? zhText(anchor.titleZh) : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
+                          accessibilityLabel={localizedAnchor.title}
                           hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                           style={[
                             styles.checkBtn,
@@ -1132,7 +1142,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                   <Text style={{ fontSize: fs(24) }}>{lunar.trigramSymbol}</Text>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                      {isZh ? zhText(lunar.phaseTitleZh) : isEs ? lunar.phaseTitleEs : tx(language, lunar.phaseTitleEn)}
+                      {localizedLunar.phaseTitle}
                     </Text>
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
                       {isHant ? `月體納甲 · ${zhText(lunar.stemZh)}` : isZh ? `月体纳甲 · ${lunar.stemZh}` : isEs ? 'Ciclo NaJia Lunar' : tx(language, "Cantongqi Lunar NaJia")}
@@ -1143,7 +1153,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                   accessibilityRole="button"
                   accessibilityLabel={isHant ? '📖 納甲原文' : isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : tx(language, "📖 Passage")}
                   style={[styles.miniOutlineBtn, { flexShrink: 0, borderColor: colors.primary }]}
-                  onPress={() => openBookAt(lunar.chapterId, isZh ? zhText(lunar.phaseTitleZh) : tx(language, lunar.phaseTitleEn))}
+                  onPress={() => openBookAt(lunar.chapterId, localizedLunar.phaseTitle)}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                     {isHant ? '📖 納甲原文' : isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : tx(language, "📖 Passage")}
@@ -1151,10 +1161,10 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                 </TouchableOpacity>
               </View>
               <Text style={{ fontSize: fs(12), color: colors.textSecondary, lineHeight: fs(17.5), marginTop: vs(4) }}>
-                {isZh ? zhText(lunar.observationZh) : isEs ? lunar.observationEs : tx(language, lunar.observationEn)}
+                {localizedLunar.observation}
               </Text>
               <Text style={{ fontSize: fs(12), color: colors.text, fontWeight: '700', marginTop: vs(4), lineHeight: fs(17.5) }}>
-                💡 {isZh ? zhText(lunar.guidanceZh) : isEs ? lunar.guidanceEs : tx(language, lunar.guidanceEn)}
+                💡 {localizedLunar.guidance}
               </Text>
             </Card>
 
@@ -1179,20 +1189,22 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                   : tx(language, "Anchor restless Heart-Fire with grounded Kidney stillness—zero force")}
               </Text>
               <View style={{ gap: vs(8) }}>
-                {HEART_KIDNEY_ALCHEMY_STEPS.map((st) => (
+                {HEART_KIDNEY_ALCHEMY_STEPS.map((st) => {
+                  const localizedStep = localizeCantongqiHeartKidneyStep(st, language);
+                  return (
                   <View
                     key={st.id}
                     style={{ backgroundColor: colors.backgroundSecondary, borderRadius: rs(12), padding: rs(11) }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(4) }}>
                       <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                        {st.icon} {isZh ? zhText(st.titleZh) : isEs ? st.titleEs : tx(language, st.titleEn)}
+                        {st.icon} {localizedStep.title}
                       </Text>
                       <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel={isZh ? '📖 原文' : isEs ? '📖 Ver' : tx(language, "📖 Text")}
                         style={[styles.miniOutlineBtn, { flexShrink: 0, borderColor: colors.primary }]}
-                        onPress={() => openBookAt(st.chapterId, isZh ? zhText(st.titleZh) : tx(language, st.titleEn))}
+                        onPress={() => openBookAt(st.chapterId, localizedStep.title)}
                       >
                         <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                           {isZh ? '📖 原文' : isEs ? '📖 Ver' : tx(language, "📖 Text")}
@@ -1200,10 +1212,11 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                       </TouchableOpacity>
                     </View>
                     <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
-                      {isZh ? zhText(st.summaryZh) : isEs ? st.summaryEs : tx(language, st.summaryEn)}
+                      {localizedStep.summary}
                     </Text>
                   </View>
-                ))}
+                  );
+                })}
               </View>
             </Card>
 
@@ -1213,16 +1226,19 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                 {isHant ? '📜 《參同契》四訣總綱' : isZh ? '📜 《参同契》四诀总纲' : isEs ? '📜 Fundamentos del Cantongqi' : tx(language, "📜 Core Fire-Clock Principles")}
               </Text>
               <View style={{ gap: vs(8) }}>
-                {CANTONGQI_CORE_PRINCIPLES.map((card) => (
+                {CANTONGQI_CORE_PRINCIPLES.map((card) => {
+                  const localizedCard = localizeCantongqiCorePrinciple(card, language);
+                  return (
                   <View key={card.id} style={{ backgroundColor: colors.backgroundSecondary, borderRadius: rs(12), padding: rs(11) }}>
                     <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, marginBottom: vs(3) }}>
-                      {card.icon} {isZh ? zhText(card.titleZh) : isEs ? card.titleEs : tx(language, card.titleEn)}
+                      {card.icon} {localizedCard.title}
                     </Text>
                     <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
-                      {isZh ? zhText(card.summaryZh) : isEs ? card.summaryEs : tx(language, card.summaryEn)}
+                      {localizedCard.summary}
                     </Text>
                   </View>
-                ))}
+                  );
+                })}
               </View>
             </Card>
 

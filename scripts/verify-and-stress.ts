@@ -37031,6 +37031,265 @@ async function main() {
     }
   );
 
+  await runSection(
+    '709. Sprint 617 — Cantongqi Core Cards & Lunar NaJia Full 16-Locale + in-ID Localization',
+    () => {
+      const {
+        CANTONGQI_CORE_PRINCIPLES,
+        CANTONGQI_DAILY_ANCHORS,
+        FIRE_PHASE_META,
+        HEART_KIDNEY_ALCHEMY_STEPS,
+      } = require('../src/utils/cantongqi');
+      const {
+        CANTONGQI_CORE_PRINCIPLE_I18N,
+        CANTONGQI_DAILY_ANCHOR_I18N,
+        CANTONGQI_FIRE_PHASE_I18N,
+        CANTONGQI_HEART_KIDNEY_STEP_I18N,
+        CANTONGQI_LUNAR_NAJIA_I18N,
+        getCantongqiLunarPhaseId,
+        localizeCantongqiCorePrinciple,
+        localizeCantongqiDailyAnchor,
+        localizeCantongqiFirePhase,
+        localizeCantongqiHeartKidneyStep,
+        localizeCantongqiLunarNaJia,
+        resolveCantongqiTheoryExtendedLocale,
+      } = require('../src/utils/cantongqiTheoryLocale');
+
+      const allLocales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const extLocales = [
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const ruRe = /[\u0400-\u04ff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+
+      const assertScript = (loc: string, val: string, label: string) => {
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `${label} empty for ${loc}`);
+        assert.strictEqual(/guowu/i.test(val), false, `${label} leaked Guowu brand in ${loc}: ${val}`);
+        if (loc === 'ja') assert.ok(jaKanaRe.test(val), `ja ${label} missing Kana: ${val}`);
+        else if (loc === 'ko') assert.ok(hangulRe.test(val) && !cjkRe.test(val), `ko ${label} invalid Hangul/CJK: ${val}`);
+        else if (loc === 'ru') assert.ok(ruRe.test(val), `ru ${label} missing Cyrillic: ${val}`);
+        else if (loc === 'ar') assert.ok(arRe.test(val), `ar ${label} missing Arabic: ${val}`);
+        else if (loc === 'hi') assert.ok(hiRe.test(val), `hi ${label} missing Devanagari: ${val}`);
+        else if (loc === 'th') assert.ok(thRe.test(val), `th ${label} missing Thai: ${val}`);
+      };
+
+      // Dictionary completeness checks
+      assert.strictEqual(Object.keys(CANTONGQI_FIRE_PHASE_I18N).length, 12);
+      assert.strictEqual(Object.keys(CANTONGQI_DAILY_ANCHOR_I18N).length, 12);
+      assert.strictEqual(Object.keys(CANTONGQI_HEART_KIDNEY_STEP_I18N).length, 12);
+      assert.strictEqual(Object.keys(CANTONGQI_CORE_PRINCIPLE_I18N).length, 12);
+      assert.strictEqual(Object.keys(CANTONGQI_LUNAR_NAJIA_I18N).length, 12);
+
+      // 1. Fire phases
+      for (const phase of Object.keys(FIRE_PHASE_META)) {
+        const enOut = localizeCantongqiFirePhase(phase, 'en');
+        for (const loc of allLocales) {
+          const out = localizeCantongqiFirePhase(phase, loc);
+          assert.ok(out.label.trim().length > 0 && out.shortRule.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.label, enOut.label, `${loc}:${phase} label fell back to EN`);
+            assert.notStrictEqual(out.shortRule, enOut.shortRule, `${loc}:${phase} shortRule fell back to EN`);
+            assertScript(loc, out.label, `fire:${phase}:label`);
+            assertScript(loc, out.shortRule, `fire:${phase}:shortRule`);
+          }
+        }
+        assert.deepStrictEqual(
+          localizeCantongqiFirePhase(phase, 'in-ID'),
+          localizeCantongqiFirePhase(phase, 'id')
+        );
+      }
+
+      // 2. Daily anchors
+      for (const anchor of CANTONGQI_DAILY_ANCHORS) {
+        const enOut = localizeCantongqiDailyAnchor(anchor, 'en');
+        for (const loc of allLocales) {
+          const out = localizeCantongqiDailyAnchor(anchor, loc);
+          assert.ok(out.title.trim().length > 0 && out.subtitle.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.title, enOut.title, `${loc}:${anchor.id} title fell back to EN`);
+            assert.notStrictEqual(out.subtitle, enOut.subtitle, `${loc}:${anchor.id} subtitle fell back to EN`);
+            assertScript(loc, out.title, `anchor:${anchor.id}:title`);
+            assertScript(loc, out.subtitle, `anchor:${anchor.id}:subtitle`);
+          }
+        }
+        assert.deepStrictEqual(
+          localizeCantongqiDailyAnchor(anchor, 'in-ID'),
+          localizeCantongqiDailyAnchor(anchor, 'id')
+        );
+      }
+
+      // 3. Heart-kidney steps
+      for (const step of HEART_KIDNEY_ALCHEMY_STEPS) {
+        const enOut = localizeCantongqiHeartKidneyStep(step, 'en');
+        for (const loc of allLocales) {
+          const out = localizeCantongqiHeartKidneyStep(step, loc);
+          assert.ok(out.title.trim().length > 0 && out.summary.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.title, enOut.title, `${loc}:${step.id} title fell back to EN`);
+            assert.notStrictEqual(out.summary, enOut.summary, `${loc}:${step.id} summary fell back to EN`);
+            assertScript(loc, out.title, `step:${step.id}:title`);
+            assertScript(loc, out.summary, `step:${step.id}:summary`);
+          }
+        }
+        assert.deepStrictEqual(
+          localizeCantongqiHeartKidneyStep(step, 'in-ID'),
+          localizeCantongqiHeartKidneyStep(step, 'id')
+        );
+      }
+
+      // 4. Core principles
+      for (const card of CANTONGQI_CORE_PRINCIPLES) {
+        const enOut = localizeCantongqiCorePrinciple(card, 'en');
+        for (const loc of allLocales) {
+          const out = localizeCantongqiCorePrinciple(card, loc);
+          assert.ok(out.title.trim().length > 0 && out.summary.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.title, enOut.title, `${loc}:${card.id} title fell back to EN`);
+            assert.notStrictEqual(out.summary, enOut.summary, `${loc}:${card.id} summary fell back to EN`);
+            assertScript(loc, out.title, `principle:${card.id}:title`);
+            assertScript(loc, out.summary, `principle:${card.id}:summary`);
+          }
+        }
+        assert.deepStrictEqual(
+          localizeCantongqiCorePrinciple(card, 'in-ID'),
+          localizeCantongqiCorePrinciple(card, 'id')
+        );
+      }
+
+      // 5. Lunar NaJia across all 6 phase buckets + boundary days
+      const lunarTestDays = [1, 3, 8, 14, 18, 23, 29];
+      for (const d of lunarTestDays) {
+        const syntheticLunar = {
+          lunarDay: d,
+          trigramSymbol: '☰',
+          stemZh: '震纳庚 · 西方初明',
+          phaseTitleZh: `农历约${d}日 · 测试`,
+          phaseTitleEn: `Lunar Day ~${d} · En`,
+          phaseTitleEs: `Día Lunar ~${d} · Es`,
+          observationZh: '观察',
+          observationEn: 'Observation En',
+          observationEs: 'Observación Es',
+          guidanceZh: '建议',
+          guidanceEn: 'Guidance En',
+          guidanceEs: 'Guía Es',
+          chapterId: 'ch03_najia',
+        };
+        const enOut = localizeCantongqiLunarNaJia(syntheticLunar, 'en');
+        for (const loc of allLocales) {
+          const out = localizeCantongqiLunarNaJia(syntheticLunar, loc);
+          assert.ok(out.phaseTitle.trim().length > 0 && out.observation.trim().length > 0 && out.guidance.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.ok(out.phaseTitle.includes(String(d)), `${loc} lunar day ${d} missing interpolated day`);
+            assert.strictEqual(out.phaseTitle.includes('{day}'), false, `${loc} left raw {day} placeholder`);
+            assert.notStrictEqual(out.phaseTitle, enOut.phaseTitle);
+            assert.notStrictEqual(out.observation, enOut.observation);
+            assert.notStrictEqual(out.guidance, enOut.guidance);
+            assertScript(loc, out.phaseTitle, `lunar:${d}:title`);
+            assertScript(loc, out.observation, `lunar:${d}:obs`);
+            assertScript(loc, out.guidance, `lunar:${d}:guidance`);
+          }
+        }
+        assert.deepStrictEqual(
+          localizeCantongqiLunarNaJia(syntheticLunar, 'in-ID'),
+          localizeCantongqiLunarNaJia(syntheticLunar, 'id')
+        );
+      }
+
+      // Clamping & BCP-47 variant checks
+      assert.strictEqual(getCantongqiLunarPhaseId(Number.NaN), 'zhen_geng');
+      assert.strictEqual(getCantongqiLunarPhaseId(0), 'zhen_geng');
+      assert.strictEqual(getCantongqiLunarPhaseId(99), 'kun_yi');
+      assert.strictEqual(resolveCantongqiTheoryExtendedLocale('es-MX'), null);
+      assert.strictEqual(resolveCantongqiTheoryExtendedLocale('ja-JP'), 'ja');
+      assert.strictEqual(resolveCantongqiTheoryExtendedLocale('ko-KR'), 'ko');
+      assert.strictEqual(resolveCantongqiTheoryExtendedLocale('pt-BR'), 'pt');
+      assert.strictEqual(resolveCantongqiTheoryExtendedLocale('in-ID'), 'id');
+      assert.strictEqual(localizeCantongqiFirePhase('advance_yang', 'zh-Hans-TW').label, '进阳火 · 文火温养');
+      assert.strictEqual(localizeCantongqiFirePhase('advance_yang', 'zh-TW').label, '進陽火 · 文火溫養');
+
+      // Prototype-pollution / unknown ID safety
+      assert.strictEqual(
+        localizeCantongqiFirePhase('__proto__' as 'advance_yang', 'ja').label,
+        CANTONGQI_FIRE_PHASE_I18N.ja.bathe_stillness.label
+      );
+      assert.strictEqual(
+        localizeCantongqiDailyAnchor({ ...CANTONGQI_DAILY_ANCHORS[0], id: 'constructor' as 'morning_zhun' }, 'fr').title,
+        CANTONGQI_DAILY_ANCHORS[0].titleEn
+      );
+      assert.strictEqual(
+        localizeCantongqiHeartKidneyStep({ ...HEART_KIDNEY_ALCHEMY_STEPS[0], id: '__proto__' }, 'de').title,
+        HEART_KIDNEY_ALCHEMY_STEPS[0].titleEn
+      );
+      assert.strictEqual(
+        localizeCantongqiCorePrinciple({ ...CANTONGQI_CORE_PRINCIPLES[0], id: 'toString' }, 'ko').title,
+        CANTONGQI_CORE_PRINCIPLES[0].titleEn
+      );
+
+      // Static wiring on CantongqiScreen.tsx
+      const cqScreenSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/CantongqiScreen.tsx'),
+        'utf8'
+      );
+      for (const fnName of [
+        'localizeCantongqiFirePhase',
+        'localizeCantongqiDailyAnchor',
+        'localizeCantongqiHeartKidneyStep',
+        'localizeCantongqiCorePrinciple',
+        'localizeCantongqiLunarNaJia',
+      ]) {
+        assert.ok(cqScreenSrc.includes(fnName), `CantongqiScreen missing ${fnName}`);
+      }
+      for (const staleCall of [
+        'tx(language, fireMeta.labelEn)',
+        'tx(language, anchor.titleEn)',
+        'tx(language, anchor.subtitleEn)',
+        'tx(language, st.titleEn)',
+        'tx(language, st.summaryEn)',
+        'tx(language, card.titleEn)',
+        'tx(language, card.summaryEn)',
+        'tx(language, lunar.phaseTitleEn)',
+        'tx(language, lunar.observationEn)',
+        'tx(language, lunar.guidanceEn)',
+      ]) {
+        assert.strictEqual(cqScreenSrc.includes(staleCall), false, `CantongqiScreen still has ${staleCall}`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
