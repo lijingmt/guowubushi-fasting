@@ -111,6 +111,33 @@ final class GuowuNowPlaying: RCTEventEmitter {
     return markers.contains { title.contains($0) || artist.contains($0) }
   }
 
+  private func localizedNowPlayingSubtitle(hasHan: Bool, isHant: Bool) -> (subtitle: String, localeKey: String) {
+    if hasHan {
+      return (isHant ? "過午不食 · 聽經藏經閣" : "过午不食 · 听经藏经阁", isHant ? "zh-hant" : "zh-hans")
+    }
+    let norm = (Locale.preferredLanguages.first ?? "en")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+      .replacingOccurrences(of: "_", with: "-")
+    let base = norm.split(separator: "-").first.map(String.init) ?? norm
+    switch base {
+    case "ja": return ("NoonFast · 東洋の智慧", "ja")
+    case "ko": return ("NoonFast · 동양 지혜", "ko")
+    case "es": return ("NoonFast · Sabiduría Oriental", "es")
+    case "fr": return ("NoonFast · Sagesse Orientale", "fr")
+    case "de": return ("NoonFast · Östliche Weisheit", "de")
+    case "pt": return ("NoonFast · Sabedoria Oriental", "pt")
+    case "it": return ("NoonFast · Saggezza Orientale", "it")
+    case "ru": return ("NoonFast · Восточная мудрость", "ru")
+    case "ar": return ("NoonFast · حكمة الشرق", "ar")
+    case "hi": return ("NoonFast · प्राच्य ज्ञान", "hi")
+    case "th": return ("NoonFast · ปัญญาตะวันออก", "th")
+    case "vi": return ("NoonFast · Trí Tuệ Phương Đông", "vi")
+    case "id", "in": return ("NoonFast · Kearifan Timur", "id")
+    default: return ("NoonFast · Eastern Wisdom", "en")
+    }
+  }
+
   private func artworkForTrack(title: String, artist: String) -> MPMediaItemArtwork {
     let daoistKeywords = ["道", "参同契", "參同契", "庄子", "莊子", "黄庭", "黃庭", "阴符", "陰符", "太上", "清静", "清靜"]
     let isDaoist = daoistKeywords.contains { artist.contains($0) || title.contains($0) }
@@ -121,7 +148,8 @@ final class GuowuNowPlaying: RCTEventEmitter {
     let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
     let isHant = isTraditionalChineseTrack(title: title, artist: artist)
     let traditionTag = isDaoist ? "d" : (isBuddhist ? "b" : "z")
-    let cacheKey = "\(title)|\(traditionTag)|\(hasHan ? "c" : "l")|\(isHant ? "t" : "s")"
+    let subInfo = localizedNowPlayingSubtitle(hasHan: hasHan, isHant: isHant)
+    let cacheKey = "\(title)|\(traditionTag)|\(hasHan ? "c" : "l")|\(isHant ? "t" : "s")|\(subInfo.localeKey)"
     if cacheKey == cachedArtworkKey, let cached = cachedArtwork {
       return cached
     }
@@ -131,7 +159,7 @@ final class GuowuNowPlaying: RCTEventEmitter {
     let sealText = hasHan ? (isDaoist ? "道" : (isBuddhist ? "佛" : zenHanSeal)) : (isDaoist ? "DAO" : "ZEN")
     let sealFontSize: CGFloat = hasHan ? 44 : 26
     let sealYOffset: CGFloat = hasHan ? 14 : 26
-    let artworkSub = hasHan ? (isHant ? "過午不食 · 聽經藏經閣" : "过午不食 · 听经藏经阁") : "NoonFast · Eastern Wisdom"
+    let artworkSub = subInfo.subtitle
 
     let image = UIGraphicsImageRenderer(size: size).image { ctx in
       let cgCtx = ctx.cgContext
@@ -226,7 +254,7 @@ final class GuowuNowPlaying: RCTEventEmitter {
       let safeArtist = String(artist.prefix(160))
       let hasHan = safeTitle.range(of: "\\p{Han}", options: .regularExpression) != nil
       let isHant = isTraditionalChineseTrack(title: safeTitle, artist: safeArtist)
-      let albumTitle = hasHan ? (isHant ? "過午不食 · 聽經藏經閣" : "过午不食 · 听经藏经阁") : "NoonFast · Eastern Wisdom"
+      let albumTitle = self.localizedNowPlayingSubtitle(hasHan: hasHan, isHant: isHant).subtitle
       var info: [String: Any] = [
         MPMediaItemPropertyTitle: safeTitle,
         MPMediaItemPropertyArtist: safeArtist,

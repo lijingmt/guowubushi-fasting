@@ -38325,6 +38325,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '722. Sprint 630 — iOS Lock-Screen Now Playing Album & Artwork Subtitle 16-Locale Parity + Locale-Aware Cache Key',
+    () => {
+      const npSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/app/GuowuNowPlaying.swift'),
+        'utf8'
+      );
+      assert.ok(
+        npSrc.includes('private func localizedNowPlayingSubtitle(hasHan: Bool, isHant: Bool) -> (subtitle: String, localeKey: String)'),
+        'GuowuNowPlaying.swift missing localizedNowPlayingSubtitle'
+      );
+      const subBlock = npSrc.slice(
+        npSrc.indexOf('private func localizedNowPlayingSubtitle'),
+        npSrc.indexOf('private func artworkForTrack')
+      );
+      for (const code of ['"ja"', '"ko"', '"es"', '"fr"', '"de"', '"pt"', '"it"', '"ru"', '"ar"', '"hi"', '"th"', '"vi"', '"id"', '"in"']) {
+        assert.ok(subBlock.includes(code), `localizedNowPlayingSubtitle missing locale ${code}`);
+      }
+      assert.ok(
+        subBlock.includes('過午不食 · 聽經藏經閣') &&
+          subBlock.includes('NoonFast · Eastern Wisdom') &&
+          npSrc.includes('\\(subInfo.localeKey)') &&
+          npSrc.includes('self.localizedNowPlayingSubtitle(hasHan: hasHan, isHant: isHant).subtitle'),
+        'GuowuNowPlaying.swift missing cacheKey locale invalidation or albumTitle wiring'
+      );
+      assert.strictEqual(/guowu/i.test(subBlock), false, 'localizedNowPlayingSubtitle leaked Guowu');
+      assert.strictEqual(/\btry!/.test(npSrc), false, 'GuowuNowPlaying.swift contains unsafe try!');
+      assert.strictEqual(/\bas!/.test(npSrc), false, 'GuowuNowPlaying.swift contains unsafe as!');
+      assert.strictEqual(/\bfatalError\(/.test(npSrc), false, 'GuowuNowPlaying.swift contains fatalError(');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
