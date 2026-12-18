@@ -38208,6 +38208,64 @@ async function main() {
     }
   );
 
+  await runSection(
+    '720. Sprint 628 — iOS Widget & Apple Watch Complication Gallery Metadata + 12-Shichen Fire Cues 16-Locale Parity',
+    () => {
+      const widgetSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWidget/GuowuWidget.swift'),
+        'utf8'
+      );
+      const compSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        widgetSrc.includes('let galleryTitle: String') &&
+          widgetSrc.includes('let galleryDesc: String') &&
+          widgetSrc.includes('galleryL10n.galleryTitle') &&
+          widgetSrc.includes('galleryL10n.galleryDesc') &&
+          widgetSrc.includes('NoonFast · Circadian Sundial'),
+        'GuowuWidget.swift missing 16-locale galleryTitle/galleryDesc wiring'
+      );
+      const widgetCopyBlock = widgetSrc.slice(
+        widgetSrc.indexOf('private struct WidgetLocalizedCopy'),
+        widgetSrc.indexOf('struct GuowuFastingWidgetView')
+      );
+      assert.strictEqual(/guowu/i.test(widgetCopyBlock), false, 'WidgetLocalizedCopy leaked Guowu');
+
+      assert.ok(
+        compSrc.includes('let galleryTitle: String') &&
+          compSrc.includes('let galleryDesc: String') &&
+          compSrc.includes('let fireCues: [String]') &&
+          compSrc.includes('compL10n.fireCues[safeIdx]') &&
+          compSrc.includes('galleryL10n.galleryTitle') &&
+          compSrc.includes('galleryL10n.galleryDesc') &&
+          compSrc.includes('NoonFast · Fire Clock'),
+        'GuowuWatchWidgets.swift missing 16-locale gallery/fireCues wiring'
+      );
+      const compCopyBlock = compSrc.slice(
+        compSrc.indexOf('private struct WatchComplicationLocalizedCopy'),
+        compSrc.indexOf('struct GuowuWatchWidgetEntryView')
+      );
+      assert.strictEqual(/guowu/i.test(compCopyBlock), false, 'WatchComplicationLocalizedCopy leaked Guowu');
+
+      const cueMatches = compCopyBlock.match(/fireCues:\s*\[("[^\]]+)\]/g) || [];
+      assert.strictEqual(cueMatches.length, 14, 'Expected 14 fireCues arrays (13 non-zh/en + default)');
+      for (const m of cueMatches) {
+        const inner = m.slice(m.indexOf('[') + 1, m.lastIndexOf(']'));
+        const items = inner.match(/"[^"]+"/g) || [];
+        assert.strictEqual(items.length, 12, `Expected 12 shichen cues in ${m}`);
+      }
+
+      for (const swiftSrc of [widgetSrc, compSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Swift file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Swift file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Swift file contains fatalError(');
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

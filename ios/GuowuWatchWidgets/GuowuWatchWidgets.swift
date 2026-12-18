@@ -132,6 +132,9 @@ struct GuowuWatchProvider: TimelineProvider {
     let remText = isZh
       ? String(format: "%dh%02dm", remHours, remMins)
       : String(format: "%dh %02dm", remHours, remMins)
+    let safeIdx = min(11, max(0, idx))
+    let compL10n = WatchComplicationLocalizedCopy.current()
+    let localizedCue = safeIdx < compL10n.fireCues.count ? compL10n.fireCues[safeIdx] : item.6
 
     return GuowuWatchTimelineEntry(
       date: date,
@@ -141,7 +144,7 @@ struct GuowuWatchProvider: TimelineProvider {
       hexagramZh: item.3,
       hexagramSymbol: item.4,
       fireCueZh: item.5,
-      fireCueEn: item.6,
+      fireCueEn: localizedCue,
       isFasting: isFasting,
       progress: progress,
       remainingText: remText
@@ -156,6 +159,9 @@ private struct WatchComplicationLocalizedCopy {
   let fastingLower: String
   let eatingWindow: String
   let remainingWord: String
+  let galleryTitle: String
+  let galleryDesc: String
+  let fireCues: [String]
 
   static func current() -> WatchComplicationLocalizedCopy {
     let raw = (Locale.preferredLanguages.first ?? "")
@@ -171,7 +177,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "食事",
         fastingLower: "断食",
         eatingWindow: "食事時間",
-        remainingWord: "残り"
+        remainingWord: "残り",
+        galleryTitle: "NoonFast · 火候時計",
+        galleryDesc: "12時辰のリズムと断食の進捗を手首で確認し、タップで静坐へ。",
+        fireCues: ["一陽の萌し", "深い安息", "夜明けの息", "朝の静けさ", "昇陽の滋養", "正午の食事", "過午の境界", "火を鎮める", "静坐の佳時", "夕の安らぎ", "心を鎮める", "深い眠り"]
       )
     case "ko":
       return WatchComplicationLocalizedCopy(
@@ -180,7 +189,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "식사",
         fastingLower: "단식",
         eatingWindow: "식사 시간",
-        remainingWord: "남음"
+        remainingWord: "남음",
+        galleryTitle: "NoonFast · 화후 시계",
+        galleryDesc: "12시진 리듬과 단식 진행을 확인하고 탭하여 명상을 시작하세요.",
+        fireCues: ["일양의 시동", "깊은 안식", "새벽 호흡", "아침 평온", "상승과 자양", "정오 식사", "과오 경계", "기운 가라앉힘", "명상 최적기", "저녁 고요", "마음 안주", "깊은 숙면"]
       )
     case "es":
       return WatchComplicationLocalizedCopy(
@@ -189,7 +201,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Comiendo",
         fastingLower: "ayuno",
         eatingWindow: "ventana",
-        remainingWord: "restantes"
+        remainingWord: "restantes",
+        galleryTitle: "NoonFast · Reloj del Fuego",
+        galleryDesc: "Consulta el ritmo de 12 horas y el ayuno; toca para meditar.",
+        fireCues: ["Primer Yang", "Reposo Profundo", "Aliento del Alba", "Calma Matinal", "Nutrir y Elevar", "Comida del Día", "Límite Meridiano", "Asentar el Qi", "Hora de Meditar", "Calma Vespertina", "Mente Quieta", "Sueño Profundo"]
       )
     case "fr":
       return WatchComplicationLocalizedCopy(
@@ -198,7 +213,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Repas",
         fastingLower: "jeûne",
         eatingWindow: "fenêtre",
-        remainingWord: "restant"
+        remainingWord: "restant",
+        galleryTitle: "NoonFast · Horloge du Feu",
+        galleryDesc: "Consultez le rythme des 12 heures et le jeûne ; touchez pour méditer.",
+        fireCues: ["Premier Yang", "Repos Profond", "Souffle d’Aube", "Calme Matinal", "Nourrir l’Élan", "Repas de Midi", "Seuil de Midi", "Apaiser le Feu", "Heure de Méditer", "Soir Serein", "Esprit Calme", "Sommeil Profond"]
       )
     case "de":
       return WatchComplicationLocalizedCopy(
@@ -207,7 +225,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Essen",
         fastingLower: "Fasten",
         eatingWindow: "Essfenster",
-        remainingWord: "übrig"
+        remainingWord: "übrig",
+        galleryTitle: "NoonFast · Feueruhr",
+        galleryDesc: "Sieh den 12-Stunden-Rhythmus und Fastenfortschritt; tippe zum Sitzen.",
+        fireCues: ["Erstes Yang", "Tiefe Ruhe", "Morgenatem", "Frühe Stille", "Nähren & Heben", "Mittagsmahl", "Mittagsgrenze", "Qi sammeln", "Beste Sitzzeit", "Abendruhe", "Stiller Geist", "Tiefer Schlaf"]
       )
     case "pt":
       return WatchComplicationLocalizedCopy(
@@ -216,7 +237,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Comer",
         fastingLower: "jejum",
         eatingWindow: "janela",
-        remainingWord: "restantes"
+        remainingWord: "restantes",
+        galleryTitle: "NoonFast · Relógio do Fogo",
+        galleryDesc: "Veja o ritmo de 12 horas e o jejum; toque para meditar.",
+        fireCues: ["Primeiro Yang", "Repouso Fundo", "Sopro da Alva", "Calma da Manhã", "Nutrir e Elevar", "Refeição Plena", "Corte do Meio-Dia", "Assentar o Qi", "Hora de Sentar", "Calma da Tarde", "Mente Serena", "Sono Profundo"]
       )
     case "it":
       return WatchComplicationLocalizedCopy(
@@ -225,7 +249,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Pasto",
         fastingLower: "digiuno",
         eatingWindow: "finestra",
-        remainingWord: "rimasti"
+        remainingWord: "rimasti",
+        galleryTitle: "NoonFast · Orologio del Fuoco",
+        galleryDesc: "Osserva il ritmo di 12 ore e il digiuno; tocca per meditare.",
+        fireCues: ["Primo Yang", "Riposo Profondo", "Respiro d’Alba", "Calma Mattutina", "Nutri e Sali", "Pasto di Mezzo", "Soglia Meridiana", "Placare il Qi", "Ora di Meditare", "Quiete Serale", "Mente Calma", "Sonno Profondo"]
       )
     case "ru":
       return WatchComplicationLocalizedCopy(
@@ -234,7 +261,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Еда",
         fastingLower: "пост",
         eatingWindow: "окно еды",
-        remainingWord: "осталось"
+        remainingWord: "осталось",
+        galleryTitle: "NoonFast · Часы Огня",
+        galleryDesc: "Следите за 12-часовым ритмом и прогрессом поста; коснитесь для сидения.",
+        fireCues: ["Первый Ян", "Глубокий покой", "Утренний вдох", "Тишина утра", "Питание Ци", "Полдень · еда", "Порог полудня", "Усмирение Ци", "Лучший час дзэн", "Вечерний покой", "Тихий ум", "Глубокий сон"]
       )
     case "ar":
       return WatchComplicationLocalizedCopy(
@@ -243,7 +273,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "أكل",
         fastingLower: "صيام",
         eatingWindow: "نافذة الأكل",
-        remainingWord: "متبقي"
+        remainingWord: "متبقي",
+        galleryTitle: "NoonFast · ساعة النار",
+        galleryDesc: "تصفح الإيقاع اليومي وتقدم الصيام؛ انقر للتأمل.",
+        fireCues: ["بداية اليانغ", "راحة عميقة", "نَفَس الفجر", "هدوء الصباح", "تغذية وارتقاء", "وجبة الظهيرة", "حدّ الظهيرة", "تهدئة الطاقة", "وقت التأمل المثالي", "سكينة المساء", "ذهن هادئ", "نوم عميق"]
       )
     case "hi":
       return WatchComplicationLocalizedCopy(
@@ -252,7 +285,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "भोजन",
         fastingLower: "उपवास",
         eatingWindow: "भोजन समय",
-        remainingWord: "शेष"
+        remainingWord: "शेष",
+        galleryTitle: "NoonFast · अग्नि चक्र",
+        galleryDesc: "12-होरा लय और उपवास प्रगति देखें; ध्यान हेतु टैप करें।",
+        fireCues: ["प्रथम यांग", "गहन विश्राम", "भोर की श्वास", "प्रातः शांति", "पोषण व उत्थान", "मध्याह्न भोजन", "दोपहर सीमा", "प्राण संतुलन", "उत्तम ध्यान बेला", "संध्या शांति", "स्थिर मन", "गहरी निद्रा"]
       )
     case "th":
       return WatchComplicationLocalizedCopy(
@@ -261,7 +297,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "รับประทาน",
         fastingLower: "อดอาหาร",
         eatingWindow: "ช่วงทาน",
-        remainingWord: "เหลือ"
+        remainingWord: "เหลือ",
+        galleryTitle: "NoonFast · นาฬิกาธาตุไฟ",
+        galleryDesc: "ดูจังหวะ 12 ชั่วยามและความคืบหน้าการอดอาหาร แตะเพื่อนั่งสมาธิ",
+        fireCues: ["หยางแรกเริ่ม", "พักลึกบำรุงหยิน", "ลมหายใจรุ่งสาง", "สงบยามเช้า", "อุ่นบำรุงชี่", "มื้อเที่ยงบริบูรณ์", "ขอบเขตหลังเที่ยง", "สงบไฟรวมจิต", "ยามเอกแห่งสมาธิ", "ปล่อยวางยามเย็น", "จิตนิ่งสงบ", "หลับลึกคืนหยิน"]
       )
     case "vi":
       return WatchComplicationLocalizedCopy(
@@ -270,7 +309,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Ăn uống",
         fastingLower: "nhịn ăn",
         eatingWindow: "khung ăn",
-        remainingWord: "còn"
+        remainingWord: "còn",
+        galleryTitle: "NoonFast · Hỏa Hậu",
+        galleryDesc: "Xem nhịp 12 giờ và tiến trình nhịn ăn; chạm để tĩnh tọa.",
+        fireCues: ["Nhất Dương Khởi", "Ngủ Sâu Dưỡng Âm", "Thở Sáng Sớm", "Tĩnh Tâm Sáng", "Ôn Dưỡng Thăng Thanh", "Bữa Chính Ngọ", "Giới Hạn Quá Ngọ", "Hạ Hỏa Thu Thần", "Giờ Vàng Tĩnh Tọa", "Thả Lỏng Chiều", "An Thần Nhập Tĩnh", "Giấc Ngủ Sâu"]
       )
     case "id", "in":
       return WatchComplicationLocalizedCopy(
@@ -279,7 +321,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Makan",
         fastingLower: "puasa",
         eatingWindow: "jendela makan",
-        remainingWord: "tersisa"
+        remainingWord: "tersisa",
+        galleryTitle: "NoonFast · Jam Api",
+        galleryDesc: "Lihat ritme sirkadian 12 jam dan progres puasa; ketuk untuk duduk.",
+        fireCues: ["Yang Pertama", "Istirahat Dalam", "Napas Fajar", "Tenang Pagi", "Pulih & Nutrisi", "Makan Siang", "Batas Tengah Hari", "Tenangkan Qi", "Waktu Duduk Prima", "Tenang Senja", "Batin Hening", "Tidur Lelap"]
       )
     default:
       return WatchComplicationLocalizedCopy(
@@ -288,7 +333,10 @@ private struct WatchComplicationLocalizedCopy {
         eating: "Eating",
         fastingLower: "fasting",
         eatingWindow: "eating window",
-        remainingWord: "remaining"
+        remainingWord: "remaining",
+        galleryTitle: "NoonFast · Fire Clock",
+        galleryDesc: "Glance at the 12-hour circadian rhythm and fasting progress; tap to meditate.",
+        fireCues: ["First Yang", "Deep Rest", "Dawn Breath", "Morning Calm", "Rise & Nourish", "Noon Meal", "Noon Cutoff", "Settle Qi", "Prime Zen Sit", "Evening Calm", "Quiet Mind", "Deep Sleep"]
       )
     }
   }
@@ -405,11 +453,12 @@ struct GuowuWatchWidget: Widget {
   let kind: String = "GuowuWatchComplication"
 
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: GuowuWatchProvider()) { entry in
+    let galleryL10n = WatchComplicationLocalizedCopy.current()
+    return StaticConfiguration(kind: kind, provider: GuowuWatchProvider()) { entry in
       GuowuWatchWidgetEntryView(entry: entry)
     }
-    .configurationDisplayName(isTraditionalChineseLocale() ? "過午時辰 · 參同契" : (isChineseLocale() ? "过午时辰 · 参同契" : "NoonFast · Fire Clock"))
-    .description(isTraditionalChineseLocale() ? "抬腕直看十二時辰火候與過午斷食進度，輕點起坐。" : (isChineseLocale() ? "抬腕直看十二时辰火候与过午断食进度，轻点起坐。" : "Glance at the 12-hour circadian rhythm and fasting progress; tap to meditate."))
+    .configurationDisplayName(isTraditionalChineseLocale() ? "過午時辰 · 參同契" : (isChineseLocale() ? "过午时辰 · 参同契" : galleryL10n.galleryTitle))
+    .description(isTraditionalChineseLocale() ? "抬腕直看十二時辰火候與過午斷食進度，輕點起坐。" : (isChineseLocale() ? "抬腕直看十二时辰火候与过午断食进度，轻点起坐。" : galleryL10n.galleryDesc))
     .supportedFamilies([
       .accessoryCircular,
       .accessoryRectangular,

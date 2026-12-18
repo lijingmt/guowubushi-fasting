@@ -217,6 +217,8 @@ private struct WidgetLocalizedCopy {
   let endFastA11y: String
   let startFastA11y: String
   let streakWord: String
+  let galleryTitle: String
+  let galleryDesc: String
 
   static func forLanguage(_ normalizedLang: String) -> WidgetLocalizedCopy {
     let base = normalizedLang.split(separator: "-").first.map(String.init) ?? normalizedLang
@@ -234,7 +236,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "白湯 250ml を記録",
         endFastA11y: "今回の断食を終了",
         startFastA11y: "断食セッションを開始",
-        streakWord: "連続"
+        streakWord: "連続",
+        galleryTitle: "NoonFast · 日時計リズム",
+        galleryDesc: "断食時間・代謝ステージ・時辰節気・連続日数をチェック。"
       )
     case "ko":
       return WidgetLocalizedCopy(
@@ -249,7 +253,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "물 250ml 기록",
         endFastA11y: "단식 세션 종료",
         startFastA11y: "단식 세션 시작",
-        streakWord: "연속"
+        streakWord: "연속",
+        galleryTitle: "NoonFast · 일구 리듬",
+        galleryDesc: "단식 시간, 대사 단계, 시진·절기 및 연속 기록을 확인하세요."
       )
     case "es":
       return WidgetLocalizedCopy(
@@ -264,7 +270,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Registrar 250 ml de agua tibia",
         endFastA11y: "Finalizar sesión de ayuno",
         startFastA11y: "Iniciar sesión de ayuno",
-        streakWord: "racha"
+        streakWord: "racha",
+        galleryTitle: "NoonFast · Reloj Solar",
+        galleryDesc: "Sigue tu duración de ayuno, fase metabólica, ritmo estacional y racha."
       )
     case "fr":
       return WidgetLocalizedCopy(
@@ -279,7 +287,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Noter 250 ml d’eau tiède",
         endFastA11y: "Terminer le jeûne",
         startFastA11y: "Démarrer le jeûne",
-        streakWord: "série"
+        streakWord: "série",
+        galleryTitle: "NoonFast · Cadran Solaire",
+        galleryDesc: "Suivez la durée du jeûne, la phase métabolique, le rythme saisonnier et votre série."
       )
     case "de":
       return WidgetLocalizedCopy(
@@ -294,7 +304,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "250 ml warmes Wasser erfassen",
         endFastA11y: "Fasten beenden",
         startFastA11y: "Fasten starten",
-        streakWord: "Serie"
+        streakWord: "Serie",
+        galleryTitle: "NoonFast · Sonnen-Rhythmus",
+        galleryDesc: "Verfolge Fastenzeit, Stoffwechselphase, Saisonrhythmus und Serie."
       )
     case "pt":
       return WidgetLocalizedCopy(
@@ -309,7 +321,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Registrar 250 ml de água morna",
         endFastA11y: "Encerrar jejum",
         startFastA11y: "Iniciar jejum",
-        streakWord: "sequência"
+        streakWord: "sequência",
+        galleryTitle: "NoonFast · Relógio Solar",
+        galleryDesc: "Acompanhe duração do jejum, fase metabólica, ritmo sazonal e sequência."
       )
     case "it":
       return WidgetLocalizedCopy(
@@ -324,7 +338,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Registra 250 ml di acqua tiepida",
         endFastA11y: "Termina il digiuno",
         startFastA11y: "Avvia il digiuno",
-        streakWord: "serie"
+        streakWord: "serie",
+        galleryTitle: "NoonFast · Meridiana",
+        galleryDesc: "Monitora durata del digiuno, fase metabolica, ritmo stagionale e serie."
       )
     case "ru":
       return WidgetLocalizedCopy(
@@ -339,7 +355,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Записать 250 мл тёплой воды",
         endFastA11y: "Завершить пост",
         startFastA11y: "Начать пост",
-        streakWord: "серия"
+        streakWord: "серия",
+        galleryTitle: "NoonFast · Солнечные часы",
+        galleryDesc: "Отслеживайте время поста, фазу метаболизма, сезонный ритм и серию."
       )
     case "ar":
       return WidgetLocalizedCopy(
@@ -354,7 +372,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "تسجيل 250 مل من الماء الدافئ",
         endFastA11y: "إنهاء جلسة الصيام",
         startFastA11y: "بدء جلسة الصيام",
-        streakWord: "سلسلة"
+        streakWord: "سلسلة",
+        galleryTitle: "NoonFast · الساعة الشمسية",
+        galleryDesc: "تابع مدة الصيام والمرحلة الأيضية والإيقاع الموسمي وسلسلتك."
       )
     case "hi":
       return WidgetLocalizedCopy(
@@ -369,7 +389,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "250 मि.ली. गुनगुना पानी दर्ज करें",
         endFastA11y: "उपवास सत्र समाप्त करें",
         startFastA11y: "उपवास सत्र शुरू करें",
-        streakWord: "क्रम"
+        streakWord: "क्रम",
+        galleryTitle: "NoonFast · सूर्य घड़ी",
+        galleryDesc: "उपवास अवधि, चयापचय चरण, मौसमी लय और क्रम ट्रैक करें।"
       )
     case "th":
       return WidgetLocalizedCopy(
@@ -384,7 +406,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "บันทึกน้ำอุ่น 250 มล.",
         endFastA11y: "สิ้นสุดช่วงอดอาหาร",
         startFastA11y: "เริ่มช่วงอดอาหาร",
-        streakWord: "ต่อเนื่อง"
+        streakWord: "ต่อเนื่อง",
+        galleryTitle: "NoonFast · นาฬิกาแดด",
+        galleryDesc: "ติดตามเวลาอดอาหาร ระยะเผาผลาญ จังหวะฤดูกาล และสถิติต่อเนื่อง"
       )
     case "vi":
       return WidgetLocalizedCopy(
@@ -399,7 +423,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Ghi 250 ml nước ấm",
         endFastA11y: "Kết thúc phiên nhịn ăn",
         startFastA11y: "Bắt đầu phiên nhịn ăn",
-        streakWord: "chuỗi"
+        streakWord: "chuỗi",
+        galleryTitle: "NoonFast · Đồng Hồ Mặt Trời",
+        galleryDesc: "Theo dõi thời gian nhịn ăn, giai đoạn chuyển hóa, nhịp mùa và chuỗi ngày."
       )
     case "id", "in":
       return WidgetLocalizedCopy(
@@ -414,7 +440,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Catat 250 ml air hangat",
         endFastA11y: "Akhiri sesi puasa",
         startFastA11y: "Mulai sesi puasa",
-        streakWord: "beruntun"
+        streakWord: "beruntun",
+        galleryTitle: "NoonFast · Jam Surya",
+        galleryDesc: "Pantau durasi puasa, fase metabolik, ritme musiman, dan beruntun."
       )
     default:
       return WidgetLocalizedCopy(
@@ -429,7 +457,9 @@ private struct WidgetLocalizedCopy {
         waterA11y: "Log 250ml warm water",
         endFastA11y: "End fasting session",
         startFastA11y: "Start fasting session",
-        streakWord: "streak"
+        streakWord: "streak",
+        galleryTitle: "NoonFast · Circadian Sundial",
+        galleryDesc: "Track live fasting duration, metabolic stage, seasonal rhythm, and streak."
       )
     }
   }
@@ -801,11 +831,12 @@ struct GuowuFastingWidget: Widget {
   let kind: String = "GuowuFastingWidget"
 
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: GuowuProvider()) { entry in
+    let galleryL10n = WidgetLocalizedCopy.forLanguage(resolvedWidgetDeviceLocale())
+    return StaticConfiguration(kind: kind, provider: GuowuProvider()) { entry in
       GuowuFastingWidgetView(entry: entry)
     }
-    .configurationDisplayName(isWidgetHantLocale() ? "過午不食 · 日晷節律" : (isWidgetZhLocale() ? "过午不食 · 日晷节律" : "NoonFast · Circadian Sundial"))
-    .description(isWidgetHantLocale() ? "查看當前斷食時長、代謝階段、時辰節氣與連勝。" : (isWidgetZhLocale() ? "查看当前断食时长、代谢阶段、时辰节气与连胜。" : "Track live fasting duration, metabolic stage, seasonal rhythm, and streak."))
+    .configurationDisplayName(isWidgetHantLocale() ? "過午不食 · 日晷節律" : (isWidgetZhLocale() ? "过午不食 · 日晷节律" : galleryL10n.galleryTitle))
+    .description(isWidgetHantLocale() ? "查看當前斷食時長、代謝階段、時辰節氣與連勝。" : (isWidgetZhLocale() ? "查看当前断食时长、代谢阶段、时辰节气与连胜。" : galleryL10n.galleryDesc))
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }
