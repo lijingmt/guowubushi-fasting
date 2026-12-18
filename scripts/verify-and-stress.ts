@@ -11058,7 +11058,8 @@ async function main() {
       timelineSrc.includes('safeElapsedHours') &&
       timelineSrc.includes('safeTargetHours') &&
       timelineSrc.includes('safePct') &&
-      timelineSrc.includes('tx(language, progress.nextNode.titleEn)') &&
+      (timelineSrc.includes('localizePhysiologicalNode(progress.nextNode, language).title') ||
+        timelineSrc.includes('tx(language, progress.nextNode.titleEn)')) &&
       timelineSrc.includes('身體代謝節律'),
       'PhysiologicalTimelineCard.tsx missing finite guards, localized nextNode title, or zh-Hant parity'
     );
@@ -37286,6 +37287,161 @@ async function main() {
         'tx(language, lunar.guidanceEn)',
       ]) {
         assert.strictEqual(cqScreenSrc.includes(staleCall), false, `CantongqiScreen still has ${staleCall}`);
+      }
+    }
+  );
+
+  await runSection(
+    '710. Sprint 618 — Physiological Fasting Timeline (5 Nodes & Status Tags) Full 16-Locale + in-ID Localization',
+    () => {
+      const { PHYSIOLOGICAL_NODES } = require('../src/utils/physiologicalTimeline');
+      const {
+        PHYSIOLOGICAL_NODE_I18N,
+        PHYSIOLOGICAL_STATUS_TAG_I18N,
+        localizePhysiologicalNode,
+        localizePhysiologicalStatusTag,
+        resolvePhysiologicalExtendedLocale,
+      } = require('../src/utils/physiologicalTimelineLocale');
+
+      const allLocales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const extLocales = [
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const ruRe = /[\u0400-\u04ff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+
+      const assertScript = (loc: string, val: string, label: string) => {
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `${label} empty for ${loc}`);
+        assert.strictEqual(/guowu/i.test(val), false, `${label} leaked Guowu brand in ${loc}: ${val}`);
+        if (loc === 'ja') assert.ok(jaKanaRe.test(val), `ja ${label} missing Kana: ${val}`);
+        else if (loc === 'ko') assert.ok(hangulRe.test(val) && !cjkRe.test(val), `ko ${label} invalid Hangul/CJK: ${val}`);
+        else if (loc === 'ru') assert.ok(ruRe.test(val), `ru ${label} missing Cyrillic: ${val}`);
+        else if (loc === 'ar') assert.ok(arRe.test(val), `ar ${label} missing Arabic: ${val}`);
+        else if (loc === 'hi') assert.ok(hiRe.test(val), `hi ${label} missing Devanagari: ${val}`);
+        else if (loc === 'th') assert.ok(thRe.test(val) && !cjkRe.test(val), `th ${label} invalid Thai/CJK: ${val}`);
+      };
+
+      assert.strictEqual(Object.keys(PHYSIOLOGICAL_NODE_I18N).length, 12);
+      assert.strictEqual(Object.keys(PHYSIOLOGICAL_STATUS_TAG_I18N).length, 12);
+      assert.strictEqual(PHYSIOLOGICAL_NODES.length, 5);
+
+      for (const node of PHYSIOLOGICAL_NODES) {
+        const enOut = localizePhysiologicalNode(node, 'en');
+        for (const loc of allLocales) {
+          const out = localizePhysiologicalNode(node, loc);
+          assert.ok(
+            out.title.trim().length > 0 &&
+              out.subtitle.trim().length > 0 &&
+              out.science.trim().length > 0 &&
+              out.eastern.trim().length > 0 &&
+              out.tip.trim().length > 0,
+            `${loc}:${node.id} had empty field`
+          );
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.title, enOut.title, `${loc}:${node.id} title fell back to EN`);
+            assert.notStrictEqual(out.subtitle, enOut.subtitle, `${loc}:${node.id} subtitle fell back to EN`);
+            assert.notStrictEqual(out.science, enOut.science, `${loc}:${node.id} science fell back to EN`);
+            assert.notStrictEqual(out.eastern, enOut.eastern, `${loc}:${node.id} eastern fell back to EN`);
+            assert.notStrictEqual(out.tip, enOut.tip, `${loc}:${node.id} tip fell back to EN`);
+            assertScript(loc, out.title, `${node.id}:title`);
+            assertScript(loc, out.subtitle, `${node.id}:subtitle`);
+            assertScript(loc, out.science, `${node.id}:science`);
+            assertScript(loc, out.eastern, `${node.id}:eastern`);
+            assertScript(loc, out.tip, `${node.id}:tip`);
+          }
+        }
+        assert.deepStrictEqual(
+          localizePhysiologicalNode(node, 'in-ID'),
+          localizePhysiologicalNode(node, 'id')
+        );
+      }
+
+      // Status tags across 16 locales + in-ID
+      for (const reached of [true, false]) {
+        const enTag = localizePhysiologicalStatusTag(reached, 'en');
+        for (const loc of allLocales) {
+          const tag = localizePhysiologicalStatusTag(reached, loc);
+          assert.ok(tag.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(tag, enTag, `${loc} status(${reached}) fell back to EN`);
+            assertScript(loc, tag, `status(${reached})`);
+          }
+        }
+        assert.strictEqual(
+          localizePhysiologicalStatusTag(reached, 'in-ID'),
+          localizePhysiologicalStatusTag(reached, 'id')
+        );
+      }
+
+      // BCP-47 variants
+      assert.strictEqual(resolvePhysiologicalExtendedLocale('es-MX'), null);
+      assert.strictEqual(resolvePhysiologicalExtendedLocale('ja-JP'), 'ja');
+      assert.strictEqual(resolvePhysiologicalExtendedLocale('ko-KR'), 'ko');
+      assert.strictEqual(resolvePhysiologicalExtendedLocale('pt-BR'), 'pt');
+      assert.strictEqual(resolvePhysiologicalExtendedLocale('in-ID'), 'id');
+      assert.strictEqual(localizePhysiologicalNode(PHYSIOLOGICAL_NODES[1], 'zh-Hans-TW').title, '胰岛素回落');
+      assert.strictEqual(localizePhysiologicalNode(PHYSIOLOGICAL_NODES[1], 'zh-TW').title, '胰島素回落');
+
+      // Prototype-pollution safety
+      assert.strictEqual(
+        localizePhysiologicalNode({ ...PHYSIOLOGICAL_NODES[0], id: '__proto__' as '0h' }, 'ja').title,
+        PHYSIOLOGICAL_NODES[0].titleEn
+      );
+      assert.strictEqual(
+        localizePhysiologicalNode({ ...PHYSIOLOGICAL_NODES[0], id: 'constructor' as '0h' }, 'fr').subtitle,
+        PHYSIOLOGICAL_NODES[0].subtitleEn
+      );
+
+      // Static wiring on PhysiologicalTimelineCard.tsx
+      const physCardSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/PhysiologicalTimelineCard.tsx'),
+        'utf8'
+      );
+      assert.ok(physCardSrc.includes('localizePhysiologicalNode'), 'PhysiologicalTimelineCard missing localizePhysiologicalNode');
+      assert.ok(physCardSrc.includes('localizePhysiologicalStatusTag'), 'PhysiologicalTimelineCard missing localizePhysiologicalStatusTag');
+      for (const staleCall of [
+        'tx(language, n.titleEn)',
+        'tx(language, n.subtitleEn)',
+        'tx(language, progress.nextNode.titleEn)',
+        'tx(language, inspectedNode.scienceEn)',
+        'tx(language, inspectedNode.easternEn)',
+        'tx(language, inspectedNode.tipEn)',
+      ]) {
+        assert.strictEqual(physCardSrc.includes(staleCall), false, `PhysiologicalTimelineCard still calls ${staleCall}`);
       }
     }
   );

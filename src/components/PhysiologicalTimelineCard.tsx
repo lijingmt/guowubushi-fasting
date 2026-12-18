@@ -7,6 +7,10 @@ import {
   toZhHantPhysiologicalText,
   type PhysiologicalNodeId,
 } from '../utils/physiologicalTimeline';
+import {
+  localizePhysiologicalNode,
+  localizePhysiologicalStatusTag,
+} from '../utils/physiologicalTimelineLocale';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -49,13 +53,14 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
 
   const inspectedNode =
     progress.nodes.find((n) => n.id === selectedId) || progress.activeNode;
+  const localizedInspected = localizePhysiologicalNode(inspectedNode, language);
 
   const zhText = (s: string) => (isHant ? toZhHantPhysiologicalText(s) : s);
 
   const getTitle = (n: typeof inspectedNode) =>
-    isZh ? zhText(n.titleZh) : isEs ? n.titleEs : tx(language, n.titleEn);
+    localizePhysiologicalNode(n, language).title;
   const getSubtitle = (n: typeof inspectedNode) =>
-    isZh ? zhText(n.subtitleZh) : isEs ? n.subtitleEs : tx(language, n.subtitleEn);
+    localizePhysiologicalNode(n, language).subtitle;
 
   const safeHoursToNext =
     Number.isFinite(progress.hoursToNext) ? Math.max(0, Math.floor(progress.hoursToNext)) : 0;
@@ -78,7 +83,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       : txf(
           language,
           "Next milestone ({0}) in {1}{2}m",
-          tx(language, progress.nextNode.titleEn),
+          localizePhysiologicalNode(progress.nextNode, language).title,
           safeHoursToNext > 0 ? `${safeHoursToNext}h ` : '',
           safeMinutesToNext
         )
@@ -221,23 +226,23 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
           </Text>
           {safeElapsedHours >= inspectedNode.hourThreshold ? (
             <Text style={[styles.statusTag, { color: colors.success }]} numberOfLines={1}>
-              {isHant ? '已開啟' : isZh ? '已开启' : isEs ? 'Activo' : tx(language, "Active")}
+              {localizePhysiologicalStatusTag(true, language)}
             </Text>
           ) : (
             <Text style={[styles.statusTag, { color: colors.textSecondary }]} numberOfLines={1}>
-              {isHant ? '即將進入' : isZh ? '即将进入' : isEs ? 'Próximo' : tx(language, "Upcoming")}
+              {localizePhysiologicalStatusTag(false, language)}
             </Text>
           )}
         </View>
 
         <Text style={[styles.detailBody, { color: colors.textSecondary }]}>
-          {isZh ? zhText(inspectedNode.scienceZh) : isEs ? inspectedNode.scienceEs : tx(language, inspectedNode.scienceEn)}
+          {localizedInspected.science}
         </Text>
         <Text style={[styles.easternLine, { color: colors.primary }]}>
-          🎋 {isZh ? zhText(inspectedNode.easternZh) : isEs ? inspectedNode.easternEs : tx(language, inspectedNode.easternEn)}
+          🎋 {localizedInspected.eastern}
         </Text>
         <Text style={[styles.tipLine, { color: colors.text }]}>
-          💡 {isZh ? zhText(inspectedNode.tipZh) : isEs ? inspectedNode.tipEs : tx(language, inspectedNode.tipEn)}
+          💡 {localizedInspected.tip}
         </Text>
       </View>
     </View>
