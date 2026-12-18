@@ -23063,9 +23063,9 @@ async function main() {
       const active = fs.readFileSync(path.join(watchDir, 'ActiveMeditationView.swift'), 'utf8');
 
       assert.ok(fw.includes('ChineseTimeHelper.shichenZh(forHour: liveHour, isHant: isHant)'));
-      assert.ok(cq.includes('entry.suitabilityLabel(zh, isHant: isHant)'));
-      assert.ok(setup.includes('mode.title(zh, isHant: isHant)'));
-      assert.ok(active.includes('mode.subtitle(zh, isHant: isHant)'));
+      assert.ok(cq.includes('entry.suitabilityLabel(zh, isHant: isHant'));
+      assert.ok(setup.includes('mode.title(zh, isHant: isHant'));
+      assert.ok(active.includes('mode.subtitle(zh, isHant: isHant'));
     }
   );
 
@@ -23117,14 +23117,14 @@ async function main() {
       const bridgeSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
 
       assert.ok(
-        audioSrc.includes('func title(_ zh: Bool, isHant: Bool = false) -> String') &&
+        audioSrc.includes('func title(_ zh: Bool, isHant: Bool = false') &&
           audioSrc.includes('微雨輕音') &&
-          audioSrc.includes('func buttonLabel(_ zh: Bool, isHant: Bool = false) -> String') &&
-          audioSrc.includes('let prefix = isHant ? "音聲" : (zh ? "音声" : "Audio")')
+          audioSrc.includes('func buttonLabel(_ zh: Bool, isHant: Bool = false') &&
+          audioSrc.includes('isHant ? "音聲" : "音声"')
       );
-      assert.ok(setupSrc.includes('selectedSound.buttonLabel(zh, isHant: isHant)'));
+      assert.ok(setupSrc.includes('selectedSound.buttonLabel(zh, isHant: isHant'));
       assert.ok(
-        activeSrc.includes(': mode.title(zh, isHant: isHant)') &&
+        activeSrc.includes(': mode.title(zh, isHant: isHant') &&
           activeSrc.includes('summary.mode.title(true, isHant: true)')
       );
       assert.ok(
@@ -37931,6 +37931,129 @@ async function main() {
       assert.strictEqual(/guowu/i.test(copyBlock), false, 'WatchPracticeLocalizedCopy leaked Guowu');
 
       for (const swiftSrc of [modelsSrc, setupSrc, activeSrc, cantongqiSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Watch Swift file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Watch Swift file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Watch Swift file contains fatalError(');
+      }
+    }
+  );
+
+  await runSection(
+    '717. iOS/watchOS 16-Locale CFBundleLocalizations & Watch Mode/Sound/Suitability Localization Parity',
+    () => {
+      const plistLocales = [
+        'en',
+        'zh-Hans',
+        'zh-Hant',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt-BR',
+        'ru',
+        'ar',
+        'it',
+        'hi',
+        'vi',
+        'th',
+        'id',
+      ];
+      for (const relPlist of [
+        'ios/app/Info.plist',
+        'ios/GuowuWidget/Info.plist',
+        'ios/GuowuWatch/Info.plist',
+        'ios/GuowuWatchWidgets/Info.plist',
+      ]) {
+        const plistSrc = fs.readFileSync(path.resolve(__dirname, '..', relPlist), 'utf8');
+        assert.ok(plistSrc.includes('<key>CFBundleLocalizations</key>'), `${relPlist} missing CFBundleLocalizations`);
+        for (const loc of plistLocales) {
+          assert.ok(plistSrc.includes(`<string>${loc}</string>`), `${relPlist} missing locale ${loc}`);
+        }
+      }
+
+      const modelsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/WatchModels.swift'),
+        'utf8'
+      );
+      const audioSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/WatchAudioManager.swift'),
+        'utf8'
+      );
+      const setupSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/MeditationSetupView.swift'),
+        'utf8'
+      );
+      const activeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/ActiveMeditationView.swift'),
+        'utf8'
+      );
+      const cantongqiSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/CantongqiWatchView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        modelsSrc.includes('struct WatchCatalogLocalizedCopy'),
+        'WatchModels.swift missing WatchCatalogLocalizedCopy'
+      );
+      assert.ok(
+        modelsSrc.includes('func suitabilityLabel(_ zh: Bool, isHant: Bool = false, language: String? = nil)'),
+        'WatchModels.swift suitabilityLabel missing language parameter'
+      );
+      assert.ok(
+        modelsSrc.includes('func title(_ zh: Bool, isHant: Bool = false, language: String? = nil)'),
+        'WatchModels.swift WatchMeditationMode.title missing language parameter'
+      );
+      assert.ok(
+        modelsSrc.includes('func subtitle(_ zh: Bool, isHant: Bool = false, language: String? = nil)'),
+        'WatchModels.swift WatchMeditationMode.subtitle missing language parameter'
+      );
+      assert.ok(
+        audioSrc.includes('WatchCatalogLocalizedCopy.forLanguage') &&
+          audioSrc.includes('func buttonLabel(_ zh: Bool, isHant: Bool = false, language: String? = nil)'),
+        'WatchAudioManager.swift missing WatchCatalogLocalizedCopy wiring'
+      );
+
+      const nonZhEnCodes = [
+        '"ja"',
+        '"ko"',
+        '"es"',
+        '"fr"',
+        '"de"',
+        '"pt"',
+        '"it"',
+        '"ru"',
+        '"ar"',
+        '"hi"',
+        '"th"',
+        '"vi"',
+        '"id"',
+        '"in"',
+      ];
+      const catalogBlock = modelsSrc.slice(modelsSrc.indexOf('struct WatchCatalogLocalizedCopy'));
+      for (const code of nonZhEnCodes) {
+        assert.ok(catalogBlock.includes(code), `WatchCatalogLocalizedCopy missing locale ${code}`);
+      }
+      assert.strictEqual(/guowu/i.test(catalogBlock), false, 'WatchCatalogLocalizedCopy leaked Guowu');
+
+      assert.ok(
+        setupSrc.includes('mode.title(zh, isHant: isHant, language: sessionManager.state.language)') &&
+          setupSrc.includes('selectedSound.buttonLabel(zh, isHant: isHant, language: sessionManager.state.language)'),
+        'MeditationSetupView.swift missing WatchCatalogLocalizedCopy language forwarding'
+      );
+      assert.ok(
+        activeSrc.includes('mode.title(zh, isHant: isHant, language: sessionManager.state.language)') &&
+          activeSrc.includes('mode.subtitle(zh, isHant: isHant, language: sessionManager.state.language)') &&
+          activeSrc.includes('summary.mode.title(false, language: sessionManager.state.language)'),
+        'ActiveMeditationView.swift missing WatchCatalogLocalizedCopy language forwarding'
+      );
+      assert.ok(
+        cantongqiSrc.includes('entry.suitabilityLabel(zh, isHant: isHant, language: sessionManager.state.language)'),
+        'CantongqiWatchView.swift missing suitabilityLabel language forwarding'
+      );
+
+      for (const swiftSrc of [modelsSrc, audioSrc]) {
         assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Watch Swift file contains unsafe try!');
         assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Watch Swift file contains unsafe as!');
         assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Watch Swift file contains fatalError(');

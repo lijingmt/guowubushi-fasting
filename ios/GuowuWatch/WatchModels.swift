@@ -97,14 +97,32 @@ struct CantongqiWatchHour: Codable, Identifiable, Equatable {
     return lines
   }
 
-  func suitabilityLabel(_ zh: Bool, isHant: Bool = false) -> String {
+  func suitabilityLabel(_ zh: Bool, isHant: Bool = false, language: String? = nil) -> String {
+    if zh {
+      switch suitability {
+      case "recommended":
+        return isHant ? "黃金佳時" : "黄金佳时"
+      case "sleep_priority":
+        return isHant ? "安眠養元" : "安眠养元"
+      default:
+        return isHant ? "順勢輕調" : "顺势轻调"
+      }
+    }
+    if let lang = language {
+      let l10n = WatchCatalogLocalizedCopy.forLanguage(lang)
+      switch suitability {
+      case "recommended": return l10n.optimalSit
+      case "sleep_priority": return l10n.sleepFirst
+      default: return l10n.lightSit
+      }
+    }
     switch suitability {
     case "recommended":
-      return isHant ? "黃金佳時" : (zh ? "黄金佳时" : "Optimal Sit")
+      return "Optimal Sit"
     case "sleep_priority":
-      return isHant ? "安眠養元" : (zh ? "安眠养元" : "Sleep First")
+      return "Sleep First"
     default:
-      return isHant ? "順勢輕調" : (zh ? "顺势轻调" : "Light Sit")
+      return "Light Sit"
     }
   }
 
@@ -202,21 +220,55 @@ enum WatchMeditationMode: String, CaseIterable, Identifiable {
 
   var id: String { rawValue }
 
-  func title(_ zh: Bool, isHant: Bool = false) -> String {
+  func title(_ zh: Bool, isHant: Bool = false, language: String? = nil) -> String {
+    if zh {
+      switch self {
+      case .cantongqi: return isHant ? "參同契·按時" : "参同契·按时"
+      case .vitality: return isHant ? "煉精化氣" : "炼精化气"
+      case .earOrgan: return isHant ? "耳根圓通" : "耳根圆通"
+      case .stillness: return isHant ? "靜坐調息" : "静坐调息"
+      }
+    }
+    if let lang = language {
+      let l10n = WatchCatalogLocalizedCopy.forLanguage(lang)
+      switch self {
+      case .cantongqi: return l10n.modeCantongqiTitle
+      case .vitality: return l10n.modeVitalityTitle
+      case .earOrgan: return l10n.modeEarOrganTitle
+      case .stillness: return l10n.modeStillnessTitle
+      }
+    }
     switch self {
-    case .cantongqi: return isHant ? "參同契·按時" : (zh ? "参同契·按时" : "Cantongqi")
-    case .vitality: return isHant ? "煉精化氣" : (zh ? "炼精化气" : "Vitality Sit")
-    case .earOrgan: return isHant ? "耳根圓通" : (zh ? "耳根圆通" : "Ear-Organ")
-    case .stillness: return isHant ? "靜坐調息" : (zh ? "静坐调息" : "Stillness")
+    case .cantongqi: return "Cantongqi"
+    case .vitality: return "Vitality Sit"
+    case .earOrgan: return "Ear-Organ"
+    case .stillness: return "Stillness"
     }
   }
 
-  func subtitle(_ zh: Bool, isHant: Bool = false) -> String {
+  func subtitle(_ zh: Bool, isHant: Bool = false, language: String? = nil) -> String {
+    if zh {
+      switch self {
+      case .cantongqi: return isHant ? "心火腎水 · 24h綱要" : "心火肾水 · 24h纲要"
+      case .vitality: return isHant ? "收攝培元 · 最長3h" : "收摄培元 · 最长3h"
+      case .earOrgan: return isHant ? "返聞自性 · 最長3h" : "返闻自性 · 最长3h"
+      case .stillness: return isHant ? "止觀安神 · 輕盈" : "止观安神 · 轻盈"
+      }
+    }
+    if let lang = language {
+      let l10n = WatchCatalogLocalizedCopy.forLanguage(lang)
+      switch self {
+      case .cantongqi: return l10n.modeCantongqiSubtitle
+      case .vitality: return l10n.modeVitalitySubtitle
+      case .earOrgan: return l10n.modeEarOrganSubtitle
+      case .stillness: return l10n.modeStillnessSubtitle
+      }
+    }
     switch self {
-    case .cantongqi: return isHant ? "心火腎水 · 24h綱要" : (zh ? "心火肾水 · 24h纲要" : "24h Fire Clock Outline")
-    case .vitality: return isHant ? "收攝培元 · 最長3h" : (zh ? "收摄培元 · 最长3h" : "Nourish · Up to 3h")
-    case .earOrgan: return isHant ? "返聞自性 · 最長3h" : (zh ? "返闻自性 · 最长3h" : "Listen · Up to 3h")
-    case .stillness: return isHant ? "止觀安神 · 輕盈" : (zh ? "止观安神 · 轻盈" : "Calm Breath Focus")
+    case .cantongqi: return "24h Fire Clock Outline"
+    case .vitality: return "Nourish · Up to 3h"
+    case .earOrgan: return "Listen · Up to 3h"
+    case .stillness: return "Calm Breath Focus"
     }
   }
 
@@ -1200,6 +1252,343 @@ struct WatchPracticeLocalizedCopy {
         caution: "Caution",
         fourStepOutline: "4-Step Outline",
         freeWellnessFooter: "100% free wellness reference · Never skip sleep"
+      )
+    }
+  }
+}
+
+struct WatchCatalogLocalizedCopy {
+  let optimalSit: String
+  let sleepFirst: String
+  let lightSit: String
+  let modeCantongqiTitle: String
+  let modeCantongqiSubtitle: String
+  let modeVitalityTitle: String
+  let modeVitalitySubtitle: String
+  let modeEarOrganTitle: String
+  let modeEarOrganSubtitle: String
+  let modeStillnessTitle: String
+  let modeStillnessSubtitle: String
+  let audioPrefix: String
+  let soundRain: String
+  let soundOcean: String
+  let soundInsects: String
+  let soundBirds: String
+  let soundAmitabha: String
+  let soundBellOnly: String
+  let soundSilent: String
+
+  static func forLanguage(_ raw: String) -> WatchCatalogLocalizedCopy {
+    let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    let base = norm.split(separator: "-").first.map(String.init) ?? norm
+    switch base {
+    case "ja":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "好適な時",
+        sleepFirst: "睡眠優先",
+        lightSit: "穏やかに",
+        modeCantongqiTitle: "参同契・時刻",
+        modeCantongqiSubtitle: "24時間 火候の指針",
+        modeVitalityTitle: "養気静坐",
+        modeVitalitySubtitle: "養生・最大3時間",
+        modeEarOrganTitle: "耳根観照",
+        modeEarOrganSubtitle: "聴息・最大3時間",
+        modeStillnessTitle: "静寂呼吸",
+        modeStillnessSubtitle: "穏やかな呼吸法",
+        audioPrefix: "音声",
+        soundRain: "静かな雨音",
+        soundOcean: "穏やかな波",
+        soundInsects: "夜の虫の声",
+        soundBirds: "朝の鳥の声",
+        soundAmitabha: "阿弥陀仏 念仏",
+        soundBellOnly: "鐘の音のみ",
+        soundSilent: "無音・振動"
+      )
+    case "ko":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "최적 시간",
+        sleepFirst: "수면 우선",
+        lightSit: "가벼운 정좌",
+        modeCantongqiTitle: "참동계",
+        modeCantongqiSubtitle: "24시간 화후 안내",
+        modeVitalityTitle: "활력 정좌",
+        modeVitalitySubtitle: "원기 회복 · 최대 3시간",
+        modeEarOrganTitle: "이근 원통",
+        modeEarOrganSubtitle: "청음 명상 · 최대 3시간",
+        modeStillnessTitle: "고요한 쉼",
+        modeStillnessSubtitle: "차분한 호흡 집중",
+        audioPrefix: "소리",
+        soundRain: "잔잔한 빗소리",
+        soundOcean: "부드러운 파도",
+        soundInsects: "밤 풀벌레 소리",
+        soundBirds: "아침 새소리",
+        soundAmitabha: "아미타불 염불",
+        soundBellOnly: "종소리만",
+        soundSilent: "무음(진동)"
+      )
+    case "es":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Hora Óptima",
+        sleepFirst: "Dormir Primero",
+        lightSit: "Práctica Suave",
+        modeCantongqiTitle: "Cantongqi",
+        modeCantongqiSubtitle: "Ciclo de Fuego 24h",
+        modeVitalityTitle: "Vitalidad",
+        modeVitalitySubtitle: "Nutrir · Hasta 3h",
+        modeEarOrganTitle: "Escucha",
+        modeEarOrganSubtitle: "Oído Interior · Hasta 3h",
+        modeStillnessTitle: "Quietud",
+        modeStillnessSubtitle: "Enfoque de Respiración",
+        audioPrefix: "Audio",
+        soundRain: "Lluvia Suave",
+        soundOcean: "Océano Calmo",
+        soundInsects: "Grillos Nocturnos",
+        soundBirds: "Aves del Alba",
+        soundAmitabha: "Canto Amitabha",
+        soundBellOnly: "Solo Campana",
+        soundSilent: "Silencio (Háptico)"
+      )
+    case "fr":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Heure Idéale",
+        sleepFirst: "Sommeil d'abord",
+        lightSit: "Assise Douce",
+        modeCantongqiTitle: "Cantongqi",
+        modeCantongqiSubtitle: "Cycle du Feu 24h",
+        modeVitalityTitle: "Vitalité",
+        modeVitalitySubtitle: "Ressourcer · Jusqu'à 3h",
+        modeEarOrganTitle: "Écoute Fine",
+        modeEarOrganSubtitle: "Attention · Jusqu'à 3h",
+        modeStillnessTitle: "Calme",
+        modeStillnessSubtitle: "Souffle Apaisé",
+        audioPrefix: "Son",
+        soundRain: "Pluie Douce",
+        soundOcean: "Océan Calme",
+        soundInsects: "Grillons de Nuit",
+        soundBirds: "Oiseaux du Matin",
+        soundAmitabha: "Chant Amitabha",
+        soundBellOnly: "Cloche Seule",
+        soundSilent: "Silence (Vibr.)"
+      )
+    case "de":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Beste Zeit",
+        sleepFirst: "Schlaf Zuerst",
+        lightSit: "Sanft Sitzen",
+        modeCantongqiTitle: "Cantongqi",
+        modeCantongqiSubtitle: "24h Feuer-Zyklus",
+        modeVitalityTitle: "Vitalität",
+        modeVitalitySubtitle: "Stärken · Bis 3 Std.",
+        modeEarOrganTitle: "Klangfokus",
+        modeEarOrganSubtitle: "Lauschen · Bis 3 Std.",
+        modeStillnessTitle: "Stille",
+        modeStillnessSubtitle: "Ruhiger Atemfokus",
+        audioPrefix: "Ton",
+        soundRain: "Sanfter Regen",
+        soundOcean: "Ruhiges Meer",
+        soundInsects: "Nachtgrillen",
+        soundBirds: "Morgenvögel",
+        soundAmitabha: "Amitabha-Gesang",
+        soundBellOnly: "Nur Glocke",
+        soundSilent: "Lautlos (Haptik)"
+      )
+    case "pt":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Hora Ideal",
+        sleepFirst: "Priorizar Sono",
+        lightSit: "Prática Leve",
+        modeCantongqiTitle: "Cantongqi",
+        modeCantongqiSubtitle: "Ciclo do Fogo 24h",
+        modeVitalityTitle: "Vitalidade",
+        modeVitalitySubtitle: "Nutrir · Até 3h",
+        modeEarOrganTitle: "Escuta Plena",
+        modeEarOrganSubtitle: "Ouvir · Até 3h",
+        modeStillnessTitle: "Quietude",
+        modeStillnessSubtitle: "Foco na Respiração",
+        audioPrefix: "Áudio",
+        soundRain: "Chuva Suave",
+        soundOcean: "Mar Sereno",
+        soundInsects: "Grilos Noturnos",
+        soundBirds: "Pássaros da Manhã",
+        soundAmitabha: "Canto Amitabha",
+        soundBellOnly: "Apenas Sino",
+        soundSilent: "Silêncio (Tátil)"
+      )
+    case "it":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Ora Ottimale",
+        sleepFirst: "Prima il Sonno",
+        lightSit: "Pratica Lieve",
+        modeCantongqiTitle: "Cantongqi",
+        modeCantongqiSubtitle: "Ciclo del Fuoco 24h",
+        modeVitalityTitle: "Vitalità",
+        modeVitalitySubtitle: "Nutrire · Fino a 3h",
+        modeEarOrganTitle: "Ascolto",
+        modeEarOrganSubtitle: "Udito · Fino a 3h",
+        modeStillnessTitle: "Quiete",
+        modeStillnessSubtitle: "Respiro Calmo",
+        audioPrefix: "Audio",
+        soundRain: "Pioggia Lieve",
+        soundOcean: "Mare Calmo",
+        soundInsects: "Grilli Notturni",
+        soundBirds: "Uccelli del Mattino",
+        soundAmitabha: "Canto Amitabha",
+        soundBellOnly: "Solo Campana",
+        soundSilent: "Silenzio (Aptico)"
+      )
+    case "ru":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Лучшее время",
+        sleepFirst: "Сначала сон",
+        lightSit: "Мягкая практика",
+        modeCantongqiTitle: "Цаньтунци",
+        modeCantongqiSubtitle: "24ч цикл огня",
+        modeVitalityTitle: "Сила ци",
+        modeVitalitySubtitle: "Питание · до 3ч",
+        modeEarOrganTitle: "Чуткий слух",
+        modeEarOrganSubtitle: "Внимание · до 3ч",
+        modeStillnessTitle: "Тишина",
+        modeStillnessSubtitle: "Спокойное дыхание",
+        audioPrefix: "Звук",
+        soundRain: "Тихий дождь",
+        soundOcean: "Спокойный океан",
+        soundInsects: "Ночные сверчки",
+        soundBirds: "Утренние птицы",
+        soundAmitabha: "Пение Амитабхи",
+        soundBellOnly: "Только колокол",
+        soundSilent: "Без звука (вибро)"
+      )
+    case "ar":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "وقت مثالي",
+        sleepFirst: "النوم أولاً",
+        lightSit: "جلوس لطيف",
+        modeCantongqiTitle: "تسانتونغتشي",
+        modeCantongqiSubtitle: "دورة النار 24 ساعة",
+        modeVitalityTitle: "جلسة الحيوية",
+        modeVitalitySubtitle: "تغذية · حتى 3 س",
+        modeEarOrganTitle: "صفاء السمع",
+        modeEarOrganSubtitle: "إصغاء · حتى 3 س",
+        modeStillnessTitle: "السكون",
+        modeStillnessSubtitle: "تركيز التنفس الهادئ",
+        audioPrefix: "الصوت",
+        soundRain: "مطر هادئ",
+        soundOcean: "أمواج لطيفة",
+        soundInsects: "صراصير الليل",
+        soundBirds: "طيور الصباح",
+        soundAmitabha: "ترتيل أميتابها",
+        soundBellOnly: "الجرس فقط",
+        soundSilent: "صامت (اهتزاز)"
+      )
+    case "hi":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "उत्तम समय",
+        sleepFirst: "नींद पहले",
+        lightSit: "सहज ध्यान",
+        modeCantongqiTitle: "त्सांतोंगची",
+        modeCantongqiSubtitle: "24घं अग्नि चक्र",
+        modeVitalityTitle: "प्राण ध्यान",
+        modeVitalitySubtitle: "पोषण · अधिकतम 3घं",
+        modeEarOrganTitle: "श्रवण ध्यान",
+        modeEarOrganSubtitle: "नाद श्रवण · 3घं तक",
+        modeStillnessTitle: "स्थिरता",
+        modeStillnessSubtitle: "शांत श्वास एकाग्रता",
+        audioPrefix: "ध्वनि",
+        soundRain: "धीमी वर्षा",
+        soundOcean: "शांत सागर",
+        soundInsects: "रात्रि झींगुर",
+        soundBirds: "प्रातः पक्षी",
+        soundAmitabha: "अमिताभ जप",
+        soundBellOnly: "केवल घंटी",
+        soundSilent: "मौन (कंपन)"
+      )
+    case "th":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "เวลาเหมาะสม",
+        sleepFirst: "พักผ่อนก่อน",
+        lightSit: "นั่งเบาๆ",
+        modeCantongqiTitle: "ชานถงชี่",
+        modeCantongqiSubtitle: "วัฏจักรไฟ 24 ชม.",
+        modeVitalityTitle: "เติมพลัง",
+        modeVitalitySubtitle: "บำรุง · สูงสุด 3 ชม.",
+        modeEarOrganTitle: "สดับเสียง",
+        modeEarOrganSubtitle: "ฟังอย่างสงบ · 3 ชม.",
+        modeStillnessTitle: "ความสงบ",
+        modeStillnessSubtitle: "กำหนดลมหายใจสงบ",
+        audioPrefix: "เสียง",
+        soundRain: "เสียงฝนแผ่ว",
+        soundOcean: "คลื่นทะเลสงบ",
+        soundInsects: "เสียงหรีดยามค่ำ",
+        soundBirds: "เสียงนกยามเช้า",
+        soundAmitabha: "สวดอมิตาภะ",
+        soundBellOnly: "เฉพาะเสียงระฆัง",
+        soundSilent: "เงียบ (สั่นเตือน)"
+      )
+    case "vi":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Giờ Tốt Nhất",
+        sleepFirst: "Ưu Tiên Ngủ",
+        lightSit: "Ngồi Nhẹ Nhàng",
+        modeCantongqiTitle: "Tham Đồng Khế",
+        modeCantongqiSubtitle: "Chu kỳ Hỏa hậu 24g",
+        modeVitalityTitle: "Dưỡng Khí",
+        modeVitalitySubtitle: "Bồi bổ · Tối đa 3g",
+        modeEarOrganTitle: "Nhĩ Căn",
+        modeEarOrganSubtitle: "Lắng nghe · Tối đa 3g",
+        modeStillnessTitle: "Tĩnh Tâm",
+        modeStillnessSubtitle: "An trú hơi thở",
+        audioPrefix: "Âm thanh",
+        soundRain: "Mưa Nhẹ",
+        soundOcean: "Sóng Biển Êm",
+        soundInsects: "Tiếng Dế Đêm",
+        soundBirds: "Chim Hót Sáng",
+        soundAmitabha: "Niệm A Di Đà",
+        soundBellOnly: "Chỉ Tiếng Chuông",
+        soundSilent: "Im Lặng (Rung)"
+      )
+    case "id", "in":
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Waktu Ideal",
+        sleepFirst: "Utamakan Tidur",
+        lightSit: "Duduk Ringan",
+        modeCantongqiTitle: "Cantongqi",
+        modeCantongqiSubtitle: "Siklus Api 24 Jam",
+        modeVitalityTitle: "Duduk Vitalitas",
+        modeVitalitySubtitle: "Pulihkan Energi · 3j",
+        modeEarOrganTitle: "Fokus Dengar",
+        modeEarOrganSubtitle: "Simak Suara · 3j",
+        modeStillnessTitle: "Ketenangan",
+        modeStillnessSubtitle: "Fokus Napas Tenang",
+        audioPrefix: "Audio",
+        soundRain: "Hujan Lembut",
+        soundOcean: "Ombak Tenang",
+        soundInsects: "Jangkrik Malam",
+        soundBirds: "Kicau Pagi",
+        soundAmitabha: "Chant Amitabha",
+        soundBellOnly: "Lonceng Saja",
+        soundSilent: "Hening (Getar)"
+      )
+    default:
+      return WatchCatalogLocalizedCopy(
+        optimalSit: "Optimal Sit",
+        sleepFirst: "Sleep First",
+        lightSit: "Light Sit",
+        modeCantongqiTitle: "Cantongqi",
+        modeCantongqiSubtitle: "24h Fire Clock Outline",
+        modeVitalityTitle: "Vitality Sit",
+        modeVitalitySubtitle: "Nourish · Up to 3h",
+        modeEarOrganTitle: "Ear-Organ",
+        modeEarOrganSubtitle: "Listen · Up to 3h",
+        modeStillnessTitle: "Stillness",
+        modeStillnessSubtitle: "Calm Breath Focus",
+        audioPrefix: "Audio",
+        soundRain: "Gentle Rain",
+        soundOcean: "Soft Ocean",
+        soundInsects: "Night Crickets",
+        soundBirds: "Morning Birds",
+        soundAmitabha: "Amitabha Chant",
+        soundBellOnly: "Bell Only",
+        soundSilent: "Silent (Haptic)"
       )
     }
   }

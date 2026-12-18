@@ -77,7 +77,7 @@ struct ActiveMeditationView: View {
           HStack(spacing: 4) {
             Text(mode == .cantongqi
               ? "\(stageIdx + 1)/4 · \(outline.shichenName(zh, isHant: isHant)) \(outline.hexagramSymbol)"
-              : mode.title(zh, isHant: isHant))
+              : mode.title(zh, isHant: isHant, language: sessionManager.state.language))
               .font(.system(size: 11, weight: .semibold))
               .foregroundColor(accent)
             if mode == .cantongqi && !isLuminanceReduced {
@@ -91,7 +91,7 @@ struct ActiveMeditationView: View {
         .accessibilityLabel(
           mode == .cantongqi
             ? (isHant ? (showScriptureScroll ? "隱藏滾動經文背景" : "顯示滾動經文背景") : (zh ? (showScriptureScroll ? "隐藏滚动经文背景" : "显示滚动经文背景") : (showScriptureScroll ? l10n.hideBackdrop : l10n.showBackdrop)))
-            : mode.title(zh, isHant: isHant)
+            : mode.title(zh, isHant: isHant, language: sessionManager.state.language)
         )
 
         // Clock: Always-On hides volatile seconds to save OLED & keep calm
@@ -117,7 +117,7 @@ struct ActiveMeditationView: View {
             .lineLimit(2)
             .padding(.horizontal, 14)
         } else {
-          Text(workoutManager.isPaused ? (isHant ? "已暫停" : (zh ? "已暂停" : l10n.paused)) : mode.subtitle(zh, isHant: isHant))
+          Text(workoutManager.isPaused ? (isHant ? "已暫停" : (zh ? "已暂停" : l10n.paused)) : mode.subtitle(zh, isHant: isHant, language: sessionManager.state.language))
             .font(.system(size: 11))
             .foregroundColor(.secondary)
             .lineLimit(1)
@@ -208,7 +208,7 @@ struct ActiveMeditationView: View {
           ? "\(summary.mode.title(true, isHant: true)) · \(summary.actualMinutes) 分鐘"
           : (zh
             ? "\(summary.mode.title(true)) · \(summary.actualMinutes) 分钟"
-            : "\(summary.mode.title(false)) · \(summary.actualMinutes) \(l10n.minUnit)"))
+            : "\(summary.mode.title(false, language: sessionManager.state.language)) · \(summary.actualMinutes) \(l10n.minUnit)"))
           .font(.footnote)
           .foregroundColor(summary.mode.accentColor)
 

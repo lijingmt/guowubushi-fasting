@@ -51,21 +51,51 @@ enum WatchAmbientSound: String, CaseIterable, Identifiable {
     }
   }
 
-  func title(_ zh: Bool, isHant: Bool = false) -> String {
+  func title(_ zh: Bool, isHant: Bool = false, language: String? = nil) -> String {
+    if zh {
+      switch self {
+      case .rain: return isHant ? "微雨輕音" : "微雨轻音"
+      case .ocean: return isHant ? "松濤海潮" : "松涛海潮"
+      case .insects: return isHant ? "夜靜蟲鳴" : "夜静虫鸣"
+      case .birds: return isHant ? "晨林鳥語" : "晨林鸟语"
+      case .amitabhaChant: return isHant ? "南無阿彌陀佛" : "南无阿弥陀佛"
+      case .bellOnly: return isHant ? "僅起止禪鐘" : "仅起止禅钟"
+      case .silent: return isHant ? "靜音僅震動" : "静音仅震动"
+      }
+    }
+    if let lang = language {
+      let l10n = WatchCatalogLocalizedCopy.forLanguage(lang)
+      switch self {
+      case .rain: return l10n.soundRain
+      case .ocean: return l10n.soundOcean
+      case .insects: return l10n.soundInsects
+      case .birds: return l10n.soundBirds
+      case .amitabhaChant: return l10n.soundAmitabha
+      case .bellOnly: return l10n.soundBellOnly
+      case .silent: return l10n.soundSilent
+      }
+    }
     switch self {
-    case .rain: return isHant ? "微雨輕音" : (zh ? "微雨轻音" : "Gentle Rain")
-    case .ocean: return isHant ? "松濤海潮" : (zh ? "松涛海潮" : "Soft Ocean")
-    case .insects: return isHant ? "夜靜蟲鳴" : (zh ? "夜静虫鸣" : "Night Crickets")
-    case .birds: return isHant ? "晨林鳥語" : (zh ? "晨林鸟语" : "Morning Birds")
-    case .amitabhaChant: return isHant ? "南無阿彌陀佛" : (zh ? "南无阿弥陀佛" : "Amitabha Chant")
-    case .bellOnly: return isHant ? "僅起止禪鐘" : (zh ? "仅起止禅钟" : "Bell Only")
-    case .silent: return isHant ? "靜音僅震動" : (zh ? "静音仅震动" : "Silent (Haptic)")
+    case .rain: return "Gentle Rain"
+    case .ocean: return "Soft Ocean"
+    case .insects: return "Night Crickets"
+    case .birds: return "Morning Birds"
+    case .amitabhaChant: return "Amitabha Chant"
+    case .bellOnly: return "Bell Only"
+    case .silent: return "Silent (Haptic)"
     }
   }
 
-  func buttonLabel(_ zh: Bool, isHant: Bool = false) -> String {
-    let prefix = isHant ? "音聲" : (zh ? "音声" : "Audio")
-    return "\(prefix): \(title(zh, isHant: isHant))"
+  func buttonLabel(_ zh: Bool, isHant: Bool = false, language: String? = nil) -> String {
+    let prefix: String
+    if zh {
+      prefix = isHant ? "音聲" : "音声"
+    } else if let lang = language {
+      prefix = WatchCatalogLocalizedCopy.forLanguage(lang).audioPrefix
+    } else {
+      prefix = "Audio"
+    }
+    return "\(prefix): \(title(zh, isHant: isHant, language: language))"
   }
 }
 

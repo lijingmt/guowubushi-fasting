@@ -75,7 +75,7 @@ struct CantongqiWatchView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
           Spacer()
-          Text(entry.suitabilityLabel(zh, isHant: isHant))
+          Text(entry.suitabilityLabel(zh, isHant: isHant, language: sessionManager.state.language))
             .font(.system(size: 10, weight: .bold))
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
