@@ -192,10 +192,245 @@ struct GuowuProvider: TimelineProvider {
   }
 }
 
+private struct WidgetLocalizedCopy {
+  let fastingActive: String
+  let nourishWindow: String
+  let fastShort: String
+  let eatShort: String
+  let fastedRing: String
+  let windowRing: String
+  let endBtn: String
+  let startBtn: String
+  let waterA11y: String
+  let endFastA11y: String
+  let startFastA11y: String
+  let streakWord: String
+
+  static func forLanguage(_ normalizedLang: String) -> WidgetLocalizedCopy {
+    let base = normalizedLang.split(separator: "-").first.map(String.init) ?? normalizedLang
+    switch base {
+    case "ja":
+      return WidgetLocalizedCopy(
+        fastingActive: "断食中",
+        nourishWindow: "食事タイム",
+        fastShort: "断食",
+        eatShort: "食事",
+        fastedRing: "経過",
+        windowRing: "残り",
+        endBtn: "終了",
+        startBtn: "開始",
+        waterA11y: "白湯 250ml を記録",
+        endFastA11y: "今回の断食を終了",
+        startFastA11y: "断食セッションを開始",
+        streakWord: "連続"
+      )
+    case "ko":
+      return WidgetLocalizedCopy(
+        fastingActive: "단식 진행 중",
+        nourishWindow: "식사 시간",
+        fastShort: "단식",
+        eatShort: "식사",
+        fastedRing: "경과",
+        windowRing: "남음",
+        endBtn: "종료",
+        startBtn: "시작",
+        waterA11y: "물 250ml 기록",
+        endFastA11y: "단식 세션 종료",
+        startFastA11y: "단식 세션 시작",
+        streakWord: "연속"
+      )
+    case "es":
+      return WidgetLocalizedCopy(
+        fastingActive: "Ayuno activo",
+        nourishWindow: "Ventana",
+        fastShort: "Ayuno",
+        eatShort: "Comer",
+        fastedRing: "Ayunado",
+        windowRing: "Ventana",
+        endBtn: "Fin",
+        startBtn: "Iniciar",
+        waterA11y: "Registrar 250 ml de agua tibia",
+        endFastA11y: "Finalizar sesión de ayuno",
+        startFastA11y: "Iniciar sesión de ayuno",
+        streakWord: "racha"
+      )
+    case "fr":
+      return WidgetLocalizedCopy(
+        fastingActive: "Jeûne actif",
+        nourishWindow: "Fenêtre",
+        fastShort: "Jeûne",
+        eatShort: "Repas",
+        fastedRing: "Écoulé",
+        windowRing: "Fenêtre",
+        endBtn: "Fin",
+        startBtn: "Début",
+        waterA11y: "Noter 250 ml d’eau tiède",
+        endFastA11y: "Terminer le jeûne",
+        startFastA11y: "Démarrer le jeûne",
+        streakWord: "série"
+      )
+    case "de":
+      return WidgetLocalizedCopy(
+        fastingActive: "Fasten aktiv",
+        nourishWindow: "Essfenster",
+        fastShort: "Fasten",
+        eatShort: "Essen",
+        fastedRing: "Vergangen",
+        windowRing: "Fenster",
+        endBtn: "Ende",
+        startBtn: "Start",
+        waterA11y: "250 ml warmes Wasser erfassen",
+        endFastA11y: "Fasten beenden",
+        startFastA11y: "Fasten starten",
+        streakWord: "Serie"
+      )
+    case "pt":
+      return WidgetLocalizedCopy(
+        fastingActive: "Jejum ativo",
+        nourishWindow: "Janela",
+        fastShort: "Jejum",
+        eatShort: "Comer",
+        fastedRing: "Jejum",
+        windowRing: "Janela",
+        endBtn: "Fim",
+        startBtn: "Iniciar",
+        waterA11y: "Registrar 250 ml de água morna",
+        endFastA11y: "Encerrar jejum",
+        startFastA11y: "Iniciar jejum",
+        streakWord: "sequência"
+      )
+    case "it":
+      return WidgetLocalizedCopy(
+        fastingActive: "Digiuno attivo",
+        nourishWindow: "Finestra",
+        fastShort: "Digiuno",
+        eatShort: "Pasto",
+        fastedRing: "Digiuno",
+        windowRing: "Finestra",
+        endBtn: "Fine",
+        startBtn: "Avvia",
+        waterA11y: "Registra 250 ml di acqua tiepida",
+        endFastA11y: "Termina il digiuno",
+        startFastA11y: "Avvia il digiuno",
+        streakWord: "serie"
+      )
+    case "ru":
+      return WidgetLocalizedCopy(
+        fastingActive: "Пост активен",
+        nourishWindow: "Окно еды",
+        fastShort: "Пост",
+        eatShort: "Еда",
+        fastedRing: "Прошло",
+        windowRing: "Окно",
+        endBtn: "Стоп",
+        startBtn: "Старт",
+        waterA11y: "Записать 250 мл тёплой воды",
+        endFastA11y: "Завершить пост",
+        startFastA11y: "Начать пост",
+        streakWord: "серия"
+      )
+    case "ar":
+      return WidgetLocalizedCopy(
+        fastingActive: "الصيام نشط",
+        nourishWindow: "نافذة الأكل",
+        fastShort: "صيام",
+        eatShort: "أكل",
+        fastedRing: "مضى",
+        windowRing: "النافذة",
+        endBtn: "إنهاء",
+        startBtn: "بدء",
+        waterA11y: "تسجيل 250 مل من الماء الدافئ",
+        endFastA11y: "إنهاء جلسة الصيام",
+        startFastA11y: "بدء جلسة الصيام",
+        streakWord: "سلسلة"
+      )
+    case "hi":
+      return WidgetLocalizedCopy(
+        fastingActive: "उपवास सक्रिय",
+        nourishWindow: "भोजन समय",
+        fastShort: "उपवास",
+        eatShort: "भोजन",
+        fastedRing: "बीता",
+        windowRing: "समय",
+        endBtn: "पूर्ण",
+        startBtn: "शुरू",
+        waterA11y: "250 मि.ली. गुनगुना पानी दर्ज करें",
+        endFastA11y: "उपवास सत्र समाप्त करें",
+        startFastA11y: "उपवास सत्र शुरू करें",
+        streakWord: "क्रम"
+      )
+    case "th":
+      return WidgetLocalizedCopy(
+        fastingActive: "กำลังอดอาหาร",
+        nourishWindow: "ช่วงรับประทาน",
+        fastShort: "อด",
+        eatShort: "ทาน",
+        fastedRing: "ผ่านมา",
+        windowRing: "ช่วงทาน",
+        endBtn: "จบ",
+        startBtn: "เริ่ม",
+        waterA11y: "บันทึกน้ำอุ่น 250 มล.",
+        endFastA11y: "สิ้นสุดช่วงอดอาหาร",
+        startFastA11y: "เริ่มช่วงอดอาหาร",
+        streakWord: "ต่อเนื่อง"
+      )
+    case "vi":
+      return WidgetLocalizedCopy(
+        fastingActive: "Đang nhịn ăn",
+        nourishWindow: "Khung ăn",
+        fastShort: "Nhịn",
+        eatShort: "Ăn",
+        fastedRing: "Đã nhịn",
+        windowRing: "Khung",
+        endBtn: "Xong",
+        startBtn: "Bắt đầu",
+        waterA11y: "Ghi 250 ml nước ấm",
+        endFastA11y: "Kết thúc phiên nhịn ăn",
+        startFastA11y: "Bắt đầu phiên nhịn ăn",
+        streakWord: "chuỗi"
+      )
+    case "id", "in":
+      return WidgetLocalizedCopy(
+        fastingActive: "Puasa Aktif",
+        nourishWindow: "Jendela Makan",
+        fastShort: "Puasa",
+        eatShort: "Makan",
+        fastedRing: "Berpuasa",
+        windowRing: "Jendela",
+        endBtn: "Selesai",
+        startBtn: "Mulai",
+        waterA11y: "Catat 250 ml air hangat",
+        endFastA11y: "Akhiri sesi puasa",
+        startFastA11y: "Mulai sesi puasa",
+        streakWord: "beruntun"
+      )
+    default:
+      return WidgetLocalizedCopy(
+        fastingActive: "NoonFast Active",
+        nourishWindow: "Nourish Window",
+        fastShort: "Fast",
+        eatShort: "Eat",
+        fastedRing: "Fasted",
+        windowRing: "Window",
+        endBtn: "End",
+        startBtn: "Start",
+        waterA11y: "Log 250ml warm water",
+        endFastA11y: "End fasting session",
+        startFastA11y: "Start fasting session",
+        streakWord: "streak"
+      )
+    }
+  }
+}
+
 struct GuowuFastingWidgetView: View {
   @Environment(\.widgetFamily) var family
   @Environment(\.colorScheme) var colorScheme
   var entry: GuowuProvider.Entry
+
+  private var l10n: WidgetLocalizedCopy {
+    WidgetLocalizedCopy.forLanguage(normalizedLanguage)
+  }
 
   private var isDark: Bool {
     colorScheme == .dark
@@ -349,7 +584,7 @@ struct GuowuFastingWidgetView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
         HStack {
-          Text(isZh ? (isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "早午進食窗" : "早午进食窗")) : (isFasting ? "NoonFast Active" : "Nourish Window"))
+          Text(isZh ? (isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "早午進食窗" : "早午进食窗")) : (isFasting ? l10n.fastingActive : l10n.nourishWindow))
             .font(.headline)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
@@ -374,7 +609,7 @@ struct GuowuFastingWidgetView: View {
       .accessibilityLabel(
         isZh
           ? "\(isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "早午進食窗" : "早午进食窗"))，\(entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食節律" : "轻断食节律"))，\(isHant ? "連勝" : "连胜") \(safeStreak) 天"
-          : "\(isFasting ? "NoonFast Active" : "Nourish Window"), \(entry.snapshot.stageTitleEn ?? "Circadian Rhythm"), streak \(safeStreak)"
+          : "\(isFasting ? l10n.fastingActive : l10n.nourishWindow), \(entry.snapshot.stageTitleEn ?? "Circadian Rhythm"), \(l10n.streakWord) \(safeStreak)"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: true)
 
@@ -382,7 +617,7 @@ struct GuowuFastingWidgetView: View {
       Text(
         isZh
           ? "\(isFasting ? (isHant ? "過午修整" : "过午修整") : (isHant ? "進食窗" : "进食窗")) \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
-          : "\(isFasting ? "Fast" : "Eat") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
+          : "\(isFasting ? l10n.fastShort : l10n.eatShort) \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
       )
       .monospacedDigit()
 
@@ -396,7 +631,7 @@ struct GuowuFastingWidgetView: View {
             .stroke(accentColor, style: StrokeStyle(lineWidth: 9, lineCap: .round))
             .rotationEffect(.degrees(-90))
           VStack(spacing: 2) {
-            Text(isZh ? (isFasting ? (isHant ? "斷食已過" : "断食已过") : "距止食") : (isFasting ? "Fasted" : "Window"))
+            Text(isZh ? (isFasting ? (isHant ? "斷食已過" : "断食已过") : "距止食") : (isFasting ? l10n.fastedRing : l10n.windowRing))
               .font(.system(size: 10, weight: .semibold))
               .foregroundColor(secondaryInk)
             if let start = liveTimerStartDate {
@@ -418,7 +653,7 @@ struct GuowuFastingWidgetView: View {
         .accessibilityLabel(
           isZh
             ? "\(isFasting ? (isHant ? "斷食已過" : "断食已过") : "距止食") \(isFasting ? elapsedFormatted : countdownFormatted)，\(isHant ? "進度" : "进度") \(Int(progressRatio * 100))%"
-            : "\(isFasting ? "Fasted" : "Eating window") \(isFasting ? elapsedFormatted : countdownFormatted), \(Int(progressRatio * 100)) percent"
+            : "\(isFasting ? l10n.fastedRing : l10n.nourishWindow) \(isFasting ? elapsedFormatted : countdownFormatted), \(Int(progressRatio * 100))%"
         )
 
         VStack(alignment: .leading, spacing: 5) {
@@ -462,10 +697,10 @@ struct GuowuFastingWidgetView: View {
                   .clipShape(Capsule())
               }
               .buttonStyle(.plain)
-              .accessibilityLabel(isZh ? (isHant ? "記錄 250 毫升溫水" : "记录 250 毫升温水") : "Log 250ml warm water")
+              .accessibilityLabel(isZh ? (isHant ? "記錄 250 毫升溫水" : "记录 250 毫升温水") : l10n.waterA11y)
 
               Button(intent: GuowuToggleFastIntent()) {
-                Label(isZh ? (isFasting ? "收窗" : (isHant ? "起斷" : "起断")) : (isFasting ? "End" : "Start"), systemImage: isFasting ? "checkmark.circle.fill" : "play.circle.fill")
+                Label(isZh ? (isFasting ? "收窗" : (isHant ? "起斷" : "起断")) : (isFasting ? l10n.endBtn : l10n.startBtn), systemImage: isFasting ? "checkmark.circle.fill" : "play.circle.fill")
                   .font(.system(size: 10.5, weight: .bold))
                   .padding(.horizontal, 8)
                   .padding(.vertical, 4)
@@ -474,7 +709,7 @@ struct GuowuFastingWidgetView: View {
                   .clipShape(Capsule())
               }
               .buttonStyle(.plain)
-              .accessibilityLabel(isZh ? (isFasting ? (isHant ? "結束本次斷食" : "结束本次断食") : (isHant ? "開始過午斷食" : "开始过午断食")) : (isFasting ? "End fasting session" : "Start fasting session"))
+              .accessibilityLabel(isZh ? (isFasting ? (isHant ? "結束本次斷食" : "结束本次断食") : (isHant ? "開始過午斷食" : "开始过午断食")) : (isFasting ? l10n.endFastA11y : l10n.startFastA11y))
             }
           }
           #endif
@@ -523,7 +758,7 @@ struct GuowuFastingWidgetView: View {
       .accessibilityLabel(
         isZh
           ? "\(isHant ? "過午日晷" : "过午日晷")，\(isFasting ? elapsedFormatted : countdownFormatted)，\(entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食" : "轻断食"))，\(isHant ? "連勝" : "连胜") \(safeStreak) 天"
-          : "NoonFast, \(isFasting ? elapsedFormatted : countdownFormatted), \(entry.snapshot.stageTitleEn ?? "Circadian"), streak \(safeStreak)"
+          : "NoonFast, \(isFasting ? elapsedFormatted : countdownFormatted), \(entry.snapshot.stageTitleEn ?? "Circadian"), \(l10n.streakWord) \(safeStreak)"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: false)
     }

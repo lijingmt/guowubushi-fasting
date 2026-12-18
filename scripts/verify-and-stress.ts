@@ -37755,6 +37755,65 @@ async function main() {
     }
   );
 
+  await runSection(
+    '714. Sprint 622 — iOS WidgetKit & Dynamic Island Live Activity Full 16-Locale + in-ID Parity',
+    () => {
+      const widgetSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWidget/GuowuWidget.swift'),
+        'utf8'
+      );
+      const liveSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWidget/GuowuLiveActivity.swift'),
+        'utf8'
+      );
+
+      assert.ok(widgetSrc.includes('struct WidgetLocalizedCopy'), 'GuowuWidget.swift missing WidgetLocalizedCopy');
+      assert.ok(widgetSrc.includes('WidgetLocalizedCopy.forLanguage(normalizedLanguage)'));
+      assert.ok(liveSrc.includes('struct LiveActivityLocalizedCopy'), 'GuowuLiveActivity.swift missing LiveActivityLocalizedCopy');
+      assert.ok(liveSrc.includes('LiveActivityLocalizedCopy.forLanguage(context.state.language)'));
+
+      const nonZhEnCodes = [
+        '"ja"',
+        '"ko"',
+        '"es"',
+        '"fr"',
+        '"de"',
+        '"pt"',
+        '"it"',
+        '"ru"',
+        '"ar"',
+        '"hi"',
+        '"th"',
+        '"vi"',
+        '"id"',
+        '"in"',
+      ];
+      for (const code of nonZhEnCodes) {
+        assert.ok(widgetSrc.includes(code), `GuowuWidget.swift missing locale branch ${code}`);
+        assert.ok(liveSrc.includes(code), `GuowuLiveActivity.swift missing locale branch ${code}`);
+      }
+
+      for (const swiftSrc of [widgetSrc, liveSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Swift widget file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Swift widget file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Swift widget file contains fatalError(');
+      }
+
+      const widgetCopyBlock = widgetSrc.slice(
+        widgetSrc.indexOf('private struct WidgetLocalizedCopy'),
+        widgetSrc.indexOf('struct GuowuFastingWidgetView')
+      );
+      const liveCopyBlock = liveSrc.slice(
+        liveSrc.indexOf('private struct LiveActivityLocalizedCopy'),
+        liveSrc.indexOf('struct GuowuFastingLiveActivity')
+      );
+      assert.strictEqual(/guowu/i.test(widgetCopyBlock), false, 'WidgetLocalizedCopy leaked Guowu');
+      assert.strictEqual(/guowu/i.test(liveCopyBlock), false, 'LiveActivityLocalizedCopy leaked Guowu');
+      assert.ok((widgetSrc.match(/\.monospacedDigit\(\)/g) || []).length >= 6);
+      assert.ok((liveSrc.match(/\.accessibilityLabel\(/g) || []).length >= 3);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -2,6 +2,163 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
+private struct LiveActivityLocalizedCopy {
+  let paused: String
+  let zenTimer: String
+  let goalPrefix: String
+  let zenSit: String
+  let listening: String
+  let fasting: String
+  let listeningPrefix: String
+
+  static func forLanguage(_ raw: String) -> LiveActivityLocalizedCopy {
+    let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    let base = norm.split(separator: "-").first.map(String.init) ?? norm
+    switch base {
+    case "ja":
+      return LiveActivityLocalizedCopy(
+        paused: "一時停止",
+        zenTimer: "瞑想タイマー",
+        goalPrefix: "目標",
+        zenSit: "静坐",
+        listening: "聴経",
+        fasting: "断食中",
+        listeningPrefix: "聴経："
+      )
+    case "ko":
+      return LiveActivityLocalizedCopy(
+        paused: "일시 정지",
+        zenTimer: "명상 타이머",
+        goalPrefix: "목표",
+        zenSit: "명상",
+        listening: "경전 청취",
+        fasting: "단식 중",
+        listeningPrefix: "청취: "
+      )
+    case "es":
+      return LiveActivityLocalizedCopy(
+        paused: "En pausa",
+        zenTimer: "Temporizador",
+        goalPrefix: "Meta",
+        zenSit: "Meditación",
+        listening: "Audio",
+        fasting: "Ayuno",
+        listeningPrefix: "Escuchando: "
+      )
+    case "fr":
+      return LiveActivityLocalizedCopy(
+        paused: "En pause",
+        zenTimer: "Minuteur Zen",
+        goalPrefix: "Objectif",
+        zenSit: "Assise Zen",
+        listening: "Écoute",
+        fasting: "Jeûne",
+        listeningPrefix: "Écoute : "
+      )
+    case "de":
+      return LiveActivityLocalizedCopy(
+        paused: "Pausiert",
+        zenTimer: "Zen-Timer",
+        goalPrefix: "Ziel",
+        zenSit: "Zen-Sitzung",
+        listening: "Hören",
+        fasting: "Fasten",
+        listeningPrefix: "Hört: "
+      )
+    case "pt":
+      return LiveActivityLocalizedCopy(
+        paused: "Pausado",
+        zenTimer: "Timer Zen",
+        goalPrefix: "Meta",
+        zenSit: "Meditação",
+        listening: "Ouvindo",
+        fasting: "Jejum",
+        listeningPrefix: "Ouvindo: "
+      )
+    case "it":
+      return LiveActivityLocalizedCopy(
+        paused: "In pausa",
+        zenTimer: "Timer Zen",
+        goalPrefix: "Obiettivo",
+        zenSit: "Seduta Zen",
+        listening: "Ascolto",
+        fasting: "Digiuno",
+        listeningPrefix: "Ascolto: "
+      )
+    case "ru":
+      return LiveActivityLocalizedCopy(
+        paused: "Пауза",
+        zenTimer: "Таймер",
+        goalPrefix: "Цель",
+        zenSit: "Дзэн",
+        listening: "Чтение",
+        fasting: "Пост",
+        listeningPrefix: "Слушание: "
+      )
+    case "ar":
+      return LiveActivityLocalizedCopy(
+        paused: "متوقف",
+        zenTimer: "مؤقت التأمل",
+        goalPrefix: "الهدف",
+        zenSit: "جلسة تأمل",
+        listening: "استماع",
+        fasting: "صيام",
+        listeningPrefix: "استماع: "
+      )
+    case "hi":
+      return LiveActivityLocalizedCopy(
+        paused: "विराम",
+        zenTimer: "ध्यान टाइमर",
+        goalPrefix: "लक्ष्य",
+        zenSit: "ध्यान",
+        listening: "श्रवण",
+        fasting: "उपवास",
+        listeningPrefix: "श्रवण: "
+      )
+    case "th":
+      return LiveActivityLocalizedCopy(
+        paused: "หยุดชั่วคราว",
+        zenTimer: "จับเวลาสมาธิ",
+        goalPrefix: "เป้าหมาย",
+        zenSit: "นั่งสมาธิ",
+        listening: "ฟังธรรม",
+        fasting: "อดอาหาร",
+        listeningPrefix: "กำลังฟัง: "
+      )
+    case "vi":
+      return LiveActivityLocalizedCopy(
+        paused: "Tạm dừng",
+        zenTimer: "Hẹn giờ Thiền",
+        goalPrefix: "Mục tiêu",
+        zenSit: "Tĩnh tọa",
+        listening: "Nghe kinh",
+        fasting: "Nhịn ăn",
+        listeningPrefix: "Đang nghe: "
+      )
+    case "id", "in":
+      return LiveActivityLocalizedCopy(
+        paused: "Dijeda",
+        zenTimer: "Timer Zen",
+        goalPrefix: "Target",
+        zenSit: "Duduk Zen",
+        listening: "Mendengar",
+        fasting: "Puasa",
+        listeningPrefix: "Mendengarkan: "
+      )
+    default:
+      return LiveActivityLocalizedCopy(
+        paused: "Paused",
+        zenTimer: "Zen Timer",
+        goalPrefix: "Goal",
+        zenSit: "Zen Sit",
+        listening: "Listening",
+        fasting: "Fasting",
+        listeningPrefix: "Listening: "
+      )
+    }
+  }
+}
+
 @available(iOS 16.2, *)
 struct GuowuFastingLiveActivity: Widget {
   private func safeDate(ms: Double) -> Date {
@@ -49,6 +206,7 @@ struct GuowuFastingLiveActivity: Widget {
       let safeHours = safeTargetHoursInt(context.state.targetHours)
       let isZh = isChineseLang(context.state.language)
       let isHant = isTraditionalChineseLang(context.state.language)
+      let l10n = LiveActivityLocalizedCopy.forLanguage(context.state.language)
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
       let playingNow = context.state.isPlaying != false
@@ -82,7 +240,7 @@ struct GuowuFastingLiveActivity: Widget {
                 .font(.caption.bold().monospacedDigit())
                 .foregroundColor(jadeBright)
             } else {
-              Text(isZh ? (isHant ? "已暫停" : "已暂停") : "Paused")
+              Text(isZh ? (isHant ? "已暫停" : "已暂停") : l10n.paused)
                 .font(.caption.bold())
                 .foregroundColor(inkSecondary)
             }
@@ -151,7 +309,7 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.system(size: 22, weight: .heavy, design: .rounded))
                   .monospacedDigit()
                   .foregroundColor(goldBright)
-                Text(isZh ? (isHant ? "打坐倒計時" : "打坐倒计时") : "Zen Timer")
+                Text(isZh ? (isHant ? "打坐倒計時" : "打坐倒计时") : l10n.zenTimer)
                   .font(.caption2)
                   .foregroundColor(inkSecondary)
               } else {
@@ -159,7 +317,7 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.system(size: 22, weight: .heavy, design: .rounded))
                   .monospacedDigit()
                   .foregroundColor(jadeBright)
-                Text(isZh ? (isHant ? "目標 \(safeHours)h" : "目标 \(safeHours)h") : "Goal \(safeHours)h")
+                Text(isZh ? (isHant ? "目標 \(safeHours)h" : "目标 \(safeHours)h") : "\(l10n.goalPrefix) \(safeHours)h")
                   .font(.caption2)
                   .foregroundColor(inkSecondary)
               }
@@ -177,7 +335,7 @@ struct GuowuFastingLiveActivity: Widget {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(
         isListening
-          ? (isZh ? (isHant ? "聽經：\(context.state.stageTitleZh)" : "听经：\(context.state.stageTitleZh)") : "Listening: \(context.state.stageTitleEn)")
+          ? (isZh ? (isHant ? "聽經：\(context.state.stageTitleZh)" : "听经：\(context.state.stageTitleZh)") : "\(l10n.listeningPrefix)\(context.state.stageTitleEn)")
           : (isZh
               ? "\(context.attributes.sessionLabel)，\(context.state.stageTitleZh)"
               : "\(context.attributes.sessionLabel), \(context.state.stageTitleEn)")
@@ -191,6 +349,7 @@ struct GuowuFastingLiveActivity: Widget {
       let safeHours = safeTargetHoursInt(context.state.targetHours)
       let isZh = isChineseLang(context.state.language)
       let isHant = isTraditionalChineseLang(context.state.language)
+      let l10n = LiveActivityLocalizedCopy.forLanguage(context.state.language)
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
       let playingNow = context.state.isPlaying != false
@@ -276,7 +435,7 @@ struct GuowuFastingLiveActivity: Widget {
                 Spacer()
                 Text(
                   isMeditation
-                    ? (isZh ? (isHant ? "觀息入定" : "观息入定") : "Zen Sit")
+                    ? (isZh ? (isHant ? "觀息入定" : "观息入定") : l10n.zenSit)
                     : (isZh ? (isHant ? "過午修心 · \(safeHours)h" : "过午修心 · \(safeHours)h") : "NoonFast · \(safeHours)h")
                 )
                 .font(.caption)
@@ -305,8 +464,8 @@ struct GuowuFastingLiveActivity: Widget {
         }
         .accessibilityLabel(
           isListening
-            ? (isZh ? (isHant ? "聽經播放中" : "听经播放中") : "Listening")
-            : (isMeditation ? (isZh ? (isHant ? "打坐靜修中" : "打坐静修中") : "Zen sitting") : (isZh ? (isHant ? "過午修整中" : "过午修整中") : "Fasting"))
+            ? (isZh ? (isHant ? "聽經播放中" : "听经播放中") : l10n.listening)
+            : (isMeditation ? (isZh ? (isHant ? "打坐靜修中" : "打坐静修中") : l10n.zenSit) : (isZh ? (isHant ? "過午修整中" : "过午修整中") : l10n.fasting))
         )
       } compactTrailing: {
         if isListening {
@@ -345,8 +504,8 @@ struct GuowuFastingLiveActivity: Widget {
         }
         .accessibilityLabel(
           isListening
-            ? (isZh ? (isHant ? "聽經播放中" : "听经播放中") : "Listening")
-            : (isMeditation ? (isZh ? (isHant ? "打坐靜修" : "打坐静修") : "Zen sit") : (isZh ? (isHant ? "過午斷食" : "过午断食") : "NoonFast"))
+            ? (isZh ? (isHant ? "聽經播放中" : "听经播放中") : l10n.listening)
+            : (isMeditation ? (isZh ? (isHant ? "打坐靜修" : "打坐静修") : l10n.zenSit) : (isZh ? (isHant ? "過午斷食" : "过午断食") : "NoonFast"))
         )
       }
     }
