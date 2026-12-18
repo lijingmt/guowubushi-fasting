@@ -37877,6 +37877,67 @@ async function main() {
     }
   );
 
+  await runSection(
+    '716. Sprint 624 — Apple Watch MeditationSetup, ActiveMeditation & CantongqiWatchView Full 16-Locale + in-ID Parity',
+    () => {
+      const modelsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/WatchModels.swift'),
+        'utf8'
+      );
+      const setupSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/MeditationSetupView.swift'),
+        'utf8'
+      );
+      const activeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/ActiveMeditationView.swift'),
+        'utf8'
+      );
+      const cantongqiSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/CantongqiWatchView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        modelsSrc.includes('struct WatchPracticeLocalizedCopy'),
+        'WatchModels.swift missing WatchPracticeLocalizedCopy'
+      );
+      for (const viewSrc of [setupSrc, activeSrc, cantongqiSrc]) {
+        assert.ok(
+          viewSrc.includes('WatchPracticeLocalizedCopy.forLanguage(sessionManager.state.language)'),
+          'Watch view missing WatchPracticeLocalizedCopy.forLanguage wiring'
+        );
+      }
+
+      const nonZhEnCodes = [
+        '"ja"',
+        '"ko"',
+        '"es"',
+        '"fr"',
+        '"de"',
+        '"pt"',
+        '"it"',
+        '"ru"',
+        '"ar"',
+        '"hi"',
+        '"th"',
+        '"vi"',
+        '"id"',
+        '"in"',
+      ];
+      const copyBlock = modelsSrc.slice(modelsSrc.indexOf('struct WatchPracticeLocalizedCopy'));
+      for (const code of nonZhEnCodes) {
+        assert.ok(copyBlock.includes(code), `WatchPracticeLocalizedCopy missing locale ${code}`);
+      }
+      assert.strictEqual(/guowu/i.test(copyBlock), false, 'WatchPracticeLocalizedCopy leaked Guowu');
+
+      for (const swiftSrc of [modelsSrc, setupSrc, activeSrc, cantongqiSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Watch Swift file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Watch Swift file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Watch Swift file contains fatalError(');
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

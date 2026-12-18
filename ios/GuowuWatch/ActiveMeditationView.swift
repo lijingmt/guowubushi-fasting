@@ -22,6 +22,7 @@ struct ActiveMeditationView: View {
 
   @ViewBuilder
   private func sittingView(zh: Bool, isHant: Bool) -> some View {
+    let l10n = WatchPracticeLocalizedCopy.forLanguage(sessionManager.state.language)
     let mode = workoutManager.activeMode
     let accent = isLuminanceReduced ? mode.accentColor.opacity(0.55) : mode.accentColor
     let outline = CantongqiWatchCatalog.outline(forHour: workoutManager.activeHour)
@@ -89,7 +90,7 @@ struct ActiveMeditationView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(
           mode == .cantongqi
-            ? (isHant ? (showScriptureScroll ? "隱藏滾動經文背景" : "顯示滾動經文背景") : (zh ? (showScriptureScroll ? "隐藏滚动经文背景" : "显示滚动经文背景") : (showScriptureScroll ? "Hide scripture backdrop" : "Show scripture backdrop")))
+            ? (isHant ? (showScriptureScroll ? "隱藏滾動經文背景" : "顯示滾動經文背景") : (zh ? (showScriptureScroll ? "隐藏滚动经文背景" : "显示滚动经文背景") : (showScriptureScroll ? l10n.hideBackdrop : l10n.showBackdrop)))
             : mode.title(zh, isHant: isHant)
         )
 
@@ -116,7 +117,7 @@ struct ActiveMeditationView: View {
             .lineLimit(2)
             .padding(.horizontal, 14)
         } else {
-          Text(workoutManager.isPaused ? (isHant ? "已暫停" : (zh ? "已暂停" : "Paused")) : mode.subtitle(zh, isHant: isHant))
+          Text(workoutManager.isPaused ? (isHant ? "已暫停" : (zh ? "已暂停" : l10n.paused)) : mode.subtitle(zh, isHant: isHant))
             .font(.system(size: 11))
             .foregroundColor(.secondary)
             .lineLimit(1)
@@ -149,7 +150,7 @@ struct ActiveMeditationView: View {
               }
               .buttonStyle(.bordered)
               .tint(audioManager.isMuted ? .gray : accent)
-              .accessibilityLabel(isHant ? (audioManager.isMuted ? "取消靜音" : "靜音背景音") : (zh ? (audioManager.isMuted ? "取消静音" : "静音背景音") : (audioManager.isMuted ? "Unmute sound" : "Mute sound")))
+              .accessibilityLabel(isHant ? (audioManager.isMuted ? "取消靜音" : "靜音背景音") : (zh ? (audioManager.isMuted ? "取消静音" : "静音背景音") : (audioManager.isMuted ? l10n.unmuteSound : l10n.muteSound)))
             }
 
             Button {
@@ -161,7 +162,7 @@ struct ActiveMeditationView: View {
             }
             .buttonStyle(.bordered)
             .tint(accent)
-            .accessibilityLabel(isHant ? (workoutManager.isPaused ? "繼續打坐" : "暫停打坐") : (zh ? (workoutManager.isPaused ? "继续打坐" : "暂停打坐") : (workoutManager.isPaused ? "Resume meditation" : "Pause meditation")))
+            .accessibilityLabel(isHant ? (workoutManager.isPaused ? "繼續打坐" : "暫停打坐") : (zh ? (workoutManager.isPaused ? "继续打坐" : "暂停打坐") : (workoutManager.isPaused ? l10n.resumeMeditation : l10n.pauseMeditation)))
 
             Button {
               showEndDialog = true
@@ -172,7 +173,7 @@ struct ActiveMeditationView: View {
             }
             .buttonStyle(.bordered)
             .tint(.red)
-            .accessibilityLabel(isHant ? "結束打坐" : (zh ? "结束打坐" : "End meditation"))
+            .accessibilityLabel(isHant ? "結束打坐" : (zh ? "结束打坐" : l10n.endMeditation))
           }
           .padding(.top, 2)
         }
@@ -180,33 +181,34 @@ struct ActiveMeditationView: View {
       .padding(10)
     }
     .confirmationDialog(
-      isHant ? "提前收功還是繼續安坐？" : (zh ? "提前收功还是继续安坐？" : "End session early?"),
+      isHant ? "提前收功還是繼續安坐？" : (zh ? "提前收功还是继续安坐？" : l10n.endEarlyConfirm),
       isPresented: $showEndDialog,
       titleVisibility: .visible
     ) {
-      Button(isHant ? "結束並保存已坐時長" : (zh ? "结束并保存已坐时长" : "End & Save"), role: .destructive) {
+      Button(isHant ? "結束並保存已坐時長" : (zh ? "结束并保存已坐时长" : l10n.endAndSave), role: .destructive) {
         workoutManager.finishEarlyOrCancel()
       }
-      Button(isHant ? "繼續打坐" : (zh ? "继续打坐" : "Keep Sitting"), role: .cancel) {}
+      Button(isHant ? "繼續打坐" : (zh ? "继续打坐" : l10n.keepSitting), role: .cancel) {}
     }
   }
 
   @ViewBuilder
   private func completionView(summary: CompletedMeditationSummary, zh: Bool, isHant: Bool) -> some View {
+    let l10n = WatchPracticeLocalizedCopy.forLanguage(sessionManager.state.language)
     ScrollView {
       VStack(spacing: 8) {
         Image(systemName: summary.completedFully ? "checkmark.seal.fill" : "leaf.circle.fill")
           .font(.system(size: 36))
           .foregroundColor(summary.mode.accentColor)
 
-        Text(summary.completedFully ? (isHant ? "功德圓滿 · 收功" : (zh ? "功德圆满 · 收功" : "Session Complete")) : (zh ? "收功保存" : "Saved"))
+        Text(summary.completedFully ? (isHant ? "功德圓滿 · 收功" : (zh ? "功德圆满 · 收功" : l10n.sessionComplete)) : (zh ? "收功保存" : l10n.savedShort))
           .font(.headline)
 
         Text(isHant
           ? "\(summary.mode.title(true, isHant: true)) · \(summary.actualMinutes) 分鐘"
           : (zh
             ? "\(summary.mode.title(true)) · \(summary.actualMinutes) 分钟"
-            : "\(summary.mode.title(false)) · \(summary.actualMinutes) min"))
+            : "\(summary.mode.title(false)) · \(summary.actualMinutes) \(l10n.minUnit)"))
           .font(.footnote)
           .foregroundColor(summary.mode.accentColor)
 
@@ -223,19 +225,19 @@ struct ActiveMeditationView: View {
         }
 
         if summary.savedToHealth {
-          Label(isHant ? "已寫入 Apple 健康正念" : (zh ? "已写入 Apple 健康正念" : "Saved to Apple Health"), systemImage: "heart.fill")
+          Label(isHant ? "已寫入 Apple 健康正念" : (zh ? "已写入 Apple 健康正念" : l10n.savedToAppleHealth), systemImage: "heart.fill")
             .font(.system(size: 11))
             .foregroundColor(.pink)
         }
 
-        Label(isHant ? "已排隊同步回手機" : (zh ? "已排队同步回手机" : "Synced to iPhone"), systemImage: "iphone.and.arrow.forward")
+        Label(isHant ? "已排隊同步回手機" : (zh ? "已排队同步回手机" : l10n.syncedToIphone), systemImage: "iphone.and.arrow.forward")
           .font(.system(size: 11))
           .foregroundColor(.secondary)
 
         Button {
           workoutManager.dismissCompletion()
         } label: {
-          Text(isHant ? "緩緩睜眼 · 完成" : (zh ? "缓慢睁眼 · 完成" : "Done"))
+          Text(isHant ? "緩緩睜眼 · 完成" : (zh ? "缓慢睁眼 · 完成" : l10n.done))
             .font(.footnote.weight(.bold))
             .frame(maxWidth: .infinity)
         }

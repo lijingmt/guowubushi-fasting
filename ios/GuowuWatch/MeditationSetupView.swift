@@ -26,6 +26,7 @@ struct MeditationSetupView: View {
   var body: some View {
     let zh = sessionManager.state.isZh
     let isHant = sessionManager.state.isHant
+    let l10n = WatchPracticeLocalizedCopy.forLanguage(sessionManager.state.language)
     let unlocked = sessionManager.state.isLiteUnlocked
     let durationLocked = selectedDuration > 30 && !unlocked
     let intervalLocked = intervalChimeMinutes > 0 && !unlocked
@@ -37,7 +38,7 @@ struct MeditationSetupView: View {
     ScrollView {
       VStack(spacing: 8) {
         HStack(spacing: 4) {
-          Text(isHant ? "起坐禪修" : (zh ? "起坐禅修" : "Start Sit"))
+          Text(isHant ? "起坐禪修" : (zh ? "起坐禅修" : l10n.startSit))
             .font(.headline)
             .foregroundColor(selectedMode.accentColor)
           if sessionManager.state.isProUnlocked {
@@ -108,7 +109,7 @@ struct MeditationSetupView: View {
             }
             .buttonStyle(.plain)
             .disabled(!durationIndex.isFinite || safeIdx < 1)
-            .accessibilityLabel(isHant ? "減少打坐時長" : (zh ? "减少打坐时长" : "Decrease duration"))
+            .accessibilityLabel(isHant ? "減少打坐時長" : (zh ? "减少打坐时长" : l10n.decreaseDuration))
 
             Spacer()
 
@@ -125,8 +126,8 @@ struct MeditationSetupView: View {
                 }
               }
               Text(durationLocked
-                ? (isHant ? "Lite/Pro 解鎖 45m–3h" : (zh ? "Lite/Pro 解锁 45m–3h" : "Lite/Pro for 45m–3h"))
-                : (isHant ? "旋錶冠調時長 (5分–3時)" : (zh ? "旋表冠调时长 (5分–3时)" : "Crown: 5m–3h")))
+                ? (isHant ? "Lite/Pro 解鎖 45m–3h" : (zh ? "Lite/Pro 解锁 45m–3h" : l10n.liteLockHint))
+                : (isHant ? "旋錶冠調時長 (5分–3時)" : (zh ? "旋表冠调时长 (5分–3时)" : l10n.crownHint)))
                 .font(.system(size: 9))
                 .foregroundColor(durationLocked ? .yellow : .secondary)
             }
@@ -147,7 +148,7 @@ struct MeditationSetupView: View {
             }
             .buttonStyle(.plain)
             .disabled(!durationIndex.isFinite || safeIdx >= durations.count - 1)
-            .accessibilityLabel(isHant ? "增加打坐時長" : (zh ? "增加打坐时长" : "Increase duration"))
+            .accessibilityLabel(isHant ? "增加打坐時長" : (zh ? "增加打坐时长" : l10n.increaseDuration))
           }
           .padding(.horizontal, 8)
           .padding(.vertical, 6)
@@ -179,8 +180,8 @@ struct MeditationSetupView: View {
               .font(.caption2)
             Text(
               intervalChimeMinutes == 0
-                ? (isHant ? "途中震動: 僅結束" : (zh ? "途中震动: 仅结束" : "Taps: End Only"))
-                : (isHant ? "途中輕震: 每\(intervalChimeMinutes)分" : (zh ? "途中轻震: 每\(intervalChimeMinutes)分" : "Tap: Every \(intervalChimeMinutes)m"))
+                ? (isHant ? "途中震動: 僅結束" : (zh ? "途中震动: 仅结束" : l10n.tapsEndOnly))
+                : (isHant ? "途中輕震: 每\(intervalChimeMinutes)分" : (zh ? "途中轻震: 每\(intervalChimeMinutes)分" : "\(l10n.tapEveryPrefix)\(intervalChimeMinutes)\(l10n.tapEverySuffix)"))
             )
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
@@ -249,8 +250,8 @@ struct MeditationSetupView: View {
         } label: {
           Label(
             anySelectionLocked
-              ? (isHant ? "同步 iPhone 會員解鎖" : (zh ? "同步 iPhone 会员解锁" : "Unlock via iPhone"))
-              : (isHant ? "起坐 · 息屏保活" : (zh ? "起坐 · 息屏保活" : "Begin Sit")),
+              ? (isHant ? "同步 iPhone 會員解鎖" : (zh ? "同步 iPhone 会员解锁" : l10n.unlockViaPhone))
+              : (isHant ? "起坐 · 息屏保活" : (zh ? "起坐 · 息屏保活" : l10n.beginSit)),
             systemImage: anySelectionLocked ? "crown.fill" : "play.fill"
           )
             .font(.footnote.weight(.bold))
@@ -279,7 +280,7 @@ struct MeditationSetupView: View {
           Image(systemName: "sparkles")
             .font(.title3)
             .foregroundColor(.yellow)
-          Text(isHant ? "清修權益隨手機同步" : (zh ? "清修权益随手机同步" : "Synced with iPhone Plan"))
+          Text(isHant ? "清修權益隨手機同步" : (zh ? "清修权益随手机同步" : l10n.syncedWithPlan))
             .font(.footnote.weight(.bold))
           Text(isHant
             ? "45分–3小時長坐、途中提醒與海潮/蟲鳴/鳥語音聲為雅致 Lite / Pro 權益；在 iPhone 端《過午不食》訂閱後手錶自動同步解鎖，無需重複付費。"
@@ -293,8 +294,8 @@ struct MeditationSetupView: View {
             sessionManager.refreshEntitlementsFromUserTap()
           } label: {
             Text(sessionManager.isRefreshingEntitlements
-              ? (zh ? "正在同步..." : "Syncing...")
-              : (isHant ? "刷新同步權益" : (zh ? "刷新同步权益" : "Sync Purchases")))
+              ? (zh ? "正在同步..." : l10n.syncing)
+              : (isHant ? "刷新同步權益" : (zh ? "刷新同步权益" : l10n.syncPurchases)))
               .font(.system(size: 12, weight: .bold))
               .frame(maxWidth: .infinity)
           }
@@ -313,7 +314,7 @@ struct MeditationSetupView: View {
             intervalChimeMinutes = 0
             showLiteSheet = false
           } label: {
-            Text(isHant ? "切回免費版 (30分 · 微雨)" : (zh ? "切回免费版 (30分 · 微雨)" : "Use Free (30m · Rain)"))
+            Text(isHant ? "切回免費版 (30分 · 微雨)" : (zh ? "切回免费版 (30分 · 微雨)" : l10n.useFree))
               .font(.system(size: 11, weight: .medium))
               .frame(maxWidth: .infinity)
           }

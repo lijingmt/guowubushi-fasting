@@ -11,6 +11,7 @@ struct CantongqiWatchView: View {
   var body: some View {
     let zh = sessionManager.state.isZh
     let isHant = sessionManager.state.isHant
+    let l10n = WatchPracticeLocalizedCopy.forLanguage(sessionManager.state.language)
     let entry = CantongqiWatchCatalog.outline(forHour: selectedHour)
     let nowHour = Calendar.current.component(.hour, from: Date())
     let accent = entry.suitabilityColor
@@ -28,7 +29,7 @@ struct CantongqiWatchView: View {
               .frame(width: 24, height: 24)
           }
           .buttonStyle(.bordered)
-          .accessibilityLabel(isHant ? "上一個小時" : (zh ? "上一个小时" : "Previous hour"))
+          .accessibilityLabel(isHant ? "上一個小時" : (zh ? "上一个小时" : l10n.prevHour))
 
           Spacer()
 
@@ -42,14 +43,14 @@ struct CantongqiWatchView: View {
               Text(String(format: "%02d:00 · %@", entry.hour, entry.shichenName(zh, isHant: isHant)))
                 .font(.system(size: 13, weight: .bold))
                 .monospacedDigit()
-              Text(selectedHour == nowHour ? (isHant ? "此時火候" : (zh ? "此时火候" : "Current Hour")) : entry.timeRange)
+              Text(selectedHour == nowHour ? (isHant ? "此時火候" : (zh ? "此时火候" : l10n.currentHour)) : entry.timeRange)
                 .font(.system(size: 9))
                 .monospacedDigit()
                 .foregroundColor(selectedHour == nowHour ? .secondary : accent)
             }
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(selectedHour != nowHour ? (isHant ? "返回當前時辰" : (zh ? "返回当前时辰" : "Jump to current hour")) : entry.timeRange)
+          .accessibilityLabel(selectedHour != nowHour ? (isHant ? "返回當前時辰" : (zh ? "返回当前时辰" : l10n.jumpToCurrentHour)) : entry.timeRange)
 
           Spacer()
 
@@ -62,7 +63,7 @@ struct CantongqiWatchView: View {
               .frame(width: 24, height: 24)
           }
           .buttonStyle(.bordered)
-          .accessibilityLabel(isHant ? "下一個小時" : (zh ? "下一个小时" : "Next hour"))
+          .accessibilityLabel(isHant ? "下一個小時" : (zh ? "下一个小时" : l10n.nextHour))
         }
 
         // Hexagram + Suitability Card
@@ -100,7 +101,7 @@ struct CantongqiWatchView: View {
           )
         } label: {
           Label(
-            isHant ? "此時起坐 (\(entry.recommendedMin)分)" : (zh ? "此时起坐 (\(entry.recommendedMin)分)" : "Sit Now (\(entry.recommendedMin)m)"),
+            isHant ? "此時起坐 (\(entry.recommendedMin)分)" : (zh ? "此时起坐 (\(entry.recommendedMin)分)" : "\(l10n.sitNowPrefix)\(entry.recommendedMin)\(l10n.sitNowSuffix)"),
             systemImage: "play.fill"
           )
           .font(.footnote.weight(.bold))
@@ -111,14 +112,14 @@ struct CantongqiWatchView: View {
         .foregroundColor(.black)
 
         // Posture, Breath, Mind Method
-        outlineRow(icon: "figure.seated.side", title: zh ? "坐姿" : "Posture", text: entry.postureText(zh), color: .mint)
-        outlineRow(icon: "wind", title: zh ? "呼吸" : "Breath", text: entry.breathText(zh), color: .cyan)
-        outlineRow(icon: "flame", title: zh ? "心法" : "Mind", text: entry.mindText(zh), color: accent)
-        outlineRow(icon: "exclamationmark.triangle.fill", title: zh ? "禁忌" : "Caution", text: entry.tabooText(zh), color: .red)
+        outlineRow(icon: "figure.seated.side", title: zh ? "坐姿" : l10n.posture, text: entry.postureText(zh), color: .mint)
+        outlineRow(icon: "wind", title: zh ? "呼吸" : l10n.breath, text: entry.breathText(zh), color: .cyan)
+        outlineRow(icon: "flame", title: zh ? "心法" : l10n.mind, text: entry.mindText(zh), color: accent)
+        outlineRow(icon: "exclamationmark.triangle.fill", title: zh ? "禁忌" : l10n.caution, text: entry.tabooText(zh), color: .red)
 
         // 4-Step Practice Outline
         VStack(alignment: .leading, spacing: 4) {
-          Text(isHant ? "四段行持綱要" : (zh ? "四段行持纲要" : "4-Step Outline"))
+          Text(isHant ? "四段行持綱要" : (zh ? "四段行持纲要" : l10n.fourStepOutline))
             .font(.caption2.weight(.bold))
             .foregroundColor(accent)
           ForEach(Array(entry.steps(zh).enumerated()), id: \.offset) { idx, step in
@@ -137,7 +138,7 @@ struct CantongqiWatchView: View {
         .background(Color.white.opacity(0.06))
         .cornerRadius(10)
 
-        Text(isHant ? "100% 免費傳統養生參考 · 禁熬夜憋氣" : (zh ? "100% 免费传统养生参考 · 禁熬夜憋气" : "100% free wellness reference · Never skip sleep"))
+        Text(isHant ? "100% 免費傳統養生參考 · 禁熬夜憋氣" : (zh ? "100% 免费传统养生参考 · 禁熬夜憋气" : l10n.freeWellnessFooter))
           .font(.system(size: 9))
           .foregroundColor(.secondary)
           .padding(.top, 2)
