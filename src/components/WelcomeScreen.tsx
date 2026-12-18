@@ -17,6 +17,7 @@ import Svg, { Path as SvgPath, Circle as SvgCircle, Line as SvgLine, Text as Svg
 import type { Language } from '../i18n/translations';
 import type { FastingGoal, FastingTier, OnboardingChallenge } from '../types';
 import { FASTING_GOALS, FASTING_TIERS, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
+import { localizeFastingGoal, localizeFastingTier } from '../utils/fastingRhythmLocale';
 import {
   ONBOARDING_CHALLENGES,
   buildOnboardingBlueprint,
@@ -360,7 +361,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             >
               {FASTING_GOALS.map((goal) => {
                 const active = selectedGoal === goal.id;
-                const goalLabel = isZh ? zhText(goal.titleZh) : isEs ? goal.titleEs : tx(language, goal.titleEn);
+                const localizedGoal = localizeFastingGoal(goal, language);
+                const goalLabel = localizedGoal.title;
                 return (
                   <TouchableOpacity
                     key={goal.id}
@@ -384,7 +386,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
                         {goalLabel}
                       </Text>
                       <Text style={[styles.optionSub, { color: colors.textSecondary }]}>
-                        {isZh ? zhText(goal.subtitleZh) : isEs ? goal.subtitleEs : tx(language, goal.subtitleEn)}
+                        {localizedGoal.subtitle}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -496,8 +498,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             <View style={styles.optionsList}>
               {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
                 const tier = FASTING_TIERS[tierId];
+                const localizedTier = localizeFastingTier(tier, language);
                 const active = selectedTier === tierId;
-                const tierLabel = isZh ? `${zhText(tier.nameZh)} · ${zhText(tier.windowZh)}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`;
+                const tierLabel = `${localizedTier.name} · ${localizedTier.window}`;
                 return (
                   <TouchableOpacity
                     key={tierId}
@@ -526,7 +529,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
                       </View>
                     </View>
                     <Text style={[styles.optionSub, { color: colors.textSecondary }]}>
-                      {isZh ? zhText(tier.descZh) : isEs ? tier.descEs : tx(language, tier.descEn)}
+                      {localizedTier.desc}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -599,23 +602,25 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
           </>
         )}
 
-        {step === 3 && (
+        {step === 3 && (() => {
+          const localizedSelectedTier = localizeFastingTier(FASTING_TIERS[selectedTier], language);
+          return (
           <>
             <Text accessibilityRole="header" style={[styles.stepTitle, { color: colors.text }]}>
               {isHant ? '第三步 · 科學安心開始' : isZh ? '第三步 · 科学安心开始' : isEs ? 'Paso 3 · Seguridad Consciente' : tx(language, "Step 3 · Mindful Safety")}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
               {isHant
-                ? `已為你配置：${zhText(FASTING_TIERS[selectedTier].nameZh)} (${zhText(FASTING_TIERS[selectedTier].windowZh)})`
+                ? `已為你配置：${localizedSelectedTier.name} (${localizedSelectedTier.window})`
                 : isZh
-                ? `已为你配置：${FASTING_TIERS[selectedTier].nameZh} (${FASTING_TIERS[selectedTier].windowZh})`
+                ? `已为你配置：${localizedSelectedTier.name} (${localizedSelectedTier.window})`
                 : isEs
-                ? `Elegido: ${FASTING_TIERS[selectedTier].nameEs} · ${FASTING_TIERS[selectedTier].windowEs} (${FASTING_TIERS[selectedTier].ratio})`
+                ? `Elegido: ${localizedSelectedTier.name} · ${localizedSelectedTier.window} (${FASTING_TIERS[selectedTier].ratio})`
                 : txf(
                     language,
                     "Selected: {0} · {1} ({2})",
-                    tx(language, FASTING_TIERS[selectedTier].nameEn),
-                    tx(language, FASTING_TIERS[selectedTier].windowEn),
+                    localizedSelectedTier.name,
+                    localizedSelectedTier.window,
                     FASTING_TIERS[selectedTier].ratio
                   )}
             </Text>
@@ -692,7 +697,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
               </TouchableOpacity>
             </View>
           </>
-        )}
+          );
+        })()}
 
         {step === 4 && (() => {
           const blueprint = buildOnboardingBlueprint({

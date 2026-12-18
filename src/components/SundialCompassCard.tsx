@@ -21,6 +21,11 @@ import {
   localizeWeeklyRestShort,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
+import {
+  localizeFastingTier,
+  localizePauseReason,
+  localizeSundialStage,
+} from '../utils/fastingRhythmLocale';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getSolarTermInfo, toZhHantSolarTermText } from '../utils/solarTerm';
 import {
@@ -136,6 +141,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
   const solarTerm = getSolarTermInfo(now);
   const qiZheng = getQiZhengHourSnapshot(now);
   const recommendedTier = getRecommendedTier(stats.completedDays);
+  const localizedStage = localizeSundialStage(rhythm.stage, language);
+  const localizedRecommendedTier = localizeFastingTier(FASTING_TIERS[recommendedTier], language);
 
   const size = rl.isNarrowCover ? rs(100) : rs(126);
   const strokeWidth = rl.isNarrowCover ? rs(8.5) : rs(10);
@@ -350,21 +357,19 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                     : isEs
                     ? `quedan ${formatMinutesHm(rhythm.countdownMinutes, false)}`
                     : txf(language, "{0} left", formatMinutesHm(rhythm.countdownMinutes, false))
-                  : isZh
-                  ? zhText(rhythm.stage.shortZh)
-                  : tx(language, rhythm.stage.shortEn)}
+                  : localizedStage.short}
               </Text>
             </View>
           </View>
 
           <View style={styles.infoCol}>
             <Text style={[styles.stageLabel, { color: colors.primary }]}>
-              {isZh ? `${isHant ? '當前節律' : '当前节律'} · ${zhText(rhythm.stage.titleZh)}` : isEs ? `Fase · ${tx('es', rhythm.stage.titleEn)}` : txf(language, "Phase · {0}", tx(language, rhythm.stage.titleEn))}
+              {isZh ? `${isHant ? '當前節律' : '当前节律'} · ${localizedStage.title}` : isEs ? `Fase · ${localizedStage.title}` : txf(language, "Phase · {0}", localizedStage.title)}
             </Text>
             <Text style={[styles.stageDetail, { color: colors.textSecondary }]} numberOfLines={3}>
               {rhythm.mode === 'eating'
                 ? isZh ? (isHant ? toZhHantSolarTermText(solarTerm.tipZh) : solarTerm.tipZh) : tx(language, solarTerm.tipEn)
-                : isZh ? zhText(rhythm.stage.detailZh) : tx(language, rhythm.stage.detailEn)}
+                : localizedStage.detail}
             </Text>
 
             <View style={styles.actionsRow}>
@@ -594,13 +599,14 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                 <>
                   <Text accessibilityRole="header" style={[styles.modalSub, { color: colors.textSecondary }]}>
                     {isZh
-                      ? `${isHant ? '已完成' : '已完成'} ${stats.completedDays} ${isHant ? '天' : '天'} · ${isHant ? '推薦' : '推荐'}：${zhText(FASTING_TIERS[recommendedTier].nameZh)}`
+                      ? `${isHant ? '已完成' : '已完成'} ${stats.completedDays} ${isHant ? '天' : '天'} · ${isHant ? '推薦' : '推荐'}：${localizedRecommendedTier.name}`
                       : isEs
-                      ? `${stats.completedDays} días completados · Sugerido: ${FASTING_TIERS[recommendedTier].nameEs}`
-                      : txf(language, "{0} days done · Recommended: {1}", stats.completedDays, tx(language, FASTING_TIERS[recommendedTier].nameEn))}
+                      ? `${stats.completedDays} días completados · Sugerido: ${localizedRecommendedTier.name}`
+                      : txf(language, "{0} days done · Recommended: {1}", stats.completedDays, localizedRecommendedTier.name)}
                   </Text>
                   {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
                     const tier = FASTING_TIERS[tierId];
+                    const localizedTier = localizeFastingTier(tier, language);
                     const selected = tierId === (settings.fastingTier || 'classic') && !settings.customCutoffHour;
                     const unlocked = stats.completedDays >= tier.unlockDays;
                     return (
@@ -608,7 +614,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                         key={tierId}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: selected }}
-                        accessibilityLabel={isZh ? zhText(tier.nameZh) : isEs ? tier.nameEs : tx(language, tier.nameEn)}
+                        accessibilityLabel={localizedTier.name}
                         style={[
                           styles.tierOption,
                           {
@@ -622,7 +628,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                       >
                         <View style={styles.tierOptionTop}>
                           <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
-                            {isZh ? `${zhText(tier.nameZh)} · ${zhText(tier.windowZh)}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`}
+                            {`${localizedTier.name} · ${localizedTier.window}`}
                           </Text>
                           <View
                             style={[
@@ -636,7 +642,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                           </View>
                         </View>
                         <Text style={[styles.tierOptionDesc, { color: colors.textSecondary }]}>
-                          {isZh ? zhText(tier.descZh) : isEs ? tier.descEs : tx(language, tier.descEn)}
+                          {localizedTier.desc}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -830,7 +836,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                   <View accessibilityRole="tablist" style={styles.reasonWrap}>
                     {PAUSE_REASONS.map((r) => {
                       const active = pauseReason === r.id;
-                      const reasonLabel = isZh ? zhText(r.labelZh) : isEs ? r.labelEs : tx(language, r.labelEn);
+                      const reasonLabel = localizePauseReason(r, language);
                       return (
                         <TouchableOpacity
                           key={r.id}

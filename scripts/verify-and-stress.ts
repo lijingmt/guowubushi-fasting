@@ -8746,7 +8746,8 @@ async function main() {
 
     const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
     assert.ok(
-      settingsSrc.includes('tx(language, found.labelEn)'),
+      settingsSrc.includes('localizePauseReason(found, language)') ||
+        settingsSrc.includes('tx(language, found.labelEn)'),
       'SettingsScreen.tsx missing tx() wrapper on PAUSE_REASONS pause pass label'
     );
 
@@ -11090,7 +11091,8 @@ async function main() {
     assert.ok(
       welcomeSrc.includes('submittingRef') &&
       welcomeSrc.includes('isHant') &&
-      welcomeSrc.includes('tx(language, FASTING_TIERS[selectedTier].nameEn)') &&
+      (welcomeSrc.includes('localizeFastingTier(FASTING_TIERS[selectedTier], language)') ||
+        welcomeSrc.includes('tx(language, FASTING_TIERS[selectedTier].nameEn)')) &&
       welcomeSrc.includes('accessibilityLabel={curveSummaryLabel}'),
       'WelcomeScreen.tsx missing submittingRef double-submit guard, zh-Hant terms, translated Step 3 tier summary, or curve VoiceOver summary'
     );
@@ -11537,7 +11539,8 @@ async function main() {
     assert.ok(
       sundialSrc.includes('updatingRef') &&
       sundialSrc.includes('handleSelectTier(tierId)') &&
-      sundialSrc.includes('tx(language, FASTING_TIERS[recommendedTier].nameEn)') &&
+      (sundialSrc.includes('localizeFastingTier(FASTING_TIERS[recommendedTier], language)') ||
+        sundialSrc.includes('tx(language, FASTING_TIERS[recommendedTier].nameEn)')) &&
       sundialSrc.includes("'過午階梯'") &&
       unguardedCount(sundialSrc) === 0,
       'SundialCompassCard.tsx missing updatingRef, handleSelectTier wiring, translated recommendedTier, zh-Hant parity, or caught haptics'
@@ -37443,6 +37446,204 @@ async function main() {
       ]) {
         assert.strictEqual(physCardSrc.includes(staleCall), false, `PhysiologicalTimelineCard still calls ${staleCall}`);
       }
+    }
+  );
+
+  await runSection(
+    '711. Sprint 619 — Sundial Stages, Fasting Goals, Fasting Tiers & Pause Reasons Full 16-Locale + in-ID Localization',
+    () => {
+      const {
+        FASTING_GOALS,
+        FASTING_TIERS,
+        PAUSE_REASONS,
+        getPhysiologicalStage,
+      } = require('../src/utils/fastingRhythm');
+      const {
+        FASTING_GOAL_I18N,
+        FASTING_TIER_I18N,
+        PAUSE_REASON_I18N,
+        SUNDIAL_STAGE_I18N,
+        localizeFastingGoal,
+        localizeFastingTier,
+        localizePauseReason,
+        localizeSundialStage,
+        resolveFastingRhythmExtendedLocale,
+      } = require('../src/utils/fastingRhythmLocale');
+
+      const allLocales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const extLocales = [
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const ruRe = /[\u0400-\u04ff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+
+      const assertScript = (loc: string, val: string, label: string) => {
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `${label} empty for ${loc}`);
+        assert.strictEqual(/guowu/i.test(val), false, `${label} leaked Guowu brand in ${loc}: ${val}`);
+        if (loc === 'ja') assert.ok(jaKanaRe.test(val), `ja ${label} missing Kana: ${val}`);
+        else if (loc === 'ko') assert.ok(hangulRe.test(val) && !cjkRe.test(val), `ko ${label} invalid Hangul/CJK: ${val}`);
+        else if (loc === 'ru') assert.ok(ruRe.test(val), `ru ${label} missing Cyrillic: ${val}`);
+        else if (loc === 'ar') assert.ok(arRe.test(val), `ar ${label} missing Arabic: ${val}`);
+        else if (loc === 'hi') assert.ok(hiRe.test(val), `hi ${label} missing Devanagari: ${val}`);
+        else if (loc === 'th') assert.ok(thRe.test(val) && !cjkRe.test(val), `th ${label} invalid Thai/CJK: ${val}`);
+      };
+
+      assert.strictEqual(Object.keys(FASTING_GOAL_I18N).length, 12);
+      assert.strictEqual(Object.keys(FASTING_TIER_I18N).length, 12);
+      assert.strictEqual(Object.keys(PAUSE_REASON_I18N).length, 12);
+      assert.strictEqual(Object.keys(SUNDIAL_STAGE_I18N).length, 13);
+
+      // 1. Fasting Goals
+      for (const goal of FASTING_GOALS) {
+        const enOut = localizeFastingGoal(goal, 'en');
+        for (const loc of allLocales) {
+          const out = localizeFastingGoal(goal, loc);
+          assert.ok(out.title.trim().length > 0 && out.subtitle.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.title, enOut.title, `${loc}:${goal.id} title fell back to EN`);
+            assert.notStrictEqual(out.subtitle, enOut.subtitle, `${loc}:${goal.id} subtitle fell back to EN`);
+            assertScript(loc, out.title, `goal:${goal.id}:title`);
+            assertScript(loc, out.subtitle, `goal:${goal.id}:subtitle`);
+          }
+        }
+        assert.deepStrictEqual(localizeFastingGoal(goal, 'in-ID'), localizeFastingGoal(goal, 'id'));
+      }
+
+      // 2. Fasting Tiers
+      for (const tierId of Object.keys(FASTING_TIERS)) {
+        const tier = FASTING_TIERS[tierId];
+        const enOut = localizeFastingTier(tier, 'en');
+        for (const loc of allLocales) {
+          const out = localizeFastingTier(tier, loc);
+          assert.ok(out.name.trim().length > 0 && out.window.trim().length > 0 && out.desc.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.name, enOut.name, `${loc}:${tier.id} name fell back to EN`);
+            assert.notStrictEqual(out.window, enOut.window, `${loc}:${tier.id} window fell back to EN`);
+            assert.notStrictEqual(out.desc, enOut.desc, `${loc}:${tier.id} desc fell back to EN`);
+            assertScript(loc, out.name, `tier:${tier.id}:name`);
+            assertScript(loc, out.window, `tier:${tier.id}:window`);
+            assertScript(loc, out.desc, `tier:${tier.id}:desc`);
+          }
+        }
+        assert.deepStrictEqual(localizeFastingTier(tier, 'in-ID'), localizeFastingTier(tier, 'id'));
+      }
+
+      // 3. Pause Reasons
+      for (const reason of PAUSE_REASONS) {
+        const enOut = localizePauseReason(reason, 'en');
+        for (const loc of allLocales) {
+          const out = localizePauseReason(reason, loc);
+          assert.ok(out.trim().length > 0);
+          if ((extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out, enOut, `${loc}:${reason.id} fell back to EN`);
+            assertScript(loc, out, `pause:${reason.id}`);
+          }
+        }
+        assert.strictEqual(localizePauseReason(reason, 'in-ID'), localizePauseReason(reason, 'id'));
+      }
+
+      // 4. Sundial Stages (all 4 thresholds)
+      for (const hrs of [0, 6, 13, 18]) {
+        const st = getPhysiologicalStage(hrs);
+        const enOut = localizeSundialStage(st, 'en');
+        for (const loc of allLocales) {
+          const out = localizeSundialStage(st, loc);
+          assert.ok(out.short.trim().length > 0 && out.title.trim().length > 0 && out.detail.trim().length > 0);
+          if (loc === 'es' || (extLocales as readonly string[]).includes(loc)) {
+            assert.notStrictEqual(out.title, enOut.title, `${loc}:${st.id} title fell back to EN`);
+            assert.notStrictEqual(out.detail, enOut.detail, `${loc}:${st.id} detail fell back to EN`);
+            assertScript(loc, out.title, `stage:${st.id}:title`);
+            assertScript(loc, out.detail, `stage:${st.id}:detail`);
+          }
+        }
+        assert.deepStrictEqual(localizeSundialStage(st, 'in-ID'), localizeSundialStage(st, 'id'));
+      }
+
+      // BCP-47 variants & prototype safety
+      assert.strictEqual(resolveFastingRhythmExtendedLocale('es-MX'), null);
+      assert.strictEqual(resolveFastingRhythmExtendedLocale('ja-JP'), 'ja');
+      assert.strictEqual(resolveFastingRhythmExtendedLocale('ko-KR'), 'ko');
+      assert.strictEqual(resolveFastingRhythmExtendedLocale('pt-BR'), 'pt');
+      assert.strictEqual(resolveFastingRhythmExtendedLocale('in-ID'), 'id');
+      assert.strictEqual(localizeFastingGoal(FASTING_GOALS[0], 'zh-Hans-TW').title, '轻体减脂');
+      assert.strictEqual(localizeFastingGoal(FASTING_GOALS[0], 'zh-TW').title, '輕體減脂');
+      assert.strictEqual(
+        localizeFastingTier({ ...FASTING_TIERS.classic, id: '__proto__' as 'classic' }, 'ja').name,
+        FASTING_TIERS.classic.nameEn
+      );
+      assert.strictEqual(
+        localizePauseReason({ ...PAUSE_REASONS[0], id: 'constructor' as 'social' }, 'fr'),
+        PAUSE_REASONS[0].labelEn
+      );
+
+      // Static wiring checks on SundialCompassCard, WelcomeScreen, SettingsScreen
+      const sundialSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      const welcomeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/WelcomeScreen.tsx'),
+        'utf8'
+      );
+      const settingsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+
+      for (const fn of ['localizeFastingTier', 'localizePauseReason', 'localizeSundialStage']) {
+        assert.ok(sundialSrc.includes(fn), `SundialCompassCard missing ${fn}`);
+      }
+      assert.strictEqual(sundialSrc.includes('tx(language, rhythm.stage.shortEn)'), false);
+      assert.strictEqual(sundialSrc.includes('tx(language, rhythm.stage.titleEn)'), false);
+      assert.strictEqual(sundialSrc.includes('tx(language, rhythm.stage.detailEn)'), false);
+      assert.strictEqual(sundialSrc.includes('tx(language, r.labelEn)'), false);
+
+      for (const fn of ['localizeFastingGoal', 'localizeFastingTier']) {
+        assert.ok(welcomeSrc.includes(fn), `WelcomeScreen missing ${fn}`);
+      }
+      assert.strictEqual(welcomeSrc.includes('tx(language, goal.titleEn)'), false);
+      assert.strictEqual(welcomeSrc.includes('tx(language, tier.nameEn)'), false);
+
+      for (const fn of ['localizeFastingGoal', 'localizeFastingTier', 'localizePauseReason']) {
+        assert.ok(settingsSrc.includes(fn), `SettingsScreen missing ${fn}`);
+      }
+      assert.strictEqual(settingsSrc.includes('tx(language, currentGoal.titleEn)'), false);
+      assert.strictEqual(settingsSrc.includes('tx(language, currentTier.nameEn)'), false);
+      assert.strictEqual(settingsSrc.includes('tx(language, found.labelEn)'), false);
     }
   );
 
