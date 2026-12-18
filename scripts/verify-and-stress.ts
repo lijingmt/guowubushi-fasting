@@ -38357,6 +38357,200 @@ async function main() {
     }
   );
 
+  await runSection(
+    '723. Sprint 631 — Option A+ Sundial 1-Tap Start/Catch-Up & Auto Check-In on Fast Completion',
+    async () => {
+      const { computeCutoffStartEpochMs, shouldAutoCheckInOnFastComplete } = await import(
+        '../src/utils/fastingRhythm'
+      );
+      const { localizeSundialQuickActionCopy } = await import('../src/utils/fastingRhythmLocale');
+
+      // 1) computeCutoffStartEpochMs: same-day evening vs exact cutoff vs post-midnight rollback vs clamping
+      const evening = new Date(2026, 11, 18, 19, 30, 0, 0);
+      const eveningStart = new Date(computeCutoffStartEpochMs(evening, 13));
+      assert.strictEqual(eveningStart.getFullYear(), 2026);
+      assert.strictEqual(eveningStart.getMonth(), 11);
+      assert.strictEqual(eveningStart.getDate(), 18);
+      assert.strictEqual(eveningStart.getHours(), 13);
+      assert.strictEqual(eveningStart.getMinutes(), 0);
+
+      const exactCutoff = new Date(2026, 11, 18, 13, 0, 0, 0);
+      assert.strictEqual(computeCutoffStartEpochMs(exactCutoff, 13), exactCutoff.getTime());
+
+      const postMidnight = new Date(2026, 11, 19, 4, 15, 0, 0);
+      const rolledBack = new Date(computeCutoffStartEpochMs(postMidnight, 13));
+      assert.strictEqual(rolledBack.getDate(), 18);
+      assert.strictEqual(rolledBack.getHours(), 13);
+
+      assert.strictEqual(new Date(computeCutoffStartEpochMs(evening, -5)).getHours(), 0);
+      assert.strictEqual(new Date(computeCutoffStartEpochMs(evening, 29)).getHours(), 23);
+      assert.strictEqual(Number.isFinite(computeCutoffStartEpochMs(new Date(Number.NaN), 13)), true);
+
+      // 2) shouldAutoCheckInOnFastComplete thresholds & non-overwrite guard
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: 16,
+          targetDurationHours: 16,
+          alreadyCheckedCompletedToday: false,
+        }),
+        true
+      );
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: 12,
+          targetDurationHours: 16,
+          alreadyCheckedCompletedToday: false,
+        }),
+        true
+      );
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: 10.5,
+          targetDurationHours: 12,
+          alreadyCheckedCompletedToday: false,
+        }),
+        true
+      );
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: 5,
+          targetDurationHours: 16,
+          alreadyCheckedCompletedToday: false,
+        }),
+        false
+      );
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: 8,
+          targetDurationHours: 8,
+          alreadyCheckedCompletedToday: false,
+        }),
+        false
+      );
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: 0,
+          targetDurationHours: 16,
+          alreadyCheckedCompletedToday: false,
+        }),
+        false
+      );
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: Number.NaN,
+          targetDurationHours: 16,
+          alreadyCheckedCompletedToday: false,
+        }),
+        false
+      );
+      assert.strictEqual(
+        shouldAutoCheckInOnFastComplete({
+          elapsedHours: 16,
+          targetDurationHours: 16,
+          alreadyCheckedCompletedToday: true,
+        }),
+        false
+      );
+
+      // 3) 16-locale + in-ID + zh-Hans-TW parity for localizeSundialQuickActionCopy
+      const locales = [
+        'zh-CN',
+        'zh-TW',
+        'zh-Hans-TW',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+        'in-ID',
+      ];
+      for (const loc of locales) {
+        const copy = localizeSundialQuickActionCopy(loc, '13:00', 16);
+        const samples = [
+          copy.dialNotStartedTag,
+          copy.dialRhythmRefSub,
+          copy.stagePrefixActive,
+          copy.stagePrefixRef,
+          copy.startFromCutoffBtn,
+          copy.startNowShortBtn,
+          copy.startFromEatingBtn,
+          copy.endFastBtn,
+          copy.endFastAlertTitle,
+          copy.endFastConfirmComplete,
+          copy.endFastConfirmCancel,
+          copy.endFastKeepGoing,
+          copy.formatEndAlertBodyAuto('14h'),
+          copy.formatEndAlertBodyShort('5h'),
+          copy.formatAutoCheckInNote(16),
+        ];
+        for (const text of samples) {
+          assert.ok(text.trim().length > 0, `Empty quick-action copy for ${loc}`);
+          assert.strictEqual(text.includes('{0}'), false, `Unreplaced {0} for ${loc}: ${text}`);
+          assert.strictEqual(/guowu/i.test(text), false, `Guowu brand leak for ${loc}: ${text}`);
+          if (loc === 'ja') {
+            assert.ok(/[\u3040-\u30ff]/.test(text), `ja quick-action text missing Kana: ${text}`);
+          }
+          if (loc === 'ko') {
+            assert.ok(/[\uac00-\ud7af]/.test(text), `ko quick-action text missing Hangul: ${text}`);
+            assert.strictEqual(/[\u4e00-\u9fff]/.test(text), false, `ko text leaked CJK: ${text}`);
+          }
+        }
+        assert.ok(copy.startFromCutoffBtn.includes('13:00'), `${loc} missing cutoffLabel in startFromCutoffBtn`);
+      }
+
+      const zhSimp = localizeSundialQuickActionCopy('zh-CN', '13:00', 16);
+      const zhHant = localizeSundialQuickActionCopy('zh-TW', '13:00', 16);
+      const zhHansTw = localizeSundialQuickActionCopy('zh-Hans-TW', '13:00', 16);
+      assert.strictEqual(zhHansTw.dialNotStartedTag, zhSimp.dialNotStartedTag);
+      assert.notStrictEqual(zhHant.dialNotStartedTag, zhSimp.dialNotStartedTag);
+
+      // 4) Static wiring in AppContext.tsx and SundialCompassCard.tsx
+      const appCtxSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/context/AppContext.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        appCtxSrc.includes('startFastingSession = async (durationHours: number, customStartTimeMs?: number)') &&
+          appCtxSrc.includes('shouldAutoCheckInOnFastComplete') &&
+          appCtxSrc.includes('await dailyCheckIn(true, autoCheckInNote)') &&
+          appCtxSrc.includes('saveCheckInRecord(autoRecord)'),
+        'AppContext.tsx missing Option A+ catch-up or auto check-in wiring'
+      );
+      assert.ok(
+        appCtxSrc.indexOf('fastingActionLockRef.current = false;') <
+          appCtxSrc.indexOf('await dailyCheckIn(true, autoCheckInNote)'),
+        'completeFastingSession must release fastingActionLockRef before calling dailyCheckIn'
+      );
+
+      const sundialSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        sundialSrc.includes('computeCutoffStartEpochMs') &&
+          sundialSrc.includes('localizeSundialQuickActionCopy') &&
+          sundialSrc.includes('strokeOpacity={isReferenceFasting ? 0.45 : 1}') &&
+          sundialSrc.includes('handleQuickStartFromCutoff') &&
+          sundialSrc.includes('handleQuickStartNow') &&
+          sundialSrc.includes('handleQuickEndFast') &&
+          sundialSrc.includes('styles.quickBarRow') &&
+          sundialSrc.includes('Alert.alert('),
+        'SundialCompassCard.tsx missing Option A+ dial distinction or 1-tap control bar'
+      );
+      assert.strictEqual(/\bas\s+any\b/.test(sundialSrc), false, 'SundialCompassCard contains as any');
+      assert.strictEqual(/:\s*any\b/.test(sundialSrc), false, 'SundialCompassCard contains : any');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

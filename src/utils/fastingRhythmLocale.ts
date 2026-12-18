@@ -939,3 +939,356 @@ export function localizeSundialStage(
     detail: stage.detailEn,
   };
 }
+
+export interface SundialQuickActionCopy {
+  dialNotStartedTag: string;
+  dialRhythmRefSub: string;
+  stagePrefixActive: string;
+  stagePrefixRef: string;
+  startFromCutoffBtn: string;
+  startNowShortBtn: string;
+  startFromEatingBtn: string;
+  endFastBtn: string;
+  endFastAlertTitle: string;
+  endFastConfirmComplete: string;
+  endFastConfirmCancel: string;
+  endFastKeepGoing: string;
+  formatEndAlertBodyAuto: (elapsedLabel: string) => string;
+  formatEndAlertBodyShort: (elapsedLabel: string) => string;
+  formatAutoCheckInNote: (hours: number) => string;
+}
+
+interface SundialQuickActionTemplate {
+  dialNotStartedTag: string;
+  dialRhythmRefSub: string;
+  stagePrefixActive: string;
+  stagePrefixRef: string;
+  startFromCutoffTpl: string;
+  startNowShortBtn: string;
+  startFromEatingBtn: string;
+  endFastBtn: string;
+  endFastAlertTitle: string;
+  endFastConfirmComplete: string;
+  endFastConfirmCancel: string;
+  endFastKeepGoing: string;
+  endAlertBodyAutoTpl: string;
+  endAlertBodyShortTpl: string;
+  autoCheckInNoteTpl: string;
+}
+
+const SUNDIAL_QUICK_ACTION_DICT: Record<
+  'zh' | 'zh-Hant' | 'en' | 'es' | FastingRhythmExtendedLocale,
+  SundialQuickActionTemplate
+> = {
+  zh: {
+    dialNotStartedTag: '待开启',
+    dialRhythmRefSub: '节律参考',
+    stagePrefixActive: '计时中',
+    stagePrefixRef: '未开启参考',
+    startFromCutoffTpl: '▶ 开启过午 ({0}起算)',
+    startNowShortBtn: '此刻起计',
+    startFromEatingBtn: '▶ 午膳已毕 · 开启今日过午',
+    endFastBtn: '✓ 完成 / 收功本次过午',
+    endFastAlertTitle: '结束本次过午不食？',
+    endFastConfirmComplete: '完成并打卡',
+    endFastConfirmCancel: '取消计时',
+    endFastKeepGoing: '继续坚持',
+    endAlertBodyAutoTpl: '本次已坚持 {0}，达标后将自动为您记录今日过午打卡。',
+    endAlertBodyShortTpl: '本次已坚持 {0}（不足12h，不计入自动打卡）。可仅保存本次记录或取消。',
+    autoCheckInNoteTpl: '🍽️ 过午不食已完成（{0}小时自动打卡）',
+  },
+  'zh-Hant': {
+    dialNotStartedTag: '待開啟',
+    dialRhythmRefSub: '節律參考',
+    stagePrefixActive: '計時中',
+    stagePrefixRef: '未開啟參考',
+    startFromCutoffTpl: '▶ 開啟過午 ({0}起算)',
+    startNowShortBtn: '此刻起計',
+    startFromEatingBtn: '▶ 午膳已畢 · 開啟今日過午',
+    endFastBtn: '✓ 完成 / 收功本次過午',
+    endFastAlertTitle: '結束本次過午不食？',
+    endFastConfirmComplete: '完成並打卡',
+    endFastConfirmCancel: '取消計時',
+    endFastKeepGoing: '繼續堅持',
+    endAlertBodyAutoTpl: '本次已堅持 {0}，達標後將自動為您記錄今日過午打卡。',
+    endAlertBodyShortTpl: '本次已堅持 {0}（不足12h，不計入自動打卡）。可僅保存本次記錄或取消。',
+    autoCheckInNoteTpl: '🍽️ 過午不食已完成（{0}小時自動打卡）',
+  },
+  en: {
+    dialNotStartedTag: 'Not Started',
+    dialRhythmRefSub: 'Rhythm Ref',
+    stagePrefixActive: 'Live Fast',
+    stagePrefixRef: 'Preview',
+    startFromCutoffTpl: '▶ Start Fast (from {0})',
+    startNowShortBtn: 'Now',
+    startFromEatingBtn: '▶ Start Today’s Fast Now',
+    endFastBtn: '✓ Finish / End Fast',
+    endFastAlertTitle: 'Finish Fasting Session?',
+    endFastConfirmComplete: 'Finish & Log',
+    endFastConfirmCancel: 'Discard',
+    endFastKeepGoing: 'Keep Fasting',
+    endAlertBodyAutoTpl: 'You’ve fasted {0}. Finishing will also mark today’s Check-In Done.',
+    endAlertBodyShortTpl: 'You’ve fasted {0} (under 12h). Save this session or discard?',
+    autoCheckInNoteTpl: '🍽️ Fast completed ({0}h auto check-in)',
+  },
+  es: {
+    dialNotStartedTag: 'Sin Iniciar',
+    dialRhythmRefSub: 'Ref. Ritmo',
+    stagePrefixActive: 'En Curso',
+    stagePrefixRef: 'Vista Previa',
+    startFromCutoffTpl: '▶ Iniciar Ayuno ({0})',
+    startNowShortBtn: 'Ahora',
+    startFromEatingBtn: '▶ Iniciar Ayuno de Hoy',
+    endFastBtn: '✓ Terminar Ayuno',
+    endFastAlertTitle: '¿Finalizar sesión de ayuno?',
+    endFastConfirmComplete: 'Completar',
+    endFastConfirmCancel: 'Descartar',
+    endFastKeepGoing: 'Seguir',
+    endAlertBodyAutoTpl: 'Llevas {0} de ayuno. Al finalizar se marcará tu registro diario.',
+    endAlertBodyShortTpl: 'Llevas {0} (menos de 12h). ¿Guardar sesión o descartar?',
+    autoCheckInNoteTpl: '🍽️ Ayuno completado ({0}h registro automático)',
+  },
+  ja: {
+    dialNotStartedTag: '未スタート',
+    dialRhythmRefSub: 'リズム目安',
+    stagePrefixActive: 'タイマー中',
+    stagePrefixRef: '未開始の目安',
+    startFromCutoffTpl: '▶ 断食を開始 ({0}から)',
+    startNowShortBtn: '今から',
+    startFromEatingBtn: '▶ 食事を終えて断食開始',
+    endFastBtn: '✓ 今回の断食を終了',
+    endFastAlertTitle: '今回の断食を終了しますか？',
+    endFastConfirmComplete: '完了して記録',
+    endFastConfirmCancel: '破棄する',
+    endFastKeepGoing: '続ける',
+    endAlertBodyAutoTpl: '現在 {0} 経過しました。終了すると本日のチェックインも自動で記録されます。',
+    endAlertBodyShortTpl: '現在 {0}（12時間未満）。この記録を保存しますか、破棄しますか？',
+    autoCheckInNoteTpl: '🍽️ 断食完了（{0}時間の自動記録）',
+  },
+  ko: {
+    dialNotStartedTag: '시작 전',
+    dialRhythmRefSub: '리듬 참고',
+    stagePrefixActive: '진행 중',
+    stagePrefixRef: '예시 리듬',
+    startFromCutoffTpl: '▶ 단식 시작 ({0} 기준)',
+    startNowShortBtn: '지금부터',
+    startFromEatingBtn: '▶ 식사 마치고 단식 시작',
+    endFastBtn: '✓ 오늘 단식 마치기',
+    endFastAlertTitle: '이번 단식을 마칠까요?',
+    endFastConfirmComplete: '완료 및 기록',
+    endFastConfirmCancel: '취소',
+    endFastKeepGoing: '계속하기',
+    endAlertBodyAutoTpl: '지금까지 {0} 진행했습니다. 완료하면 오늘 출석 체크인도 자동 기록됩니다.',
+    endAlertBodyShortTpl: '지금까지 {0} 진행했습니다(12시간 미만). 세션을 저장할까요?',
+    autoCheckInNoteTpl: '🍽️ 단식 완료 ({0}시간 자동 체크인)',
+  },
+  fr: {
+    dialNotStartedTag: 'Non lancé',
+    dialRhythmRefSub: 'Réf. Rythme',
+    stagePrefixActive: 'En cours',
+    stagePrefixRef: 'Aperçu',
+    startFromCutoffTpl: '▶ Lancer (depuis {0})',
+    startNowShortBtn: 'Maint.',
+    startFromEatingBtn: '▶ Démarrer le jeûne du jour',
+    endFastBtn: '✓ Terminer le jeûne',
+    endFastAlertTitle: 'Terminer la session de jeûne ?',
+    endFastConfirmComplete: 'Valider',
+    endFastConfirmCancel: 'Annuler',
+    endFastKeepGoing: 'Continuer',
+    endAlertBodyAutoTpl: 'Vous jeûnez depuis {0}. La validation cochera automatiquement le suivi du jour.',
+    endAlertBodyShortTpl: 'Vous jeûnez depuis {0} (moins de 12h). Enregistrer ou annuler ?',
+    autoCheckInNoteTpl: '🍽️ Jeûne terminé ({0}h validé automatiquement)',
+  },
+  de: {
+    dialNotStartedTag: 'Nicht aktiv',
+    dialRhythmRefSub: 'Rhythmus-Info',
+    stagePrefixActive: 'Läuft',
+    stagePrefixRef: 'Vorschau',
+    startFromCutoffTpl: '▶ Starten (ab {0})',
+    startNowShortBtn: 'Jetzt',
+    startFromEatingBtn: '▶ Heutiges Fasten starten',
+    endFastBtn: '✓ Fasten beenden',
+    endFastAlertTitle: 'Fastensitzung beenden?',
+    endFastConfirmComplete: 'Abschließen',
+    endFastConfirmCancel: 'Verwerfen',
+    endFastKeepGoing: 'Weiterfasten',
+    endAlertBodyAutoTpl: 'Bisher {0} gefastet. Beim Abschließen wird der Tages-Check-in automatisch markiert.',
+    endAlertBodyShortTpl: 'Bisher {0} (unter 12 Std.). Sitzung speichern oder verwerfen?',
+    autoCheckInNoteTpl: '🍽️ Fasten beendet ({0} Std. Auto-Check-in)',
+  },
+  pt: {
+    dialNotStartedTag: 'Não iniciado',
+    dialRhythmRefSub: 'Ref. Ritmo',
+    stagePrefixActive: 'Em curso',
+    stagePrefixRef: 'Prévia',
+    startFromCutoffTpl: '▶ Iniciar (desde {0})',
+    startNowShortBtn: 'Agora',
+    startFromEatingBtn: '▶ Iniciar Jejum de Hoje',
+    endFastBtn: '✓ Concluir Jejum',
+    endFastAlertTitle: 'Encerrar sessão de jejum?',
+    endFastConfirmComplete: 'Concluir',
+    endFastConfirmCancel: 'Descartar',
+    endFastKeepGoing: 'Continuar',
+    endAlertBodyAutoTpl: 'Você jejuou {0}. Ao concluir, o check-in de hoje será marcado automaticamente.',
+    endAlertBodyShortTpl: 'Você jejuou {0} (menos de 12h). Salvar ou descartar?',
+    autoCheckInNoteTpl: '🍽️ Jejum concluído ({0}h check-in automático)',
+  },
+  it: {
+    dialNotStartedTag: 'Non avviato',
+    dialRhythmRefSub: 'Rif. Ritmo',
+    stagePrefixActive: 'In corso',
+    stagePrefixRef: 'Anteprima',
+    startFromCutoffTpl: '▶ Avvia (da {0})',
+    startNowShortBtn: 'Ora',
+    startFromEatingBtn: '▶ Avvia Digiuno di Oggi',
+    endFastBtn: '✓ Termina Digiuno',
+    endFastAlertTitle: 'Terminare la sessione?',
+    endFastConfirmComplete: 'Completa',
+    endFastConfirmCancel: 'Scarta',
+    endFastKeepGoing: 'Continua',
+    endAlertBodyAutoTpl: 'Hai digiunato {0}. Completando verrà registrato anche il check-in di oggi.',
+    endAlertBodyShortTpl: 'Hai digiunato {0} (sotto 12h). Salvare o scartare?',
+    autoCheckInNoteTpl: '🍽️ Digiuno completato ({0}h check-in automatico)',
+  },
+  ru: {
+    dialNotStartedTag: 'Не начато',
+    dialRhythmRefSub: 'Ориентир',
+    stagePrefixActive: 'Идёт пост',
+    stagePrefixRef: 'План дня',
+    startFromCutoffTpl: '▶ Начать пост (с {0})',
+    startNowShortBtn: 'Сейчас',
+    startFromEatingBtn: '▶ Начать пост на сегодня',
+    endFastBtn: '✓ Завершить пост',
+    endFastAlertTitle: 'Завершить сеанс поста?',
+    endFastConfirmComplete: 'Завершить',
+    endFastConfirmCancel: 'Сбросить',
+    endFastKeepGoing: 'Продолжить',
+    endAlertBodyAutoTpl: 'Прошло {0}. При завершении отметка дня зачтётся автоматически.',
+    endAlertBodyShortTpl: 'Прошло {0} (менее 12ч). Сохранить или сбросить?',
+    autoCheckInNoteTpl: '🍽️ Пост завершён ({0}ч автоотметка)',
+  },
+  ar: {
+    dialNotStartedTag: 'لم يبدأ',
+    dialRhythmRefSub: 'إرشاد الإيقاع',
+    stagePrefixActive: 'نشط الآن',
+    stagePrefixRef: 'معاينة',
+    startFromCutoffTpl: '▶ ابدأ الصيام (من {0})',
+    startNowShortBtn: 'الآن',
+    startFromEatingBtn: '▶ ابدأ صيام اليوم',
+    endFastBtn: '✓ إنهاء الصيام',
+    endFastAlertTitle: 'إنهاء جلسة الصيام؟',
+    endFastConfirmComplete: 'إتمام وتسجيل',
+    endFastConfirmCancel: 'إلغاء',
+    endFastKeepGoing: 'متابعة',
+    endAlertBodyAutoTpl: 'أتممت {0}. عند الإنهاء سيتم تسجيل الحضور اليومي تلقائياً.',
+    endAlertBodyShortTpl: 'أتممت {0} (أقل من 12س). هل تريد الحفظ أم الإلغاء؟',
+    autoCheckInNoteTpl: '🍽️ اكتمل الصيام ({0}س تسجيل تلقائي)',
+  },
+  hi: {
+    dialNotStartedTag: 'शुरू नहीं',
+    dialRhythmRefSub: 'लय संदर्भ',
+    stagePrefixActive: 'सक्रिय',
+    stagePrefixRef: 'पूर्वावलोकन',
+    startFromCutoffTpl: '▶ उपवास शुरू ({0} से)',
+    startNowShortBtn: 'अभी',
+    startFromEatingBtn: '▶ आज का उपवास शुरू करें',
+    endFastBtn: '✓ उपवास पूर्ण करें',
+    endFastAlertTitle: 'उपवास सत्र समाप्त करें?',
+    endFastConfirmComplete: 'पूर्ण व दर्ज करें',
+    endFastConfirmCancel: 'हटाएँ',
+    endFastKeepGoing: 'जारी रखें',
+    endAlertBodyAutoTpl: 'आपने {0} उपवास किया है। पूर्ण करने पर आज की उपस्थिति स्वतः दर्ज होगी।',
+    endAlertBodyShortTpl: 'आपने {0} उपवास किया है (12घं से कम)। सहेजें या हटाएँ?',
+    autoCheckInNoteTpl: '🍽️ उपवास पूर्ण ({0}घं स्वतः चेक-इन)',
+  },
+  th: {
+    dialNotStartedTag: 'ยังไม่เริ่ม',
+    dialRhythmRefSub: 'กรอบเวลาอ้างอิง',
+    stagePrefixActive: 'กำลังจับเวลา',
+    stagePrefixRef: 'ตัวอย่างรอบ',
+    startFromCutoffTpl: '▶ เริ่มอดอาหาร (นับจาก {0})',
+    startNowShortBtn: 'ตอนนี้',
+    startFromEatingBtn: '▶ เริ่มอดอาหารวันนี้',
+    endFastBtn: '✓ จบรอบอดอาหาร',
+    endFastAlertTitle: 'สิ้นสุดรอบการอดอาหารหรือไม่?',
+    endFastConfirmComplete: 'บันทึกผล',
+    endFastConfirmCancel: 'ยกเลิก',
+    endFastKeepGoing: 'ทำต่อ',
+    endAlertBodyAutoTpl: 'คุณอดอาหารมาแล้ว {0} เมื่อบันทึกจบระบบจะเช็กอินวันนี้ให้อัตโนมัติ',
+    endAlertBodyShortTpl: 'คุณอดอาหารมาแล้ว {0} (ยังไม่ถึง 12 ชม.) ต้องการบันทึกหรือยกเลิก?',
+    autoCheckInNoteTpl: '🍽️ อดอาหารสำเร็จ ({0} ชม. เช็กอินอัตโนมัติ)',
+  },
+  vi: {
+    dialNotStartedTag: 'Chưa bắt đầu',
+    dialRhythmRefSub: 'Tham chiếu',
+    stagePrefixActive: 'Đang chạy',
+    stagePrefixRef: 'Xem trước',
+    startFromCutoffTpl: '▶ Bắt đầu (từ {0})',
+    startNowShortBtn: 'Ngay',
+    startFromEatingBtn: '▶ Bắt đầu nhịn ăn hôm nay',
+    endFastBtn: '✓ Hoàn thành phiên',
+    endFastAlertTitle: 'Kết thúc phiên nhịn ăn?',
+    endFastConfirmComplete: 'Hoàn tất',
+    endFastConfirmCancel: 'Hủy bỏ',
+    endFastKeepGoing: 'Tiếp tục',
+    endAlertBodyAutoTpl: 'Bạn đã nhịn được {0}. Hoàn tất sẽ tự động điểm danh hôm nay.',
+    endAlertBodyShortTpl: 'Bạn đã nhịn được {0} (dưới 12g). Lưu lại hay hủy bỏ?',
+    autoCheckInNoteTpl: '🍽️ Hoàn thành nhịn ăn ({0}g tự động điểm danh)',
+  },
+  id: {
+    dialNotStartedTag: 'Belum Mulai',
+    dialRhythmRefSub: 'Info Ritme',
+    stagePrefixActive: 'Berjalan',
+    stagePrefixRef: 'Pratinjau',
+    startFromCutoffTpl: '▶ Mulai Puasa (dari {0})',
+    startNowShortBtn: 'Sekarang',
+    startFromEatingBtn: '▶ Mulai Puasa Hari Ini',
+    endFastBtn: '✓ Selesaikan Puasa',
+    endFastAlertTitle: 'Akhiri Sesi Puasa?',
+    endFastConfirmComplete: 'Selesaikan',
+    endFastConfirmCancel: 'Buang',
+    endFastKeepGoing: 'Lanjut',
+    endAlertBodyAutoTpl: 'Sudah berjalan {0}. Menyelesaikan otomatis menandai Check-In hari ini.',
+    endAlertBodyShortTpl: 'Sudah berjalan {0} (di bawah 12j). Simpan atau buang?',
+    autoCheckInNoteTpl: '🍽️ Puasa selesai ({0}j check-in otomatis)',
+  },
+};
+
+export function localizeSundialQuickActionCopy(
+  language: string | undefined,
+  cutoffLabel: string,
+  _targetHours: number
+): SundialQuickActionCopy {
+  let key: 'zh' | 'zh-Hant' | 'en' | 'es' | FastingRhythmExtendedLocale = 'en';
+  if (isTraditionalChineseLanguage(language)) {
+    key = 'zh-Hant';
+  } else if (isChineseLanguage(language)) {
+    key = 'zh';
+  } else if (isSpanishLanguage(language)) {
+    key = 'es';
+  } else {
+    const ext = resolveFastingRhythmExtendedLocale(language);
+    if (ext) key = ext;
+  }
+  const entry = SUNDIAL_QUICK_ACTION_DICT[key] || SUNDIAL_QUICK_ACTION_DICT.en;
+  return {
+    dialNotStartedTag: entry.dialNotStartedTag,
+    dialRhythmRefSub: entry.dialRhythmRefSub,
+    stagePrefixActive: entry.stagePrefixActive,
+    stagePrefixRef: entry.stagePrefixRef,
+    startFromCutoffBtn: entry.startFromCutoffTpl.replace('{0}', cutoffLabel),
+    startNowShortBtn: entry.startNowShortBtn,
+    startFromEatingBtn: entry.startFromEatingBtn,
+    endFastBtn: entry.endFastBtn,
+    endFastAlertTitle: entry.endFastAlertTitle,
+    endFastConfirmComplete: entry.endFastConfirmComplete,
+    endFastConfirmCancel: entry.endFastConfirmCancel,
+    endFastKeepGoing: entry.endFastKeepGoing,
+    formatEndAlertBodyAuto: (elapsedLabel: string) =>
+      entry.endAlertBodyAutoTpl.replace('{0}', elapsedLabel),
+    formatEndAlertBodyShort: (elapsedLabel: string) =>
+      entry.endAlertBodyShortTpl.replace('{0}', elapsedLabel),
+    formatAutoCheckInNote: (hours: number) =>
+      entry.autoCheckInNoteTpl.replace('{0}', String(hours)),
+  };
+}

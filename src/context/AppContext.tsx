@@ -57,8 +57,10 @@ import {
   computeFastingMilestoneTriggers,
   getChineseShichen,
   getProtectedDates,
+  shouldAutoCheckInOnFastComplete,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
+import { localizeSundialQuickActionCopy } from '../utils/fastingRhythmLocale';
 import { maybeRequestStoreReview } from '../services/storeReview';
 import {
   ensureAndroidNotificationChannel,
@@ -297,7 +299,7 @@ interface AppContextType {
   // 单次禁食
   activeFasting: ActiveFastingState | null;
   fastingSessions: FastingSession[];
-  startFastingSession: (durationHours: number) => Promise<void>;
+  startFastingSession: (durationHours: number, customStartTimeMs?: number) => Promise<void>;
   adjustActiveFastingStartTime: (newStartTime: number, newDurationHours?: number) => Promise<void>;
   updateFastingSessionTimes: (sessionId: string, newStartTime: number, newEndTime: number) => Promise<void>;
   logManualFastingSession: (startTime: number, endTime: number) => Promise<void>;
@@ -790,6 +792,52 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           await updateFastingSessionStatus(savedActiveFasting.sessionId, 'completed', savedActiveFasting.endTime);
           const updatedSessions = await getFastingSessions();
           setFastingSessions(updatedSessions);
+          try {
+            const elapsedHours =
+              Number.isFinite(savedActiveFasting.startTime) && Number.isFinite(savedActiveFasting.endTime)
+                ? Math.max(0, (savedActiveFasting.endTime - savedActiveFasting.startTime) / 3600_000)
+                : Number.isFinite(savedActiveFasting.durationHours)
+                ? savedActiveFasting.durationHours
+                : 0;
+            if (
+              shouldAutoCheckInOnFastComplete({
+                elapsedHours,
+                targetDurationHours: savedActiveFasting.durationHours,
+                alreadyCheckedCompletedToday: Boolean(todayRecord?.completed),
+              })
+            ) {
+              const roundedHours = Math.max(1, Math.round(elapsedHours));
+              const generatedNote = localizeSundialQuickActionCopy(
+                savedSettings.language,
+                '13:00',
+                savedActiveFasting.durationHours
+              ).formatAutoCheckInNote(roundedHours);
+              const combinedNotes = todayRecord?.notes
+                ? `${todayRecord.notes}\n${generatedNote}`
+                : generatedNote;
+              const autoRecord: DailyCheckIn = todayRecord
+                ? {
+                    ...todayRecord,
+                    completed: true,
+                    brokeAfterNoon: false,
+                    notes: combinedNotes,
+                    checkInTime: Date.now(),
+                  }
+                : {
+                    id: `checkin_${Date.now()}`,
+                    date: today,
+                    completed: true,
+                    brokeAfterNoon: false,
+                    checkInTime: Date.now(),
+                    notes: combinedNotes,
+                  };
+              await saveCheckInRecord(autoRecord);
+              setTodayCheckIn(autoRecord);
+              setHasCheckedToday(true);
+              const refreshedCheckIns = await getCheckInRecords();
+              setCheckInRecords(refreshedCheckIns);
+            }
+          } catch {}
         }
       } else {
         activeFastingRef.current = null;
@@ -1456,8 +1504,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await saveHealthSyncStatus(updated);
   };
 
-  // 开始单次禁食会话
-  const startFastingSession = async (durationHours: number) => {
+  // 开始单次禁食会话（支持从今日/昨日止食点起算回溯）
+  const startFastingSession = async (durationHours: number, customStartTimeMs?: number) => {
     if (fastingActionLockRef.current) return;
     fastingActionLockRef.current = true;
     try {
@@ -1465,18 +1513,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ? Math.max(1, Math.min(168, Math.round(durationHours * 10) / 10))
         : 16;
       const now = Date.now();
-      const endTime = now + safeDurationHours * 60 * 60 * 1000;
+      const hasValidCustomStart =
+        typeof customStartTimeMs === 'number' &&
+        Number.isFinite(customStartTimeMs) &&
+        customStartTimeMs <= now &&
+        customStartTimeMs >= now - 24 * 60 * 60 * 1000;
+      const startTime = hasValidCustomStart ? Math.floor(customStartTimeMs) : now;
+      const endTime = startTime + safeDurationHours * 60 * 60 * 1000;
       const sessionId = `fasting_${now}`;
-      const today = getLocalDateString();
+      const today = getLocalDateString(new Date(startTime));
 
       if (__DEV__) {
-        console.log('Starting fasting session:', { durationHours: safeDurationHours, startTime: now, endTime });
+        console.log('Starting fasting session:', { durationHours: safeDurationHours, startTime, endTime });
       }
 
       // 创建会话记录
       const session: FastingSession = {
         id: sessionId,
-        startTime: now,
+        startTime,
         endTime,
         durationHours: safeDurationHours,
         status: 'active',
@@ -1486,7 +1540,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // 创建活跃状态
       const activeState: ActiveFastingState = {
         sessionId,
-        startTime: now,
+        startTime,
         endTime,
         durationHours: safeDurationHours,
       };
@@ -1498,41 +1552,43 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // 调度完成通知
       if (settings.enableNotifications && Platform.OS !== 'web') {
         try {
-          const triggerDate = new Date(endTime);
-          if (__DEV__) {
-            console.log('Scheduling notification at:', triggerDate.toISOString());
-            console.log('Current time:', new Date().toISOString());
-          }
-
           await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
-          const channelId = await ensureAndroidNotificationChannel(language);
-          const identifier = await Notifications.scheduleNotificationAsync({
-            content: {
-              title:
-                isTraditionalChineseLanguage(language)
-                  ? '🎉 禁食結束！'
-                  : isChineseLanguage(language)
-                  ? '🎉 禁食结束！'
-                  : tx(language, 'Fasting Complete!'),
-              body:
-                isTraditionalChineseLanguage(language)
-                  ? `恭喜！你已完成${safeDurationHours}小時禁食`
-                  : isChineseLanguage(language)
-                  ? `恭喜！你已完成${safeDurationHours}小时禁食`
-                  : txf(language, "Congratulations! You've completed {0} hours of fasting", safeDurationHours),
-              sound: 'default',
-              priority: Notifications.AndroidNotificationPriority.HIGH,
-            },
-            trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.DATE,
-              date: triggerDate,
-              ...(channelId ? { channelId } : {}),
-            },
-          });
-          activeState.notificationId = identifier;
-          await saveActiveFastingState(activeState);
-          await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
-          await scheduleFastingMilestoneNotifications(now, safeDurationHours);
+          if (endTime > now) {
+            const triggerDate = new Date(endTime);
+            if (__DEV__) {
+              console.log('Scheduling notification at:', triggerDate.toISOString());
+              console.log('Current time:', new Date().toISOString());
+            }
+
+            const channelId = await ensureAndroidNotificationChannel(language);
+            const identifier = await Notifications.scheduleNotificationAsync({
+              content: {
+                title:
+                  isTraditionalChineseLanguage(language)
+                    ? '🎉 禁食結束！'
+                    : isChineseLanguage(language)
+                    ? '🎉 禁食结束！'
+                    : tx(language, 'Fasting Complete!'),
+                body:
+                  isTraditionalChineseLanguage(language)
+                    ? `恭喜！你已完成${safeDurationHours}小時禁食`
+                    : isChineseLanguage(language)
+                    ? `恭喜！你已完成${safeDurationHours}小时禁食`
+                    : txf(language, "Congratulations! You've completed {0} hours of fasting", safeDurationHours),
+                sound: 'default',
+                priority: Notifications.AndroidNotificationPriority.HIGH,
+              },
+              trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: triggerDate,
+                ...(channelId ? { channelId } : {}),
+              },
+            });
+            activeState.notificationId = identifier;
+            await saveActiveFastingState(activeState);
+            await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
+          }
+          await scheduleFastingMilestoneNotifications(startTime, safeDurationHours);
         } catch (error) {
           if (__DEV__) console.error('Error scheduling notification:', error);
         }
@@ -1580,11 +1636,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  // 完成禁食会话
+  // 完成禁食会话（达标自动联动今日过午不食打卡）
   const completeFastingSession = async () => {
     const currentActive = activeFastingRef.current;
     if (!currentActive || fastingActionLockRef.current) return;
     fastingActionLockRef.current = true;
+    let autoCheckInNote: string | null = null;
     try {
       const elapsedHours = Number.isFinite(currentActive.startTime)
         ? Math.max(0, (Date.now() - currentActive.startTime) / 3600_000)
@@ -1649,8 +1706,37 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setActiveFasting(null);
       const updatedSessions = await getFastingSessions();
       setFastingSessions(updatedSessions);
+
+      try {
+        const today = getLocalDateString();
+        const existingRecords = await getCheckInRecords();
+        const existingToday = existingRecords.find((r) => r.date === today);
+        if (
+          shouldAutoCheckInOnFastComplete({
+            elapsedHours,
+            targetDurationHours: currentActive.durationHours,
+            alreadyCheckedCompletedToday: Boolean(existingToday?.completed),
+          })
+        ) {
+          const roundedHours = Math.max(1, Math.round(elapsedHours));
+          const generatedNote = localizeSundialQuickActionCopy(
+            language,
+            '13:00',
+            currentActive.durationHours
+          ).formatAutoCheckInNote(roundedHours);
+          autoCheckInNote = existingToday?.notes
+            ? `${existingToday.notes}\n${generatedNote}`
+            : generatedNote;
+        }
+      } catch {}
     } finally {
       fastingActionLockRef.current = false;
+    }
+
+    if (autoCheckInNote) {
+      try {
+        await dailyCheckIn(true, autoCheckInNote);
+      } catch {}
     }
   };
 

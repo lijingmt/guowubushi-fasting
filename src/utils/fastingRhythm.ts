@@ -1628,3 +1628,51 @@ export function localizeThirdTabMode(
     ? dict[modeId]
     : THIRD_TAB_MODE_I18N.en.auto;
 }
+
+/**
+ * Resolves the most recent occurrence of `cutoffHour`:00 at or before `now`
+ * so late-evening or post-midnight "catch-up from cutoff" starts anchor
+ * cleanly to today's (or yesterday's) cutoff hour.
+ */
+export function computeCutoffStartEpochMs(now: Date, cutoffHour: number): number {
+  const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
+  const safeCutoff = Number.isFinite(cutoffHour)
+    ? Math.max(0, Math.min(23, Math.floor(cutoffHour)))
+    : 13;
+  const candidate = new Date(
+    safeNow.getFullYear(),
+    safeNow.getMonth(),
+    safeNow.getDate(),
+    safeCutoff,
+    0,
+    0,
+    0
+  );
+  if (candidate.getTime() > safeNow.getTime()) {
+    candidate.setDate(candidate.getDate() - 1);
+  }
+  return candidate.getTime();
+}
+
+/**
+ * Determines whether finishing an active fasting session should automatically
+ * mark today's 「过午不食」 daily check-in as completed without overwriting an
+ * already-completed check-in.
+ */
+export function shouldAutoCheckInOnFastComplete(params: {
+  elapsedHours: number;
+  targetDurationHours: number;
+  alreadyCheckedCompletedToday: boolean;
+}): boolean {
+  if (params.alreadyCheckedCompletedToday) return false;
+  if (!Number.isFinite(params.elapsedHours) || params.elapsedHours <= 0) return false;
+  if (params.elapsedHours >= 12) return true;
+  if (
+    Number.isFinite(params.targetDurationHours) &&
+    params.targetDurationHours >= 10 &&
+    params.elapsedHours >= params.targetDurationHours * 0.85
+  ) {
+    return true;
+  }
+  return false;
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import {
   FASTING_TIERS,
   PAUSE_REASONS,
   PHYSIOLOGICAL_STAGE_GUIDES,
+  computeCutoffStartEpochMs,
   formatMinutesHm,
   getEffectiveDaySchedule,
   getRecommendedTier,
@@ -19,11 +20,13 @@ import {
   localizeCompactWeekday,
   localizePhysiologicalStageShort,
   localizeWeeklyRestShort,
+  shouldAutoCheckInOnFastComplete,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import {
   localizeFastingTier,
   localizePauseReason,
+  localizeSundialQuickActionCopy,
   localizeSundialStage,
 } from '../utils/fastingRhythmLocale';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
@@ -79,6 +82,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     canActivatePausePassThisMonth,
     recordPausePassUsage,
     openProStore,
+    startFastingSession,
+    completeFastingSession,
+    cancelFastingSession,
   } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -143,6 +149,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
   const recommendedTier = getRecommendedTier(stats.completedDays);
   const localizedStage = localizeSundialStage(rhythm.stage, language);
   const localizedRecommendedTier = localizeFastingTier(FASTING_TIERS[recommendedTier], language);
+  const isReferenceFasting = !rhythm.hasActiveTimer && rhythm.mode === 'fasting';
+  const cutoffLabel = formatClockHour(rhythm.tier.cutoffHour, isZh, !isZh);
+  const quickActionCopy = localizeSundialQuickActionCopy(language, cutoffLabel, rhythm.tier.fastingHours);
 
   const size = rl.isNarrowCover ? rs(100) : rs(126);
   const strokeWidth = rl.isNarrowCover ? rs(8.5) : rs(10);
@@ -242,6 +251,98 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     }
   };
 
+  const handleQuickStartFromCutoff = async () => {
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      const startMs = computeCutoffStartEpochMs(new Date(), rhythm.tier.cutoffHour);
+      await startFastingSession(rhythm.tier.fastingHours, startMs);
+      if (isMountedRef.current) setNow(new Date());
+    } catch {
+      /* ignore storage errors */
+    } finally {
+      updatingRef.current = false;
+    }
+  };
+
+  const handleQuickStartNow = async () => {
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      await startFastingSession(rhythm.tier.fastingHours);
+      if (isMountedRef.current) setNow(new Date());
+    } catch {
+      /* ignore storage errors */
+    } finally {
+      updatingRef.current = false;
+    }
+  };
+
+  const handleQuickCompleteFast = async () => {
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    try {
+      await completeFastingSession();
+      if (isMountedRef.current) setNow(new Date());
+    } catch {
+      /* ignore storage errors */
+    } finally {
+      updatingRef.current = false;
+    }
+  };
+
+  const handleQuickCancelFast = async () => {
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+    void Haptics.selectionAsync().catch(() => {});
+    try {
+      await cancelFastingSession();
+      if (isMountedRef.current) setNow(new Date());
+    } catch {
+      /* ignore storage errors */
+    } finally {
+      updatingRef.current = false;
+    }
+  };
+
+  const handleQuickEndFast = () => {
+    if (updatingRef.current || !activeFasting) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const elapsedMinutes = Math.max(0, Math.round((Date.now() - activeFasting.startTime) / 60_000));
+    const elapsedHours = elapsedMinutes / 60;
+    const elapsedLabel = formatMinutesHm(elapsedMinutes, isZh);
+    const qualifiesAutoCheckIn = shouldAutoCheckInOnFastComplete({
+      elapsedHours,
+      targetDurationHours: activeFasting.durationHours,
+      alreadyCheckedCompletedToday: false,
+    });
+    const body = qualifiesAutoCheckIn
+      ? quickActionCopy.formatEndAlertBodyAuto(elapsedLabel)
+      : quickActionCopy.formatEndAlertBodyShort(elapsedLabel);
+    Alert.alert(quickActionCopy.endFastAlertTitle, body, [
+      {
+        text: quickActionCopy.endFastKeepGoing,
+        style: 'cancel',
+      },
+      {
+        text: quickActionCopy.endFastConfirmCancel,
+        style: 'destructive',
+        onPress: () => {
+          void handleQuickCancelFast();
+        },
+      },
+      {
+        text: quickActionCopy.endFastConfirmComplete,
+        onPress: () => {
+          void handleQuickCompleteFast();
+        },
+      },
+    ]);
+  };
+
   const pauseMeta = PAUSE_REASONS.find((r) => r.id === daySchedule.pauseReason);
 
   return (
@@ -319,6 +420,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                 cy={size / 2}
                 r={radius}
                 stroke={ringColor}
+                strokeOpacity={isReferenceFasting ? 0.45 : 1}
                 strokeWidth={strokeWidth}
                 fill="none"
                 strokeDasharray={`${circumference}`}
@@ -331,7 +433,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
               <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.dialTag, { color: colors.textSecondary }]}>
                 {rhythm.mode === 'eating'
                   ? isZh ? (isHant ? '進食窗口' : '进食窗口') : isEs ? 'Comiendo' : tx(language, "Eating")
-                  : isZh ? (isHant ? '淨空輕斷' : '净空轻断') : isEs ? 'Ayunando' : tx(language, "Fasting")}
+                  : rhythm.hasActiveTimer
+                  ? isZh ? (isHant ? '淨空輕斷' : '净空轻断') : isEs ? 'Ayunando' : tx(language, "Fasting")
+                  : quickActionCopy.dialNotStartedTag}
               </Text>
               <Text
                 numberOfLines={1}
@@ -357,14 +461,20 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                     : isEs
                     ? `quedan ${formatMinutesHm(rhythm.countdownMinutes, false)}`
                     : txf(language, "{0} left", formatMinutesHm(rhythm.countdownMinutes, false))
-                  : localizedStage.short}
+                  : quickActionCopy.dialRhythmRefSub}
               </Text>
             </View>
           </View>
 
           <View style={styles.infoCol}>
-            <Text style={[styles.stageLabel, { color: colors.primary }]}>
-              {isZh ? `${isHant ? '當前節律' : '当前节律'} · ${localizedStage.title}` : isEs ? `Fase · ${localizedStage.title}` : txf(language, "Phase · {0}", localizedStage.title)}
+            <Text style={[styles.stageLabel, { color: rhythm.hasActiveTimer ? colors.primary : colors.textSecondary }]}>
+              {rhythm.mode === 'fasting'
+                ? `${rhythm.hasActiveTimer ? quickActionCopy.stagePrefixActive : quickActionCopy.stagePrefixRef} · ${localizedStage.title}`
+                : isZh
+                ? `${isHant ? '當前節律' : '当前节律'} · ${localizedStage.title}`
+                : isEs
+                ? `Fase · ${localizedStage.title}`
+                : txf(language, "Phase · {0}", localizedStage.title)}
             </Text>
             <Text style={[styles.stageDetail, { color: colors.textSecondary }]} numberOfLines={3}>
               {rhythm.mode === 'eating'
@@ -421,6 +531,70 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
             </View>
           </View>
         </View>
+
+        {daySchedule.status === 'active' && (
+          <View style={styles.quickBarRow}>
+            {rhythm.hasActiveTimer ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={quickActionCopy.endFastBtn}
+                style={[styles.quickPrimaryBtn, { backgroundColor: colors.primary }]}
+                onPress={handleQuickEndFast}
+              >
+                <Text style={styles.quickPrimaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {quickActionCopy.endFastBtn}
+                </Text>
+              </TouchableOpacity>
+            ) : rhythm.mode === 'fasting' ? (
+              <>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={quickActionCopy.startFromCutoffBtn}
+                  style={[styles.quickPrimaryBtn, { flex: 2, backgroundColor: colors.primary }]}
+                  onPress={() => {
+                    void handleQuickStartFromCutoff();
+                  }}
+                >
+                  <Text style={styles.quickPrimaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
+                    {quickActionCopy.startFromCutoffBtn}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={quickActionCopy.startNowShortBtn}
+                  style={[
+                    styles.quickSecondaryBtn,
+                    {
+                      flex: 1,
+                      borderColor: colors.primary,
+                      backgroundColor: safeHexAlpha(colors.primary, '12', '#2E7D5E'),
+                    },
+                  ]}
+                  onPress={() => {
+                    void handleQuickStartNow();
+                  }}
+                >
+                  <Text style={[styles.quickSecondaryBtnText, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {quickActionCopy.startNowShortBtn}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={quickActionCopy.startFromEatingBtn}
+                style={[styles.quickPrimaryBtn, { backgroundColor: colors.primary }]}
+                onPress={() => {
+                  void handleQuickStartNow();
+                }}
+              >
+                <Text style={styles.quickPrimaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {quickActionCopy.startFromEatingBtn}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
 
         <View accessibilityRole="tablist" style={styles.stageTrackRow}>
           {STAGE_ORDER.map((item, idx) => {
@@ -1240,6 +1414,36 @@ const styles = StyleSheet.create({
   },
   rescueBtnText: {
     fontSize: fs(11),
+    fontWeight: '700',
+  },
+  quickBarRow: {
+    flexDirection: 'row',
+    gap: rs(8),
+    marginTop: vs(12),
+  },
+  quickPrimaryBtn: {
+    flex: 1,
+    paddingVertical: vs(10),
+    paddingHorizontal: rs(12),
+    borderRadius: rs(12),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickPrimaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: fs(13),
+    fontWeight: '800',
+  },
+  quickSecondaryBtn: {
+    paddingVertical: vs(10),
+    paddingHorizontal: rs(10),
+    borderRadius: rs(12),
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickSecondaryBtnText: {
+    fontSize: fs(12.5),
     fontWeight: '700',
   },
   stageTrackRow: {
