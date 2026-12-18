@@ -115,7 +115,7 @@ struct MeditationSetupView: View {
 
             VStack(spacing: 1) {
               HStack(spacing: 3) {
-                Text(WatchTimeFormatter.durationChip(selectedDuration, zh: zh, isHant: isHant))
+                Text(WatchTimeFormatter.durationChip(selectedDuration, zh: zh, isHant: isHant, language: sessionManager.state.language))
                   .font(.system(size: 20, weight: .bold, design: .rounded))
                   .monospacedDigit()
                   .foregroundColor(selectedMode.accentColor)

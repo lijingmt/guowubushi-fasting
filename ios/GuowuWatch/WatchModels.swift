@@ -97,6 +97,48 @@ struct CantongqiWatchHour: Codable, Identifiable, Equatable {
     return lines
   }
 
+  func scrollingLines(_ zh: Bool, isHant: Bool = false, language: String) -> [(tag: String, body: String)] {
+    if zh { return scrollingLines(true, isHant: isHant) }
+    let l10n = WatchStageAndBackdropLocalizedCopy.forLanguage(language)
+    var lines: [(String, String)] = []
+    lines.append((
+      "\(shichenName(false)) · \(keText(false))",
+      "\(hexagramSymbol) \(hexagramName(false))"
+    ))
+    let quote = classicQuoteText(false)
+    if !quote.isEmpty {
+      lines.append((l10n.tagVerse, quote))
+    }
+    let hf = heartFireText(false)
+    if !hf.isEmpty {
+      lines.append((l10n.tagHeart, hf))
+    }
+    let kw = kidneyWaterText(false)
+    if !kw.isEmpty {
+      lines.append((l10n.tagVital, kw))
+    }
+    let act = hourlyActionText(false)
+    if !act.isEmpty {
+      lines.append((l10n.tagHourly, act))
+    }
+    lines.append((l10n.tagPosture, postureText(false)))
+    lines.append((l10n.tagBreath, breathText(false)))
+    lines.append((l10n.tagMind, mindText(false)))
+    let summary = practiceSummaryText(false)
+    if !summary.isEmpty {
+      lines.append((l10n.tagFire, summary))
+    }
+    let bridge = modernBridgeText(false)
+    if !bridge.isEmpty {
+      lines.append((l10n.tagModern, bridge))
+    }
+    for (i, st) in steps(false).enumerated() {
+      lines.append(("\(l10n.tagStepPrefix) \(i + 1)", st))
+    }
+    lines.append((l10n.tagCaution, tabooText(false)))
+    return lines
+  }
+
   func suitabilityLabel(_ zh: Bool, isHant: Bool = false, language: String? = nil) -> String {
     if zh {
       switch suitability {
@@ -513,15 +555,16 @@ struct WatchState: Codable, Equatable {
       let progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
       let safeElapsed = elapsed.isFinite ? min(elapsed, 365 * 86400.0) : 0.0
       let safeRemaining = remaining.isFinite ? min(remaining, 365 * 86400.0) : 0.0
-      return (false, progress, Int(safeRemaining), Int(safeElapsed), isHant ? "進食視窗" : "进食窗口", "Eating Window")
+      return (false, progress, Int(safeRemaining), Int(safeElapsed), isHant ? "進食視窗" : "进食窗口", WatchStageAndBackdropLocalizedCopy.forLanguage(self.language).eatingWindow)
     }
   }
 
   private func physiologicalStage(fastingHours: Double) -> (String, String) {
-    if fastingHours < 4 { return ("消化平息期", "Digestive Rest") }
-    if fastingHours < 10 { return (isHant ? "糖原轉化期" : "糖原转化期", "Glycogen Shift") }
-    if fastingHours < 14 { return (isHant ? "燃脂啟動期" : "燃脂启动期", "Fat Burn Active") }
-    return ("深度自噬期", "Deep Renewal")
+    let l10n = WatchStageAndBackdropLocalizedCopy.forLanguage(self.language)
+    if fastingHours < 4 { return ("消化平息期", l10n.digestiveRest) }
+    if fastingHours < 10 { return (isHant ? "糖原轉化期" : "糖原转化期", l10n.glycogenShift) }
+    if fastingHours < 14 { return (isHant ? "燃脂啟動期" : "燃脂启动期", l10n.fatBurnActive) }
+    return ("深度自噬期", l10n.deepRenewal)
   }
 }
 
@@ -547,6 +590,18 @@ enum WatchTimeFormatter {
     return isHant ? "\(m)分鐘" : (zh ? "\(m)分钟" : "\(m)m")
   }
 
+  static func hmShort(_ totalSeconds: Int, zh: Bool, isHant: Bool = false, language: String) -> String {
+    if zh { return hmShort(totalSeconds, zh: true, isHant: isHant) }
+    let l10n = WatchStageAndBackdropLocalizedCopy.forLanguage(language)
+    let safeSec = max(0, totalSeconds)
+    let mTotal = max(1, (safeSec + 59) / 60)
+    let h = mTotal / 60
+    let m = mTotal % 60
+    if h > 0 && m > 0 { return "\(h)\(l10n.hShort) \(m)\(l10n.mShort)" }
+    if h > 0 { return "\(h)\(l10n.hShort)" }
+    return "\(m)\(l10n.mShort)"
+  }
+
   static func durationChip(_ minutes: Int, zh: Bool, isHant: Bool = false) -> String {
     if minutes >= 60 {
       let h = minutes / 60
@@ -555,6 +610,18 @@ enum WatchTimeFormatter {
       return zh ? "\(h)h \(rem)m" : "\(h)h \(rem)m"
     }
     return isHant ? "\(minutes) 分鐘" : (zh ? "\(minutes) 分钟" : "\(minutes) min")
+  }
+
+  static func durationChip(_ minutes: Int, zh: Bool, isHant: Bool = false, language: String) -> String {
+    if zh { return durationChip(minutes, zh: true, isHant: isHant) }
+    let l10n = WatchStageAndBackdropLocalizedCopy.forLanguage(language)
+    if minutes >= 60 {
+      let h = minutes / 60
+      let rem = minutes % 60
+      if rem == 0 { return "\(h) \(l10n.hrWord)" }
+      return "\(h)\(l10n.hShort) \(rem)\(l10n.mShort)"
+    }
+    return "\(minutes) \(l10n.minWord)"
   }
 }
 
@@ -1589,6 +1656,358 @@ struct WatchCatalogLocalizedCopy {
         soundAmitabha: "Amitabha Chant",
         soundBellOnly: "Bell Only",
         soundSilent: "Silent (Haptic)"
+      )
+    }
+  }
+}
+
+struct WatchStageAndBackdropLocalizedCopy {
+  let eatingWindow: String
+  let digestiveRest: String
+  let glycogenShift: String
+  let fatBurnActive: String
+  let deepRenewal: String
+  let tagVerse: String
+  let tagHeart: String
+  let tagVital: String
+  let tagHourly: String
+  let tagPosture: String
+  let tagBreath: String
+  let tagMind: String
+  let tagFire: String
+  let tagModern: String
+  let tagStepPrefix: String
+  let tagCaution: String
+  let hShort: String
+  let mShort: String
+  let hrWord: String
+  let minWord: String
+
+  static func forLanguage(_ raw: String) -> WatchStageAndBackdropLocalizedCopy {
+    let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    let base = norm.split(separator: "-").first.map(String.init) ?? norm
+    switch base {
+    case "ja":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "食事の時間",
+        digestiveRest: "消化休息タイム",
+        glycogenShift: "糖原からの切替",
+        fatBurnActive: "脂肪燃焼スタート",
+        deepRenewal: "深い再生タイム",
+        tagVerse: "参同契の経文",
+        tagHeart: "心火の調候",
+        tagVital: "腎水の養い",
+        tagHourly: "この時の修行",
+        tagPosture: "姿勢を整える",
+        tagBreath: "穏やかな呼吸",
+        tagMind: "静観の心法",
+        tagFire: "火候の総論",
+        tagModern: "現代の身心",
+        tagStepPrefix: "ステップ",
+        tagCaution: "禁忌と心得",
+        hShort: "時間",
+        mShort: "分",
+        hrWord: "時間",
+        minWord: "分"
+      )
+    case "ko":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "식사 시간",
+        digestiveRest: "소화 휴식기",
+        glycogenShift: "글리코겐 전환기",
+        fatBurnActive: "지방 연소 활성",
+        deepRenewal: "깊은 자가포식",
+        tagVerse: "참동계 원문",
+        tagHeart: "심화 조절",
+        tagVital: "신수 자양",
+        tagHourly: "이 시간 수행",
+        tagPosture: "자세 바르게",
+        tagBreath: "부드러운 호흡",
+        tagMind: "고요한 마음",
+        tagFire: "화후 총론",
+        tagModern: "현대 심신관",
+        tagStepPrefix: "단계",
+        tagCaution: "주의 사항",
+        hShort: "시간",
+        mShort: "분",
+        hrWord: "시간",
+        minWord: "분"
+      )
+    case "es":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Ventana de Comida",
+        digestiveRest: "Reposo Digestivo",
+        glycogenShift: "Cambio de Glucógeno",
+        fatBurnActive: "Quema de Grasa",
+        deepRenewal: "Renovación Profunda",
+        tagVerse: "VERSO CANTONGQI",
+        tagHeart: "CALMA DEL CORAZÓN",
+        tagVital: "RAÍZ VITAL",
+        tagHourly: "GUÍA HORARIA",
+        tagPosture: "POSTURA",
+        tagBreath: "RESPIRACIÓN",
+        tagMind: "MÉTODO MENTAL",
+        tagFire: "RITMO DEL FUEGO",
+        tagModern: "VISIÓN MODERNA",
+        tagStepPrefix: "PASO",
+        tagCaution: "PRECAUCIÓN",
+        hShort: "h",
+        mShort: "min",
+        hrWord: "h",
+        minWord: "min"
+      )
+    case "fr":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Fenêtre de Repas",
+        digestiveRest: "Repos Digestif",
+        glycogenShift: "Bascul. Glycogène",
+        fatBurnActive: "Combustion Active",
+        deepRenewal: "Renouveau Profond",
+        tagVerse: "VERSET CANTONGQI",
+        tagHeart: "CALME DU CŒUR",
+        tagVital: "RACINE VITALE",
+        tagHourly: "CONSEIL HORAIRE",
+        tagPosture: "POSTURE",
+        tagBreath: "RESPIRATION",
+        tagMind: "MÉTHODE MENTALE",
+        tagFire: "TEMPO DU FEU",
+        tagModern: "VUE MODERNE",
+        tagStepPrefix: "ÉTAPE",
+        tagCaution: "PRUDENCE",
+        hShort: "h",
+        mShort: "min",
+        hrWord: "h",
+        minWord: "min"
+      )
+    case "de":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Essensfenster",
+        digestiveRest: "Verdauungsruhe",
+        glycogenShift: "Glykogen-Wechsel",
+        fatBurnActive: "Fettverbrennung",
+        deepRenewal: "Tiefe Erneuerung",
+        tagVerse: "CANTONGQI-VERS",
+        tagHeart: "HERZ-STILLE",
+        tagVital: "LEBENSWURZEL",
+        tagHourly: "STUNDEN-IMPULS",
+        tagPosture: "HALTUNG",
+        tagBreath: "ATMUNG",
+        tagMind: "GEISTESRUHE",
+        tagFire: "FEUER-TIMING",
+        tagModern: "MODERNE SICHT",
+        tagStepPrefix: "SCHRITT",
+        tagCaution: "ACHTUNG",
+        hShort: "Std",
+        mShort: "Min",
+        hrWord: "Std",
+        minWord: "Min"
+      )
+    case "pt":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Janela Alimentar",
+        digestiveRest: "Repouso Digestivo",
+        glycogenShift: "Troca de Glicogênio",
+        fatBurnActive: "Queima de Gordura",
+        deepRenewal: "Renovação Profunda",
+        tagVerse: "VERSO CANTONGQI",
+        tagHeart: "SERENIDADE",
+        tagVital: "RAIZ VITAL",
+        tagHourly: "GUIA DA HORA",
+        tagPosture: "POSTURA",
+        tagBreath: "RESPIRAÇÃO",
+        tagMind: "MÉTODO MENTAL",
+        tagFire: "CICLO DO FOGO",
+        tagModern: "VISÃO MODERNA",
+        tagStepPrefix: "PASSO",
+        tagCaution: "CUIDADO",
+        hShort: "h",
+        mShort: "min",
+        hrWord: "h",
+        minWord: "min"
+      )
+    case "it":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Finestra Pasti",
+        digestiveRest: "Riposo Digestivo",
+        glycogenShift: "Cambio Glicogeno",
+        fatBurnActive: "Combustione Grassi",
+        deepRenewal: "Rinnovo Profondo",
+        tagVerse: "VERSO CANTONGQI",
+        tagHeart: "QUIETE DEL CUORE",
+        tagVital: "RADICE VITALE",
+        tagHourly: "GUIDA ORARIA",
+        tagPosture: "POSTURA",
+        tagBreath: "RESPIRO",
+        tagMind: "METODO MENTALE",
+        tagFire: "RITMO DEL FUOCO",
+        tagModern: "VISTA MODERNA",
+        tagStepPrefix: "PASSO",
+        tagCaution: "CAUTELA",
+        hShort: "h",
+        mShort: "min",
+        hrWord: "h",
+        minWord: "min"
+      )
+    case "ru":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Окно питания",
+        digestiveRest: "Покой пищеварения",
+        glycogenShift: "Сдвиг гликогена",
+        fatBurnActive: "Сжигание жира",
+        deepRenewal: "Глубокое обновление",
+        tagVerse: "СТИХ ЦАНЬТУНЦИ",
+        tagHeart: "ПОКОЙ СЕРДЦА",
+        tagVital: "ЖИЗНЕННЫЙ КОРЕНЬ",
+        tagHourly: "СОВЕТ ЧАСА",
+        tagPosture: "ОСАНКА",
+        tagBreath: "ДЫХАНИЕ",
+        tagMind: "МЕТОД УМА",
+        tagFire: "РИТМ ОГНЯ",
+        tagModern: "СОВРЕМЕННЫЙ ВЗГЛЯД",
+        tagStepPrefix: "ШАГ",
+        tagCaution: "ОСТОРОЖНОСТЬ",
+        hShort: "ч",
+        mShort: "м",
+        hrWord: "ч",
+        minWord: "мин"
+      )
+    case "ar":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "نافذة الطعام",
+        digestiveRest: "راحة الهضم",
+        glycogenShift: "تحوّل الجلايكوجين",
+        fatBurnActive: "حرق الدهون النشط",
+        deepRenewal: "تجديد عميق",
+        tagVerse: "بيت تسانتونغتشي",
+        tagHeart: "سكون القلب",
+        tagVital: "جذر الحيوية",
+        tagHourly: "إرشاد الساعة",
+        tagPosture: "الجلسة",
+        tagBreath: "التنفس",
+        tagMind: "منهج الذهن",
+        tagFire: "إيقاع النار",
+        tagModern: "نظرة حديثة",
+        tagStepPrefix: "خطوة",
+        tagCaution: "تنبيه",
+        hShort: "س",
+        mShort: "د",
+        hrWord: "ساعة",
+        minWord: "دقيقة"
+      )
+    case "hi":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "भोजन अवधि",
+        digestiveRest: "पाचन विश्राम",
+        glycogenShift: "ग्लाइकोजन बदलाव",
+        fatBurnActive: "वसा दहन सक्रिय",
+        deepRenewal: "गहन नवसृजन",
+        tagVerse: "त्सांतोंगची श्लोक",
+        tagHeart: "हृदय शांति",
+        tagVital: "प्राण मूल",
+        tagHourly: "होरा मार्गदर्शन",
+        tagPosture: "आसन",
+        tagBreath: "प्राणायाम",
+        tagMind: "मन साधना",
+        tagFire: "अग्नि चक्र",
+        tagModern: "आधुनिक दृष्टि",
+        tagStepPrefix: "चरण",
+        tagCaution: "सावधानी",
+        hShort: "घं",
+        mShort: "मि",
+        hrWord: "घं",
+        minWord: "मिनट"
+      )
+    case "th":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "ช่วงเวลาทานอาหาร",
+        digestiveRest: "พักการย่อยอาหาร",
+        glycogenShift: "เปลี่ยนผ่านไกลโคเจน",
+        fatBurnActive: "เผาผลาญไขมัน",
+        deepRenewal: "ฟื้นฟูระดับลึก",
+        tagVerse: "โศลกชานถงชี่",
+        tagHeart: "ความสงบแห่งใจ",
+        tagVital: "รากฐานพลังชีวิต",
+        tagHourly: "แนวทางประจำชั่วยาม",
+        tagPosture: "ท่านั่ง",
+        tagBreath: "ลมหายใจ",
+        tagMind: "อุบายฝึกจิต",
+        tagFire: "จังหวะธาตุไฟ",
+        tagModern: "มุมมองยุคใหม่",
+        tagStepPrefix: "ขั้นที่",
+        tagCaution: "ข้อควรระวัง",
+        hShort: "ชม.",
+        mShort: "น.",
+        hrWord: "ชม.",
+        minWord: "นาที"
+      )
+    case "vi":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Khung Giờ Ăn",
+        digestiveRest: "Nghỉ Tiêu Hóa",
+        glycogenShift: "Chuyển Glycogen",
+        fatBurnActive: "Đốt Mỡ Tích Cực",
+        deepRenewal: "Tái Tạo Sâu",
+        tagVerse: "KINH VĂN THAM ĐỒNG KHẾ",
+        tagHeart: "ĐIỀU HÒA TÂM HỎA",
+        tagVital: "DƯỠNG THẬN THỦY",
+        tagHourly: "HÀNH TRÌ GIỜ NÀY",
+        tagPosture: "TƯ THẾ",
+        tagBreath: "HƠI THỞ",
+        tagMind: "TÂM PHÁP",
+        tagFire: "HỎA HẬU",
+        tagModern: "GÓC NHÌN HIỆN ĐẠI",
+        tagStepPrefix: "BƯỚC",
+        tagCaution: "LƯU Ý",
+        hShort: "g",
+        mShort: "p",
+        hrWord: "giờ",
+        minWord: "phút"
+      )
+    case "id", "in":
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Jendela Makan",
+        digestiveRest: "Istirahat Cerna",
+        glycogenShift: "Peralihan Glikogen",
+        fatBurnActive: "Bakar Lemak Aktif",
+        deepRenewal: "Pembaruan Dalam",
+        tagVerse: "BAIT CANTONGQI",
+        tagHeart: "TENANG HATI",
+        tagVital: "AKAR VITAL",
+        tagHourly: "PANDUAN JAM",
+        tagPosture: "POSTUR",
+        tagBreath: "NAPAS",
+        tagMind: "METODE BATIN",
+        tagFire: "RITME API",
+        tagModern: "TINJAUAN MODERN",
+        tagStepPrefix: "LANGKAH",
+        tagCaution: "PERHATIAN",
+        hShort: "j",
+        mShort: "m",
+        hrWord: "jam",
+        minWord: "mnt"
+      )
+    default:
+      return WatchStageAndBackdropLocalizedCopy(
+        eatingWindow: "Eating Window",
+        digestiveRest: "Digestive Rest",
+        glycogenShift: "Glycogen Shift",
+        fatBurnActive: "Fat Burn Active",
+        deepRenewal: "Deep Renewal",
+        tagVerse: "CANTONGQI VERSE",
+        tagHeart: "HEART STILLNESS",
+        tagVital: "VITAL ROOT",
+        tagHourly: "HOURLY GUIDANCE",
+        tagPosture: "POSTURE",
+        tagBreath: "BREATH",
+        tagMind: "MIND METHOD",
+        tagFire: "FIRE TIMING",
+        tagModern: "MODERN VIEW",
+        tagStepPrefix: "STEP",
+        tagCaution: "CAUTION",
+        hShort: "h",
+        mShort: "m",
+        hrWord: "hr",
+        minWord: "min"
       )
     }
   }

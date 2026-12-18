@@ -38,6 +38,7 @@ struct ActiveMeditationView: View {
           outline: outline,
           zh: zh,
           isHant: isHant,
+          language: sessionManager.state.language,
           accent: accent,
           isPaused: workoutManager.isPaused
         )
@@ -96,7 +97,7 @@ struct ActiveMeditationView: View {
 
         // Clock: Always-On hides volatile seconds to save OLED & keep calm
         if isLuminanceReduced {
-          Text(WatchTimeFormatter.hmShort(workoutManager.remainingSec, zh: zh, isHant: isHant))
+          Text(WatchTimeFormatter.hmShort(workoutManager.remainingSec, zh: zh, isHant: isHant, language: sessionManager.state.language))
             .font(.system(size: 28, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .foregroundColor(.white.opacity(0.75))
@@ -264,6 +265,7 @@ struct CantongqiScrollingBackdrop: View {
   let outline: CantongqiWatchHour
   let zh: Bool
   let isHant: Bool
+  let language: String
   let accent: Color
   let isPaused: Bool
 
@@ -273,7 +275,7 @@ struct CantongqiScrollingBackdrop: View {
   @State private var accumulatedPause: TimeInterval = 0
 
   private var lines: [(tag: String, body: String)] {
-    outline.scrollingLines(zh, isHant: isHant)
+    outline.scrollingLines(zh, isHant: isHant, language: language)
   }
 
   var body: some View {

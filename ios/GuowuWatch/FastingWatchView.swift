@@ -415,7 +415,7 @@ struct FastingWatchView: View {
                 .lineLimit(1)
 
               if isLuminanceReduced {
-                Text(WatchTimeFormatter.hmShort(phase.remainingSec, zh: zh, isHant: isHant))
+                Text(WatchTimeFormatter.hmShort(phase.remainingSec, zh: zh, isHant: isHant, language: st.language))
                   .font(.system(size: 20, weight: .bold, design: .rounded))
                   .monospacedDigit()
                   .minimumScaleFactor(0.75)

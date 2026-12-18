@@ -38061,6 +38061,88 @@ async function main() {
     }
   );
 
+  await runSection(
+    '718. Sprint 626 — Apple Watch Fasting Stages, Cantongqi Scrolling Backdrop Headers & WatchTimeFormatter 16-Locale Parity',
+    () => {
+      const modelsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/WatchModels.swift'),
+        'utf8'
+      );
+      const activeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/ActiveMeditationView.swift'),
+        'utf8'
+      );
+      const fastingSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/FastingWatchView.swift'),
+        'utf8'
+      );
+      const setupSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/MeditationSetupView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        modelsSrc.includes('struct WatchStageAndBackdropLocalizedCopy'),
+        'WatchModels.swift missing WatchStageAndBackdropLocalizedCopy'
+      );
+      assert.ok(
+        modelsSrc.includes('func scrollingLines(_ zh: Bool, isHant: Bool = false, language: String)') &&
+          modelsSrc.includes('static func hmShort(_ totalSeconds: Int, zh: Bool, isHant: Bool = false, language: String)') &&
+          modelsSrc.includes('static func durationChip(_ minutes: Int, zh: Bool, isHant: Bool = false, language: String)'),
+        'WatchModels.swift missing 16-locale overloads for scrollingLines / hmShort / durationChip'
+      );
+      assert.ok(
+        modelsSrc.includes('WatchStageAndBackdropLocalizedCopy.forLanguage(self.language).eatingWindow') &&
+          modelsSrc.includes('WatchStageAndBackdropLocalizedCopy.forLanguage(self.language)') &&
+          modelsSrc.includes('l10n.digestiveRest') &&
+          modelsSrc.includes('l10n.deepRenewal'),
+        'WatchState missing WatchStageAndBackdropLocalizedCopy stage wiring'
+      );
+
+      const nonZhEnCodes = [
+        '"ja"',
+        '"ko"',
+        '"es"',
+        '"fr"',
+        '"de"',
+        '"pt"',
+        '"it"',
+        '"ru"',
+        '"ar"',
+        '"hi"',
+        '"th"',
+        '"vi"',
+        '"id"',
+        '"in"',
+      ];
+      const stageBlock = modelsSrc.slice(modelsSrc.indexOf('struct WatchStageAndBackdropLocalizedCopy'));
+      for (const code of nonZhEnCodes) {
+        assert.ok(stageBlock.includes(code), `WatchStageAndBackdropLocalizedCopy missing locale ${code}`);
+      }
+      assert.strictEqual(/guowu/i.test(stageBlock), false, 'WatchStageAndBackdropLocalizedCopy leaked Guowu');
+
+      assert.ok(
+        activeSrc.includes('outline.scrollingLines(zh, isHant: isHant, language: language)') &&
+          activeSrc.includes('WatchTimeFormatter.hmShort(workoutManager.remainingSec, zh: zh, isHant: isHant, language: sessionManager.state.language)'),
+        'ActiveMeditationView.swift missing scrollingLines/hmShort language wiring'
+      );
+      assert.ok(
+        fastingSrc.includes('WatchTimeFormatter.hmShort(phase.remainingSec, zh: zh, isHant: isHant, language: st.language)'),
+        'FastingWatchView.swift missing hmShort language wiring'
+      );
+      assert.ok(
+        setupSrc.includes('WatchTimeFormatter.durationChip(selectedDuration, zh: zh, isHant: isHant, language: sessionManager.state.language)'),
+        'MeditationSetupView.swift missing durationChip language wiring'
+      );
+
+      for (const swiftSrc of [modelsSrc, activeSrc, fastingSrc, setupSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Watch Swift file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Watch Swift file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Watch Swift file contains fatalError(');
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
