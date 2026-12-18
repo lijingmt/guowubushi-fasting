@@ -136,7 +136,7 @@ struct ActiveMeditationView: View {
               .foregroundColor(.secondary)
           }
           .accessibilityElement(children: .combine)
-          .accessibilityLabel(zh ? "心率 \(bpm) 次每分" : "Heart rate \(bpm) bpm")
+          .accessibilityLabel(zh ? "心率 \(bpm) 次每分" : "\(l10n.heartRateWord) \(bpm) bpm")
         }
 
         if !isLuminanceReduced {
@@ -219,7 +219,7 @@ struct ActiveMeditationView: View {
             ? "心率變化：\(startHr) → \(endHr) bpm" + (delta > 0 ? "（↓\(delta)）" : "")
             : (zh
               ? "心率变化：\(startHr) → \(endHr) bpm" + (delta > 0 ? "（↓\(delta)）" : "")
-              : "HR: \(startHr) → \(endHr) bpm" + (delta > 0 ? " (−\(delta))" : "")))
+              : "\(l10n.hrShort): \(startHr) → \(endHr) bpm" + (delta > 0 ? " (−\(delta))" : "")))
             .font(.system(size: 11, weight: .semibold))
             .monospacedDigit()
             .foregroundColor(.pink)

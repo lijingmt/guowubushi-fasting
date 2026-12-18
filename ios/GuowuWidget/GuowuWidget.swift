@@ -24,6 +24,18 @@ private func isWidgetHantLocale() -> Bool {
   return parts.contains("hant") || parts.contains("tw") || parts.contains("hk") || parts.contains("mo")
 }
 
+private func resolvedWidgetDeviceLocale() -> String {
+  if isWidgetHantLocale() { return "zh-Hant" }
+  if isWidgetZhLocale() { return "zh" }
+  let norm = widgetPreferredLangNormalized()
+  let base = norm.split(separator: "-").first.map(String.init) ?? "en"
+  if base == "in" { return "id" }
+  if ["ja", "ko", "es", "fr", "de", "pt", "it", "ru", "ar", "hi", "th", "vi", "id"].contains(base) {
+    return base
+  }
+  return "en"
+}
+
 #if canImport(AppIntents)
 @available(iOSApplicationExtension 17.0, *)
 private enum GuowuWidgetPendingQueue {
@@ -186,7 +198,7 @@ struct GuowuProvider: TimelineProvider {
       targetDurationHours: 16,
       currentStreak: 0,
       hasCheckedToday: false,
-      language: isHant ? "zh-Hant" : (isZh ? "zh" : "en"),
+      language: resolvedWidgetDeviceLocale(),
       themeSkin: "bamboo"
     )
   }
@@ -577,7 +589,7 @@ struct GuowuFastingWidgetView: View {
       .accessibilityLabel(
         isZh
           ? "\(isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "進食窗" : "进食窗"))，\(isFasting ? elapsedFormatted : countdownFormatted)，\(isHant ? "進度" : "进度") \(Int(progressRatio * 100))%"
-          : "\(isFasting ? "Fasting" : "Eating window"), \(isFasting ? elapsedFormatted : countdownFormatted), \(Int(progressRatio * 100)) percent"
+          : "\(isFasting ? l10n.fastingActive : l10n.nourishWindow), \(isFasting ? elapsedFormatted : countdownFormatted), \(Int(progressRatio * 100))%"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: true)
 

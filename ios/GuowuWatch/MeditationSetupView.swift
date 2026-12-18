@@ -286,7 +286,7 @@ struct MeditationSetupView: View {
             ? "45分–3小時長坐、途中提醒與海潮/蟲鳴/鳥語音聲為雅致 Lite / Pro 權益；在 iPhone 端《過午不食》訂閱後手錶自動同步解鎖，無需重複付費。"
             : (zh
               ? "45分–3小时长坐、途中提醒与海潮/虫鸣/鸟语音声为雅致 Lite / Pro 权益；在 iPhone 端《过午不食》订阅后手表自动同步解锁，无需重复付费。"
-              : "45m–3h sits, interval chimes & extra soundscapes unlock automatically when you subscribe to Lite/Pro on iPhone — no double purchase."))
+              : l10n.syncedWithPlanBody))
             .font(.system(size: 11))
             .foregroundColor(.secondary)
             .multilineTextAlignment(.center)

@@ -38143,6 +38143,71 @@ async function main() {
     }
   );
 
+  await runSection(
+    '719. Sprint 627 — Cold-Start 16-Locale Resolution on iOS Widget & Apple Watch + Final Watch/Widget A11y & Plan Copy Parity',
+    () => {
+      const widgetSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWidget/GuowuWidget.swift'),
+        'utf8'
+      );
+      const modelsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/WatchModels.swift'),
+        'utf8'
+      );
+      const activeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/ActiveMeditationView.swift'),
+        'utf8'
+      );
+      const setupSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/MeditationSetupView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        widgetSrc.includes('private func resolvedWidgetDeviceLocale() -> String') &&
+          widgetSrc.includes('language: resolvedWidgetDeviceLocale()'),
+        'GuowuWidget.swift defaultSnapshot missing 16-locale cold-start resolution'
+      );
+      assert.strictEqual(
+        widgetSrc.includes('"Eating window"'),
+        false,
+        'GuowuWidget.swift accessoryCircular a11y still hardcodes English "Eating window"'
+      );
+      assert.ok(
+        modelsSrc.includes('resolvedLang = "id"') &&
+          modelsSrc.includes('language: resolvedLang'),
+        'WatchModels.swift defaultState missing 16-locale cold-start resolution'
+      );
+
+      const copyBlock = modelsSrc.slice(
+        modelsSrc.indexOf('struct WatchPracticeLocalizedCopy'),
+        modelsSrc.indexOf('struct WatchCatalogLocalizedCopy')
+      );
+      assert.ok(
+        copyBlock.includes('let hrShort: String') &&
+          copyBlock.includes('let heartRateWord: String') &&
+          copyBlock.includes('let syncedWithPlanBody: String'),
+        'WatchPracticeLocalizedCopy missing hrShort, heartRateWord, or syncedWithPlanBody'
+      );
+      assert.strictEqual(/guowu/i.test(copyBlock), false, 'WatchPracticeLocalizedCopy leaked Guowu');
+
+      assert.ok(
+        activeSrc.includes('l10n.heartRateWord') && activeSrc.includes('l10n.hrShort'),
+        'ActiveMeditationView.swift missing l10n.heartRateWord / l10n.hrShort'
+      );
+      assert.ok(
+        setupSrc.includes('l10n.syncedWithPlanBody'),
+        'MeditationSetupView.swift missing l10n.syncedWithPlanBody'
+      );
+
+      for (const swiftSrc of [widgetSrc, modelsSrc, activeSrc, setupSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Swift file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Swift file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Swift file contains fatalError(');
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
