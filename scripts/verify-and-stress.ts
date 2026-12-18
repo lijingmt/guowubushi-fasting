@@ -37814,6 +37814,69 @@ async function main() {
     }
   );
 
+  await runSection(
+    '715. Sprint 623 — Apple Watch Complications & FastingWatchView Full 16-Locale + in-ID Parity',
+    () => {
+      const watchCompSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'),
+        'utf8'
+      );
+      const watchFastingSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/FastingWatchView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        watchCompSrc.includes('struct WatchComplicationLocalizedCopy'),
+        'GuowuWatchWidgets.swift missing WatchComplicationLocalizedCopy'
+      );
+      assert.ok(watchCompSrc.includes('WatchComplicationLocalizedCopy.current()'));
+      assert.ok(
+        watchFastingSrc.includes('struct WatchFastingLocalizedCopy'),
+        'FastingWatchView.swift missing WatchFastingLocalizedCopy'
+      );
+      assert.ok(watchFastingSrc.includes('WatchFastingLocalizedCopy.forLanguage(st.language)'));
+
+      const nonZhEnCodes = [
+        '"ja"',
+        '"ko"',
+        '"es"',
+        '"fr"',
+        '"de"',
+        '"pt"',
+        '"it"',
+        '"ru"',
+        '"ar"',
+        '"hi"',
+        '"th"',
+        '"vi"',
+        '"id"',
+        '"in"',
+      ];
+      for (const code of nonZhEnCodes) {
+        assert.ok(watchCompSrc.includes(code), `GuowuWatchWidgets.swift missing locale branch ${code}`);
+        assert.ok(watchFastingSrc.includes(code), `FastingWatchView.swift missing locale branch ${code}`);
+      }
+
+      for (const swiftSrc of [watchCompSrc, watchFastingSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Watch Swift file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Watch Swift file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Watch Swift file contains fatalError(');
+      }
+
+      const compCopyBlock = watchCompSrc.slice(
+        watchCompSrc.indexOf('private struct WatchComplicationLocalizedCopy'),
+        watchCompSrc.indexOf('struct GuowuWatchWidgetEntryView')
+      );
+      const fastingCopyBlock = watchFastingSrc.slice(
+        watchFastingSrc.indexOf('private struct WatchFastingLocalizedCopy'),
+        watchFastingSrc.indexOf('struct FastingWatchView')
+      );
+      assert.strictEqual(/guowu/i.test(compCopyBlock), false, 'WatchComplicationLocalizedCopy leaked Guowu');
+      assert.strictEqual(/guowu/i.test(fastingCopyBlock), false, 'WatchFastingLocalizedCopy leaked Guowu');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

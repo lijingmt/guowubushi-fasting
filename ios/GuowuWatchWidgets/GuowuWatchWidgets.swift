@@ -149,9 +149,158 @@ struct GuowuWatchProvider: TimelineProvider {
   }
 }
 
+private struct WatchComplicationLocalizedCopy {
+  let sitShort: String
+  let fasting: String
+  let eating: String
+  let fastingLower: String
+  let eatingWindow: String
+  let remainingWord: String
+
+  static func current() -> WatchComplicationLocalizedCopy {
+    let raw = (Locale.preferredLanguages.first ?? "")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+      .replacingOccurrences(of: "_", with: "-")
+    let base = raw.split(separator: "-").first.map(String.init) ?? raw
+    switch base {
+    case "ja":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "静坐",
+        fasting: "断食",
+        eating: "食事",
+        fastingLower: "断食",
+        eatingWindow: "食事時間",
+        remainingWord: "残り"
+      )
+    case "ko":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "명상",
+        fasting: "단식",
+        eating: "식사",
+        fastingLower: "단식",
+        eatingWindow: "식사 시간",
+        remainingWord: "남음"
+      )
+    case "es":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Meditar",
+        fasting: "Ayuno",
+        eating: "Comiendo",
+        fastingLower: "ayuno",
+        eatingWindow: "ventana",
+        remainingWord: "restantes"
+      )
+    case "fr":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Zen",
+        fasting: "Jeûne",
+        eating: "Repas",
+        fastingLower: "jeûne",
+        eatingWindow: "fenêtre",
+        remainingWord: "restant"
+      )
+    case "de":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Zen",
+        fasting: "Fasten",
+        eating: "Essen",
+        fastingLower: "Fasten",
+        eatingWindow: "Essfenster",
+        remainingWord: "übrig"
+      )
+    case "pt":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Zen",
+        fasting: "Jejum",
+        eating: "Comer",
+        fastingLower: "jejum",
+        eatingWindow: "janela",
+        remainingWord: "restantes"
+      )
+    case "it":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Zen",
+        fasting: "Digiuno",
+        eating: "Pasto",
+        fastingLower: "digiuno",
+        eatingWindow: "finestra",
+        remainingWord: "rimasti"
+      )
+    case "ru":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Дзэн",
+        fasting: "Пост",
+        eating: "Еда",
+        fastingLower: "пост",
+        eatingWindow: "окно еды",
+        remainingWord: "осталось"
+      )
+    case "ar":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "تأمل",
+        fasting: "صيام",
+        eating: "أكل",
+        fastingLower: "صيام",
+        eatingWindow: "نافذة الأكل",
+        remainingWord: "متبقي"
+      )
+    case "hi":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "ध्यान",
+        fasting: "उपवास",
+        eating: "भोजन",
+        fastingLower: "उपवास",
+        eatingWindow: "भोजन समय",
+        remainingWord: "शेष"
+      )
+    case "th":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "สมาธิ",
+        fasting: "อดอาหาร",
+        eating: "รับประทาน",
+        fastingLower: "อดอาหาร",
+        eatingWindow: "ช่วงทาน",
+        remainingWord: "เหลือ"
+      )
+    case "vi":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Thiền",
+        fasting: "Nhịn ăn",
+        eating: "Ăn uống",
+        fastingLower: "nhịn ăn",
+        eatingWindow: "khung ăn",
+        remainingWord: "còn"
+      )
+    case "id", "in":
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Zen",
+        fasting: "Puasa",
+        eating: "Makan",
+        fastingLower: "puasa",
+        eatingWindow: "jendela makan",
+        remainingWord: "tersisa"
+      )
+    default:
+      return WatchComplicationLocalizedCopy(
+        sitShort: "Sit",
+        fasting: "Fasting",
+        eating: "Eating",
+        fastingLower: "fasting",
+        eatingWindow: "eating window",
+        remainingWord: "remaining"
+      )
+    }
+  }
+}
+
 struct GuowuWatchWidgetEntryView: View {
   @Environment(\.widgetFamily) var family
   let entry: GuowuWatchTimelineEntry
+
+  private var l10n: WatchComplicationLocalizedCopy {
+    WatchComplicationLocalizedCopy.current()
+  }
 
   private var isZh: Bool {
     isChineseLocale()
@@ -188,14 +337,14 @@ struct GuowuWatchWidgetEntryView: View {
         .accessibilityLabel(
           isZh
             ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? (isHant ? "過午修行中，餘" : "过午修行中，余") + " \(entry.remainingText)" : (isHant ? "進食期" : "进食期") + "，\(entry.remainingText)")"
-            : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "fasting \(entry.remainingText) remaining" : "eating window \(entry.remainingText)")"
+            : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "\(l10n.fastingLower) \(entry.remainingText) \(l10n.remainingWord)" : "\(l10n.eatingWindow) \(entry.remainingText)")"
         )
 
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 4) {
             Text(entry.hexagramSymbol)
-            Text(isZh ? "\(entry.shichenZh)·\(entry.hexagramZh)" : "\(entry.shichenEn) · Sit")
+            Text(isZh ? "\(entry.shichenZh)·\(entry.hexagramZh)" : "\(entry.shichenEn) · \(l10n.sitShort)")
               .font(.caption.weight(.bold))
               .foregroundColor(accent)
           }
@@ -204,25 +353,25 @@ struct GuowuWatchWidgetEntryView: View {
             .foregroundColor(.secondary)
           Text(isZh
             ? (entry.isFasting ? "\(isHant ? "過午修行中" : "过午修行中") · \(isHant ? "餘" : "余") \(entry.remainingText)" : "\(isHant ? "進食期" : "进食期") · \(entry.remainingText)")
-            : (entry.isFasting ? "Fasting · \(entry.remainingText)" : "Eating · \(entry.remainingText)"))
+            : (entry.isFasting ? "\(l10n.fasting) · \(entry.remainingText)" : "\(l10n.eating) · \(entry.remainingText)"))
             .font(.caption2.monospacedDigit())
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
           isZh
             ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.fireCueZh)，\(entry.isFasting ? (isHant ? "過午修行中，餘" : "过午修行中，余") + " \(entry.remainingText)" : (isHant ? "進食期" : "进食期") + "，\(entry.remainingText)")"
-            : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "Fasting \(entry.remainingText)" : "Eating \(entry.remainingText)")"
+            : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "\(l10n.fasting) \(entry.remainingText)" : "\(l10n.eating) \(entry.remainingText)")"
         )
 
       case .accessoryInline:
         Text(isZh
           ? "\(entry.shichenZh)·\(entry.hexagramZh) \(entry.isFasting ? (isHant ? "斷食中" : "断食中") : (isHant ? "進食" : "进食"))"
-          : "\(entry.shichenEn) · \(entry.isFasting ? "Fasting" : "Eating") \(entry.remainingText)")
+          : "\(entry.shichenEn) · \(entry.isFasting ? l10n.fasting : l10n.eating) \(entry.remainingText)")
           .monospacedDigit()
           .accessibilityLabel(
             isZh
               ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? (isHant ? "過午斷食中" : "过午断食中") : (isHant ? "進食期" : "进食期"))"
-              : "\(entry.shichenEn), \(entry.isFasting ? "Fasting" : "Eating") \(entry.remainingText)"
+              : "\(entry.shichenEn), \(entry.isFasting ? l10n.fasting : l10n.eating) \(entry.remainingText)"
           )
 
       case .accessoryCorner:
@@ -239,7 +388,7 @@ struct GuowuWatchWidgetEntryView: View {
           .accessibilityLabel(
             isZh
               ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? (isHant ? "餘" : "余") : "") \(entry.remainingText)"
-              : "\(entry.shichenEn), \(entry.isFasting ? "fasting" : "eating") \(entry.remainingText)"
+              : "\(entry.shichenEn), \(entry.isFasting ? l10n.fastingLower : l10n.eating.lowercased()) \(entry.remainingText)"
           )
 
       default:
