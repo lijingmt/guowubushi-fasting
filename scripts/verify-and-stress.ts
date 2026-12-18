@@ -37693,6 +37693,68 @@ async function main() {
     }
   );
 
+  await runSection(
+    '713. Sprint 621 — NoonFast Share Filenames & Global 32,000-String uiPhrasebook Zero Non-URL Guowu Brand Leak Invariant',
+    () => {
+      const { tx } = require('../src/i18n/uiPhrasebook');
+      const pb = JSON.parse(
+        fs.readFileSync(path.resolve(__dirname, '../src/i18n/uiPhrasebook.json'), 'utf8')
+      ) as Record<string, Record<string, string>>;
+
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const pbLangs = Object.keys(pb);
+      assert.strictEqual(pbLangs.length, 12);
+
+      // 1. Global scan across all 32,004 strings in uiPhrasebook.json
+      for (const lang of pbLangs) {
+        const dict = pb[lang];
+        for (const [k, v] of Object.entries(dict)) {
+          if (/guowu/i.test(k)) {
+            assert.ok(/guowubushi\.net/i.test(k), `Phrasebook key contains non-URL guowu: ${k}`);
+          }
+          if (/guowu/i.test(v)) {
+            assert.ok(
+              /guowubushi\.net/i.test(v),
+              `Phrasebook ${lang}[${k}] contains non-URL guowu: ${v}`
+            );
+          }
+          if (lang !== 'ja') {
+            assert.strictEqual(cjkRe.test(v), false, `Phrasebook ${lang}[${k}] leaked CJK: ${v}`);
+          }
+        }
+      }
+
+      // 2. Verify NoonFast share filename translations across all locales + en + id + in-ID
+      for (const lang of [...pbLangs, 'en', 'id', 'in-ID']) {
+        const card = tx(lang, 'noonfast-fasting-card.png');
+        const journey = tx(lang, 'noonfast-fasting-journey.png');
+        for (const val of [card, journey]) {
+          assert.ok(val.endsWith('.png'), `${lang} share filename missing .png: ${val}`);
+          assert.ok(val.startsWith('noonfast-'), `${lang} share filename missing noonfast- prefix: ${val}`);
+          assert.strictEqual(
+            /guowu|гоу|غووو|गुओवू|กั้วอู่/i.test(val),
+            false,
+            `${lang} share filename leaked Guowu transliteration: ${val}`
+          );
+        }
+      }
+
+      // 3. Verify HomeScreen & FastingScreen static wiring
+      const homeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/HomeScreen.tsx'),
+        'utf8'
+      );
+      const fastingSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/FastingScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(homeSrc.includes('tx(language, "noonfast-fasting-card.png")'));
+      assert.strictEqual(homeSrc.includes('guowu-fasting-card.png'), false);
+      assert.ok(fastingSrc.includes('tx(language, "noonfast-fasting-journey.png")'));
+      assert.strictEqual(fastingSrc.includes('guowu-fasting-journey.png'), false);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

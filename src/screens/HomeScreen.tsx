@@ -343,7 +343,7 @@ export const HomeScreen: React.FC = React.memo(() => {
           if (blob) {
             // Try Web Share API first (mobile devices)
             if (navigator.share && navigator.canShare) {
-              const fileName = isHant ? '過午不食-成就.png' : isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
+              const fileName = isHant ? '過午不食-成就.png' : isZh ? '过午不食-成就.png' : tx(language, "noonfast-fasting-card.png");
               const file = new File([blob], fileName, { type: 'image/png' });
               const shareData = {
                 title: isHant ? '過午不食' : isZh ? '过午不食' : tx(language, "Fasting"),
@@ -375,7 +375,7 @@ export const HomeScreen: React.FC = React.memo(() => {
             // Fallback: download the image
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
-            link.download = isHant ? '過午不食-成就.png' : isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
+            link.download = isHant ? '過午不食-成就.png' : isZh ? '过午不食-成就.png' : tx(language, "noonfast-fasting-card.png");
             link.href = url;
             link.click();
             setTimeout(() => {
