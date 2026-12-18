@@ -9,6 +9,7 @@ import {
   ScrollView,
   Platform,
   RefreshControl,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -362,6 +363,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
   };
 
   return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
@@ -839,6 +844,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
 
       <View style={{ height: vs(40) }} />
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 });
 

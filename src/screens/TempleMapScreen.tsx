@@ -3,8 +3,10 @@ import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   Alert,
   Keyboard,
+  KeyboardAvoidingView,
   Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -1539,6 +1541,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
       <ScrollView
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -1822,10 +1828,15 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
 
         {renderHistory()}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {detailOpen && (
       <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={() => setDetailOpen(false)}>
-        <View accessibilityViewIsModal style={[styles.detailOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <KeyboardAvoidingView
+          accessibilityViewIsModal
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={[styles.detailOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
+        >
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -1864,7 +1875,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
               {renderSelectedSite()}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
       )}
     </View>

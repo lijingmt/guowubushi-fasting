@@ -20,6 +20,7 @@ const TIME_UNIT_MAP: Record<string, { h: string; m: string; d: string; s: string
   vi: { h: ' giờ ', m: ' phút', d: ' ngày', s: ' giây', until: (t) => `đến ${t}` },
   th: { h: ' ชม. ', m: ' น.', d: ' วัน', s: ' วิ', until: (t) => `ถึง ${t}` },
   es: { h: 'h ', m: 'm', d: 'd', s: 's', until: (t) => `hasta ${t}` },
+  id: { h: ' j ', m: ' mnt', d: ' hr', s: ' dtk', until: (t) => `hingga ${t}` },
 };
 
 function resolvePhrasebookLanguage(language: unknown): string | null {
@@ -33,6 +34,9 @@ function resolvePhrasebookLanguage(language: unknown): string | null {
     lower.startsWith('zh-')
   ) {
     return null;
+  }
+  if (lower === 'in' || lower.startsWith('in-')) {
+    return 'id';
   }
   if (hasOwn(PHRASEBOOK, lower) || hasOwn(TIME_UNIT_MAP, lower)) {
     return lower;

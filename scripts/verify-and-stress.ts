@@ -37647,6 +37647,52 @@ async function main() {
     }
   );
 
+  await runSection(
+    '712. Sprint 620 — TempleMap & Friends KeyboardAvoidingView UX + uiPhrasebook Indonesian Time-Unit & in-ID Parity',
+    () => {
+      const { tx } = require('../src/i18n/uiPhrasebook');
+
+      // Indonesian id & legacy in-ID time-unit & until formatting
+      assert.strictEqual(tx('id', 'until 1:00 PM'), 'hingga 1:00 PM');
+      assert.strictEqual(tx('in-ID', 'until 1:00 PM'), 'hingga 1:00 PM');
+      assert.strictEqual(tx('id', '4h 29m'), '4 j 29 mnt');
+      assert.strictEqual(tx('in-ID', '4h 29m'), '4 j 29 mnt');
+      assert.strictEqual(tx('id', '18h'), '18 j');
+      assert.strictEqual(tx('in-ID', '30m'), '30 mnt');
+
+      // EN / ZH remain untouched
+      assert.strictEqual(tx('en', 'until 1:00 PM'), 'until 1:00 PM');
+      assert.strictEqual(tx('zh', '4h 29m'), '4h 29m');
+
+      // Static KeyboardAvoidingView UX wiring on TempleMapScreen & FriendsScreen
+      const templeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/TempleMapScreen.tsx'),
+        'utf8'
+      );
+      const friendsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/FriendsScreen.tsx'),
+        'utf8'
+      );
+
+      assert.ok(templeSrc.includes('KeyboardAvoidingView'), 'TempleMapScreen missing KeyboardAvoidingView import');
+      assert.ok(templeSrc.includes('Platform'), 'TempleMapScreen missing Platform import');
+      const templeKavMatches = templeSrc.match(/<KeyboardAvoidingView\b/g) || [];
+      assert.ok(
+        templeKavMatches.length >= 2,
+        `Expected >= 2 <KeyboardAvoidingView blocks in TempleMapScreen, got ${templeKavMatches.length}`
+      );
+      assert.ok(templeSrc.includes("behavior={Platform.OS === 'ios' ? 'padding' : 'height'}"));
+      assert.ok(templeSrc.includes('keyboardShouldPersistTaps="handled"'));
+      assert.ok(templeSrc.includes('keyboardDismissMode="on-drag"'));
+
+      assert.ok(friendsSrc.includes('KeyboardAvoidingView'), 'FriendsScreen missing KeyboardAvoidingView import');
+      assert.ok(friendsSrc.includes('<KeyboardAvoidingView'), 'FriendsScreen missing <KeyboardAvoidingView wrapper');
+      assert.ok(friendsSrc.includes("Platform.OS === 'ios' ? 'padding' : 'height'"));
+      assert.ok(friendsSrc.includes('keyboardShouldPersistTaps="handled"'));
+      assert.ok(friendsSrc.includes('keyboardDismissMode="on-drag"'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
