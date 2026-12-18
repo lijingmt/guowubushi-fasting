@@ -687,6 +687,8 @@ struct WatchPracticeLocalizedCopy {
   let hrShort: String
   let heartRateWord: String
   let syncedWithPlanBody: String
+  let notifCompleteTitle: String
+  let notifCompleteBody: String
 
   static func forLanguage(_ raw: String) -> WatchPracticeLocalizedCopy {
     let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
@@ -739,7 +741,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100%無料の健康参考情報・睡眠不足厳禁",
         hrShort: "心拍",
         heartRateWord: "心拍数",
-        syncedWithPlanBody: "45分〜3時間の静坐、途中合図、追加の自然音はiPhoneでLite/Proに登録すると自動で同期解除されます。"
+        syncedWithPlanBody: "45分〜3時間の静坐、途中合図、追加の自然音はiPhoneでLite/Proに登録すると自動で同期解除されます。",
+        notifCompleteTitle: "静坐完了",
+        notifCompleteBody: "静かな意識のまま休止し、ゆっくりと目を開けましょう。"
       )
     case "ko":
       return WatchPracticeLocalizedCopy(
@@ -788,7 +792,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% 무료 웰니스 참고 · 수면 부족 금지",
         hrShort: "심박",
         heartRateWord: "심박수",
-        syncedWithPlanBody: "iPhone에서 Lite/Pro를 구독하면 45분–3시간 명상, 구간 알림 및 추가 자연음이 자동 동기화됩니다."
+        syncedWithPlanBody: "iPhone에서 Lite/Pro를 구독하면 45분–3시간 명상, 구간 알림 및 추가 자연음이 자동 동기화됩니다.",
+        notifCompleteTitle: "명상 완료",
+        notifCompleteBody: "고요한 알아차림 속에 머물다 천천히 눈을 뜨세요."
       )
     case "es":
       return WatchPracticeLocalizedCopy(
@@ -837,7 +843,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "Referencia 100% gratis · Cuida tu sueño",
         hrShort: "FC",
         heartRateWord: "Frecuencia cardíaca",
-        syncedWithPlanBody: "Las sesiones de 45m–3h, avisos y sonidos extra se desbloquean al suscribirte a Lite/Pro en tu iPhone."
+        syncedWithPlanBody: "Las sesiones de 45m–3h, avisos y sonidos extra se desbloquean al suscribirte a Lite/Pro en tu iPhone.",
+        notifCompleteTitle: "Meditación Completa",
+        notifCompleteBody: "Reposa en calma consciente y abre los ojos suavemente."
       )
     case "fr":
       return WatchPracticeLocalizedCopy(
@@ -886,7 +894,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "Référence 100% gratuite · Préservez le sommeil",
         hrShort: "FC",
         heartRateWord: "Fréquence cardiaque",
-        syncedWithPlanBody: "Séances 45m–3h, signaux et sons additionnels sont synchronisés automatiquement avec votre abonnement iPhone Lite/Pro."
+        syncedWithPlanBody: "Séances 45m–3h, signaux et sons additionnels sont synchronisés automatiquement avec votre abonnement iPhone Lite/Pro.",
+        notifCompleteTitle: "Méditation Terminée",
+        notifCompleteBody: "Demeurez dans le calme et ouvrez doucement les yeux."
       )
     case "de":
       return WatchPracticeLocalizedCopy(
@@ -935,7 +945,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% kostenlos · Schlaf nicht opfern",
         hrShort: "HF",
         heartRateWord: "Herzfrequenz",
-        syncedWithPlanBody: "45m–3h Sitzungen, Intervallsignale & Naturklänge werden mit deinem iPhone Lite/Pro-Abo automatisch synchronisiert."
+        syncedWithPlanBody: "45m–3h Sitzungen, Intervallsignale & Naturklänge werden mit deinem iPhone Lite/Pro-Abo automatisch synchronisiert.",
+        notifCompleteTitle: "Meditation Beendet",
+        notifCompleteBody: "Verweile in stiller Achtsamkeit und öffne langsam die Augen."
       )
     case "pt":
       return WatchPracticeLocalizedCopy(
@@ -984,7 +996,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% gratuito · Nunca sacrifique o sono",
         hrShort: "FC",
         heartRateWord: "Frequência cardíaca",
-        syncedWithPlanBody: "Sessões de 45m–3h, avisos e sons extras desbloqueiam automaticamente com sua assinatura Lite/Pro no iPhone."
+        syncedWithPlanBody: "Sessões de 45m–3h, avisos e sons extras desbloqueiam automaticamente com sua assinatura Lite/Pro no iPhone.",
+        notifCompleteTitle: "Meditação Concluída",
+        notifCompleteBody: "Descanse em atenção serena e abra os olhos devagar."
       )
     case "it":
       return WatchPracticeLocalizedCopy(
@@ -1033,7 +1047,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% gratuito · Non saltare il sonno",
         hrShort: "FC",
         heartRateWord: "Frequenza cardiaca",
-        syncedWithPlanBody: "Sedute da 45m–3h, rintocchi e suoni extra si sbloccano automaticamente con il piano Lite/Pro su iPhone."
+        syncedWithPlanBody: "Sedute da 45m–3h, rintocchi e suoni extra si sbloccano automaticamente con il piano Lite/Pro su iPhone.",
+        notifCompleteTitle: "Meditazione Completa",
+        notifCompleteBody: "Riposa nella quiete consapevole e riapri gli occhi lentamente."
       )
     case "ru":
       return WatchPracticeLocalizedCopy(
@@ -1082,7 +1098,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% бесплатно · Берегите сон",
         hrShort: "ЧСС",
         heartRateWord: "Пульс",
-        syncedWithPlanBody: "Сеансы 45м–3ч, интервальные сигналы и доп. звуки открываются автоматически при подписке Lite/Pro на iPhone."
+        syncedWithPlanBody: "Сеансы 45м–3ч, интервальные сигналы и доп. звуки открываются автоматически при подписке Lite/Pro на iPhone.",
+        notifCompleteTitle: "Медитация завершена",
+        notifCompleteBody: "Пребудьте в спокойной осознанности и медленно откройте глаза."
       )
     case "ar":
       return WatchPracticeLocalizedCopy(
@@ -1131,7 +1149,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "مرجع مجاني 100٪ · لا تهمل النوم",
         hrShort: "النبض",
         heartRateWord: "معدل النبض",
-        syncedWithPlanBody: "جلسات 45د–3س والتنبيهات والأصوات الإضافية تُفتح تلقائياً عند الاشتراك في Lite/Pro على iPhone."
+        syncedWithPlanBody: "جلسات 45د–3س والتنبيهات والأصوات الإضافية تُفتح تلقائياً عند الاشتراك في Lite/Pro على iPhone.",
+        notifCompleteTitle: "اكتمل التأمل",
+        notifCompleteBody: "ابقَ في سكون وافتح عينيك ببطء وهدوء."
       )
     case "hi":
       return WatchPracticeLocalizedCopy(
@@ -1180,7 +1200,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% निःशुल्क संदर्भ · नींद न छोड़ें",
         hrShort: "हृदय दर",
         heartRateWord: "हृदय गति",
-        syncedWithPlanBody: "iPhone पर Lite/Pro सदस्यता लेने पर 45मि–3घं ध्यान, अंतराल संकेत और अतिरिक्त ध्वनियाँ स्वतः सिंक होती हैं।"
+        syncedWithPlanBody: "iPhone पर Lite/Pro सदस्यता लेने पर 45मि–3घं ध्यान, अंतराल संकेत और अतिरिक्त ध्वनियाँ स्वतः सिंक होती हैं।",
+        notifCompleteTitle: "ध्यान पूर्ण",
+        notifCompleteBody: "शांत सजगता में विश्राम करें और धीरे-धीरे आँखें खोलें।"
       )
     case "th":
       return WatchPracticeLocalizedCopy(
@@ -1229,7 +1251,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "อ้างอิงเพื่อสุขภาพฟรี 100% · ห้ามอดนอน",
         hrShort: "ชีพจร",
         heartRateWord: "อัตราการเต้นหัวใจ",
-        syncedWithPlanBody: "นั่งสมาธิ 45น.–3ชม. เสียงเตือนช่วงเวลา และเสียงธรรมชาติเสริมจะปลดล็อกอัตโนมัติเมื่อสมัคร Lite/Pro บน iPhone"
+        syncedWithPlanBody: "นั่งสมาธิ 45น.–3ชม. เสียงเตือนช่วงเวลา และเสียงธรรมชาติเสริมจะปลดล็อกอัตโนมัติเมื่อสมัคร Lite/Pro บน iPhone",
+        notifCompleteTitle: "ครบกำหนดสมาธิ",
+        notifCompleteBody: "พักในความสงบรู้ตัวและค่อยๆ ลืมตาอย่างนุ่มนวล"
       )
     case "vi":
       return WatchPracticeLocalizedCopy(
@@ -1278,7 +1302,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "Miễn phí 100% · Không thức khuya",
         hrShort: "Nhịp tim",
         heartRateWord: "Nhịp tim",
-        syncedWithPlanBody: "Thời lượng 45p–3g, chuông nhắc quãng và âm thanh mở rộng tự đồng bộ khi bạn đăng ký Lite/Pro trên iPhone."
+        syncedWithPlanBody: "Thời lượng 45p–3g, chuông nhắc quãng và âm thanh mở rộng tự đồng bộ khi bạn đăng ký Lite/Pro trên iPhone.",
+        notifCompleteTitle: "Hoàn Thành Thiền",
+        notifCompleteBody: "An trú trong tĩnh lặng và từ từ mở mắt ra."
       )
     case "id", "in":
       return WatchPracticeLocalizedCopy(
@@ -1327,7 +1353,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% gratis · Jangan kurangi tidur",
         hrShort: "DJ",
         heartRateWord: "Detak jantung",
-        syncedWithPlanBody: "Sesi 45m–3j, pengingat berkala & suara tambahan terbuka otomatis saat Anda berlangganan Lite/Pro di iPhone."
+        syncedWithPlanBody: "Sesi 45m–3j, pengingat berkala & suara tambahan terbuka otomatis saat Anda berlangganan Lite/Pro di iPhone.",
+        notifCompleteTitle: "Meditasi Selesai",
+        notifCompleteBody: "Beristirahatlah dalam kesadaran tenang dan buka mata perlahan."
       )
     default:
       return WatchPracticeLocalizedCopy(
@@ -1376,7 +1404,9 @@ struct WatchPracticeLocalizedCopy {
         freeWellnessFooter: "100% free wellness reference · Never skip sleep",
         hrShort: "HR",
         heartRateWord: "Heart rate",
-        syncedWithPlanBody: "45m–3h sits, interval chimes & extra soundscapes unlock automatically when you subscribe to Lite/Pro on iPhone — no double purchase."
+        syncedWithPlanBody: "45m–3h sits, interval chimes & extra soundscapes unlock automatically when you subscribe to Lite/Pro on iPhone — no double purchase.",
+        notifCompleteTitle: "Meditation Complete",
+        notifCompleteBody: "Rest in calm awareness and open your eyes slowly."
       )
     }
   }

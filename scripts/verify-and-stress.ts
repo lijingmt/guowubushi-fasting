@@ -38266,6 +38266,65 @@ async function main() {
     }
   );
 
+  await runSection(
+    '721. Sprint 629 — Apple Watch Completion Notification & iOS Live Activity Session Label 16-Locale Parity',
+    () => {
+      const modelsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/WatchModels.swift'),
+        'utf8'
+      );
+      const workoutSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/GuowuWatch/MeditationWorkoutManager.swift'),
+        'utf8'
+      );
+      const bridgeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../ios/app/GuowuWidgetBridge.swift'),
+        'utf8'
+      );
+
+      const copyBlock = modelsSrc.slice(
+        modelsSrc.indexOf('struct WatchPracticeLocalizedCopy'),
+        modelsSrc.indexOf('struct WatchCatalogLocalizedCopy')
+      );
+      assert.ok(
+        copyBlock.includes('let notifCompleteTitle: String') &&
+          copyBlock.includes('let notifCompleteBody: String'),
+        'WatchPracticeLocalizedCopy missing notifCompleteTitle / notifCompleteBody'
+      );
+      assert.strictEqual(/guowu/i.test(copyBlock), false, 'WatchPracticeLocalizedCopy leaked Guowu');
+
+      assert.ok(
+        workoutSrc.includes('WatchPracticeLocalizedCopy.forLanguage(WatchSessionManager.shared.state.language)') &&
+          workoutSrc.includes('l10n.notifCompleteTitle') &&
+          workoutSrc.includes('l10n.notifCompleteBody'),
+        'MeditationWorkoutManager.swift missing 16-locale completion notification wiring'
+      );
+
+      const labelBlock = bridgeSrc.slice(
+        bridgeSrc.indexOf('private func localizedSessionLabel'),
+        bridgeSrc.indexOf('@objc static func requiresMainQueueSetup')
+      );
+      for (const code of ['"ja"', '"ko"', '"es"', '"fr"', '"de"', '"pt"', '"it"', '"ru"', '"ar"', '"hi"', '"th"', '"vi"', '"id"', '"in"']) {
+        assert.ok(labelBlock.includes(code), `GuowuWidgetBridge localizedSessionLabel missing locale ${code}`);
+      }
+      assert.ok(
+        labelBlock.includes('禪修打坐') &&
+          labelBlock.includes('聽經藏經閣') &&
+          labelBlock.includes('過午輕斷食') &&
+          bridgeSrc.includes('self.localizedSessionLabel(mode: mode, language: language)') &&
+          bridgeSrc.includes('self.localizedSessionLabel(mode: "listening", language: language)'),
+        'GuowuWidgetBridge.swift missing localizedSessionLabel wiring'
+      );
+      assert.strictEqual(/guowu/i.test(labelBlock), false, 'GuowuWidgetBridge localizedSessionLabel leaked Guowu');
+
+      for (const swiftSrc of [modelsSrc, workoutSrc, bridgeSrc]) {
+        assert.strictEqual(/\btry!/.test(swiftSrc), false, 'Swift file contains unsafe try!');
+        assert.strictEqual(/\bas!/.test(swiftSrc), false, 'Swift file contains unsafe as!');
+        assert.strictEqual(/\bfatalError\(/.test(swiftSrc), false, 'Swift file contains fatalError(');
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

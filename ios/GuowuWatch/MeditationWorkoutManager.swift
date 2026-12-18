@@ -341,9 +341,10 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
     guard afterSeconds.isFinite, afterSeconds > 5 else { return }
     let isHant = WatchSessionManager.shared.state.isHant
+    let l10n = WatchPracticeLocalizedCopy.forLanguage(WatchSessionManager.shared.state.language)
     let content = UNMutableNotificationContent()
-    content.title = isZh ? (isHant ? "禪修圓滿 · 收功" : "禅修圆满 · 收功") : "Meditation Complete"
-    content.body = isZh ? (isHant ? "功德圓滿，緩緩睜眼、掌心捂面微搓收功。" : "功德圆满，缓缓睁眼、掌心捂面微搓收功。") : "Rest in calm awareness and open your eyes slowly."
+    content.title = isZh ? (isHant ? "禪修圓滿 · 收功" : "禅修圆满 · 收功") : l10n.notifCompleteTitle
+    content.body = isZh ? (isHant ? "功德圓滿，緩緩睜眼、掌心捂面微搓收功。" : "功德圆满，缓缓睁眼、掌心捂面微搓收功。") : l10n.notifCompleteBody
     content.sound = .default
     let trigger = UNTimeIntervalNotificationTrigger(timeInterval: afterSeconds, repeats: false)
     let req = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)

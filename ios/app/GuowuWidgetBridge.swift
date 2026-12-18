@@ -51,6 +51,55 @@ final class GuowuWidgetBridge: NSObject {
       || norm.hasPrefix("zh-mo-")
   }
 
+  private func localizedSessionLabel(mode: String, language: String) -> String {
+    let isZh = isChineseLang(language)
+    let isHant = isTraditionalChineseLang(language)
+    if isZh {
+      if mode == "listening" { return isHant ? "聽經藏經閣" : "听经藏经阁" }
+      if mode == "meditation" { return isHant ? "禪修打坐" : "禅修打坐" }
+      return isHant ? "過午輕斷食" : "过午轻断食"
+    }
+    let norm = language.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    let base = norm.split(separator: "-").first.map(String.init) ?? norm
+    if mode == "meditation" {
+      switch base {
+      case "ja": return "静坐瞑想"
+      case "ko": return "명상 수행"
+      case "es": return "Meditación Zen"
+      case "fr": return "Méditation Zen"
+      case "de": return "Zen-Meditation"
+      case "pt": return "Meditação Zen"
+      case "it": return "Meditazione Zen"
+      case "ru": return "Дзэн-медитация"
+      case "ar": return "تأمل هادئ"
+      case "hi": return "ध्यान साधना"
+      case "th": return "นั่งสมาธิ"
+      case "vi": return "Thiền Định"
+      case "id", "in": return "Meditasi Zen"
+      default: return "Zen Meditation"
+      }
+    }
+    if mode == "listening" {
+      switch base {
+      case "ja": return "NoonFast 音声"
+      case "ko": return "NoonFast 오디오"
+      case "es": return "Audio NoonFast"
+      case "fr": return "Audio NoonFast"
+      case "de": return "NoonFast Audio"
+      case "pt": return "Áudio NoonFast"
+      case "it": return "Audio NoonFast"
+      case "ru": return "Аудио NoonFast"
+      case "ar": return "صوتيات NoonFast"
+      case "hi": return "NoonFast ऑडियो"
+      case "th": return "เสียง NoonFast"
+      case "vi": return "Âm thanh NoonFast"
+      case "id", "in": return "Audio NoonFast"
+      default: return "NoonFast Audio"
+      }
+    }
+    return "NoonFast"
+  }
+
   @objc static func requiresMainQueueSetup() -> Bool {
     false
   }
@@ -150,11 +199,7 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
-        let isZh = self.isChineseLang(language)
-        let isHant = self.isTraditionalChineseLang(language)
-        let expectedLabel = mode == "meditation"
-          ? (isHant ? "禪修打坐" : (isZh ? "禅修打坐" : "Zen Meditation"))
-          : (isHant ? "過午輕斷食" : (isZh ? "过午轻断食" : "NoonFast"))
+        let expectedLabel = self.localizedSessionLabel(mode: mode, language: language)
 
         if let existing = nonListening.first {
           if existing.content.state.mode == mode && existing.attributes.sessionLabel == expectedLabel {
@@ -244,9 +289,7 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
-        let isZh = self.isChineseLang(language)
-        let isHant = self.isTraditionalChineseLang(language)
-        let expectedLabel = isHant ? "聽經藏經閣" : (isZh ? "听经藏经阁" : "NoonFast Audio")
+        let expectedLabel = self.localizedSessionLabel(mode: "listening", language: language)
 
         if let existing = listeningActivities.first {
           if existing.attributes.sessionLabel == expectedLabel {
