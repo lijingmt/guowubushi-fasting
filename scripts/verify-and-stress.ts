@@ -38588,28 +38588,30 @@ async function main() {
       assert.strictEqual(formatOmadWindowRange(19, false), '6:00 PM–7:00 PM');
       assert.strictEqual(getRec(100), 'classic', 'getRecommendedTier must never auto-recommend OMAD');
 
-      // 2) Strict cultivation gate (100 fasting days AND 100h meditation)
+      // 2) Cultivation gate (100 fasting days OR 130h meditation)
       assert.strictEqual(
         evaluateOmadEligibility({ completedDays: 0, totalMeditationMinutes: 0 }).unlocked,
         false
       );
       assert.strictEqual(
-        evaluateOmadEligibility({ completedDays: 99, totalMeditationMinutes: 6000 }).unlocked,
+        evaluateOmadEligibility({ completedDays: 99, totalMeditationMinutes: 7799 }).unlocked,
         false
       );
-      assert.strictEqual(
-        evaluateOmadEligibility({ completedDays: 100, totalMeditationMinutes: 5400 }).unlocked,
-        false
-      );
-      const unlockedBoth = evaluateOmadEligibility({
+      const unlockedByDays = evaluateOmadEligibility({
         completedDays: 100,
-        totalMeditationMinutes: 5400,
+        totalMeditationMinutes: 0,
+      });
+      assert.strictEqual(unlockedByDays.unlocked, true);
+      assert.strictEqual(unlockedByDays.unlockedByPath, 'combo_cultivation');
+      assert.strictEqual(unlockedByDays.completedDays, 100);
+      const unlockedByMed = evaluateOmadEligibility({
+        completedDays: 0,
+        totalMeditationMinutes: 7200,
         totalStandingMeditationMinutes: 600,
       });
-      assert.strictEqual(unlockedBoth.unlocked, true);
-      assert.strictEqual(unlockedBoth.unlockedByPath, 'combo_cultivation');
-      assert.strictEqual(unlockedBoth.meditationHours, 100);
-      assert.strictEqual(unlockedBoth.completedDays, 100);
+      assert.strictEqual(unlockedByMed.unlocked, true);
+      assert.strictEqual(unlockedByMed.unlockedByPath, 'meditation_mastery');
+      assert.strictEqual(unlockedByMed.meditationHours, 130);
       const nanGate = evaluateOmadEligibility({
         completedDays: Number.NaN,
         totalMeditationMinutes: -50,
@@ -38957,7 +38959,7 @@ async function main() {
   );
 
   await runSection(
-    '726. Sprint 634 — 100d+100h OMAD Gate, Dedicated Legal Liability Disclaimer, Dual-Checkbox Waiver & Audit Timestamp Across 16 Locales',
+    '726. Sprint 634/635 — 100d OR 130h OMAD Gate, Dedicated Legal Liability Disclaimer, Dual-Checkbox Waiver & Audit Timestamp Across 16 Locales',
     async () => {
       const {
         FASTING_TIERS: tiers,
@@ -38970,36 +38972,40 @@ async function main() {
       const { localizeOmadSafetyCopy } = await import('../src/utils/omadSafetyLocale');
       const { FASTING_TIER_I18N } = await import('../src/utils/fastingRhythmLocale');
 
-      // 1) Constants & strict 100d + 100h gate
+      // 1) Constants & 100d OR 130h gate
       assert.strictEqual(tiers.omad.unlockDays, 100);
       assert.strictEqual(OMAD_UNLOCK_MIN_DAYS, 100);
-      assert.strictEqual(OMAD_UNLOCK_MEDITATION_HOURS, 100);
+      assert.strictEqual(OMAD_UNLOCK_MEDITATION_HOURS, 130);
       assert.strictEqual(OMAD_UNLOCK_COMBO_DAYS, 100);
-      assert.strictEqual(OMAD_UNLOCK_COMBO_MEDITATION_HOURS, 100);
-      assert.ok(tiers.omad.descZh.includes('100') && !tiers.omad.descZh.includes('500'));
-      assert.ok(tiers.omad.descEn.includes('100') && !tiers.omad.descEn.includes('500'));
-      assert.ok(tiers.omad.descEs.includes('100') && !tiers.omad.descEs.includes('500'));
+      assert.strictEqual(OMAD_UNLOCK_COMBO_MEDITATION_HOURS, 130);
+      assert.ok(tiers.omad.descZh.includes('100') && tiers.omad.descZh.includes('130') && !tiers.omad.descZh.includes('500'));
+      assert.ok(tiers.omad.descEn.includes('100') && tiers.omad.descEn.includes('130') && !tiers.omad.descEn.includes('500'));
+      assert.ok(tiers.omad.descEs.includes('100') && tiers.omad.descEs.includes('130') && !tiers.omad.descEs.includes('500'));
       for (const [loc, entry] of Object.entries(FASTING_TIER_I18N)) {
         assert.ok(
-          entry.omad.desc.includes('100') && !entry.omad.desc.includes('500'),
-          `FASTING_TIER_I18N[${loc}].omad.desc must reference 100 (not 500): ${entry.omad.desc}`
+          entry.omad.desc.includes('100') && entry.omad.desc.includes('130') && !entry.omad.desc.includes('500'),
+          `FASTING_TIER_I18N[${loc}].omad.desc must reference 100 and 130 (not 500): ${entry.omad.desc}`
         );
       }
 
       assert.strictEqual(
-        evaluateOmadEligibility({ completedDays: 99, totalMeditationMinutes: 6000 }).unlocked,
+        evaluateOmadEligibility({ completedDays: 0, totalMeditationMinutes: 0 }).unlocked,
         false
       );
       assert.strictEqual(
-        evaluateOmadEligibility({ completedDays: 100, totalMeditationMinutes: 5999 }).unlocked,
+        evaluateOmadEligibility({ completedDays: 99, totalMeditationMinutes: 7799 }).unlocked,
         false
       );
       assert.strictEqual(
-        evaluateOmadEligibility({ completedDays: 100, totalMeditationMinutes: 6000 }).unlocked,
+        evaluateOmadEligibility({ completedDays: 100, totalMeditationMinutes: 0 }).unlocked,
+        true
+      );
+      assert.strictEqual(
+        evaluateOmadEligibility({ completedDays: 0, totalMeditationMinutes: 7200, totalStandingMeditationMinutes: 600 }).unlocked,
         true
       );
 
-      // 2) 16-locale + alias parity for legal liability disclaimer & 100-day/hour gate copy
+      // 2) 16-locale + alias parity for legal liability disclaimer & 100d OR 130h gate copy
       const locales = [
         'zh',
         'zh-Hant',
@@ -39065,12 +39071,12 @@ async function main() {
           }
         }
         assert.ok(
-          gateBody.includes('100') && !gateBody.includes('500'),
-          `gateBody must use 100 for ${loc}: ${gateBody}`
+          gateBody.includes('100') && gateBody.includes('130') && !gateBody.includes('500'),
+          `gateBody must use 100 and 130 for ${loc}: ${gateBody}`
         );
         assert.ok(
-          gateChip.includes('100') && !gateChip.includes('500'),
-          `gateChip must use 100 for ${loc}: ${gateChip}`
+          gateChip.includes('100') && gateChip.includes('130') && !gateChip.includes('500'),
+          `gateChip must use 100 and 130 for ${loc}: ${gateChip}`
         );
         assert.ok(
           c.settingsSafetyAlertBody.includes('OMAD') && c.settingsSafetyAlertBody.includes('24'),

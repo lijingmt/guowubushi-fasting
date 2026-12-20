@@ -307,7 +307,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: '極簡・一日一食 OMAD',
       window: '12:00–13:00の1食',
-      desc: '断食100日かつ瞑想100時間達成で無料解放されます（初心者保護・電解質補給推奨）。',
+      desc: '断食100日または瞑想130時間達成で無料解放されます（初心者保護・電解質補給推奨）。',
     },
   },
   ko: {
@@ -329,7 +329,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: '미니멀 · 하루 한 끼 OMAD',
       window: '12:00–13:00 한 끼',
-      desc: '단식 100일 및 명상 100시간 달성 시 무료 해금됩니다(초보자 보호 및 전해질 보충 권장).',
+      desc: '단식 100일 또는 명상 130시간 달성 시 무료 해금됩니다(초보자 보호 및 전해질 보충 권장).',
     },
   },
   fr: {
@@ -351,7 +351,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · Un Repas par Jour',
       window: 'Repas 12h00–13h00',
-      desc: 'Débloqué gratuitement après 100j de jeûne et 100h de méditation (protection débutants).',
+      desc: 'Débloqué gratuitement après 100j de jeûne ou 130h de méditation (protection débutants).',
     },
   },
   de: {
@@ -373,7 +373,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · Eine Mahlzeit',
       window: '12:00–13:00 Uhr Essen',
-      desc: 'Kostenlos ab 100 Fastentagen und 100 Std. Meditation (Anfängerschutz).',
+      desc: 'Kostenlos ab 100 Fastentagen oder 130 Std. Meditation (Anfängerschutz).',
     },
   },
   pt: {
@@ -395,7 +395,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · Uma Refeição ao Dia',
       window: 'Refeição 12:00–13:00',
-      desc: 'Desbloqueio grátis após 100 dias de jejum e 100h de meditação (proteção a iniciantes).',
+      desc: 'Desbloqueio grátis após 100 dias de jejum ou 130h de meditação (proteção a iniciantes).',
     },
   },
   it: {
@@ -417,7 +417,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · Un Pasto al Giorno',
       window: 'Pasto 12:00–13:00',
-      desc: 'Sblocco gratuito con 100 giorni di digiuno e 100h di meditazione (tutela principianti).',
+      desc: 'Sblocco gratuito con 100 giorni di digiuno o 130h di meditazione (tutela principianti).',
     },
   },
   ru: {
@@ -439,7 +439,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · Один приём пищи',
       window: 'Приём 12:00–13:00',
-      desc: 'Бесплатный доступ после 100 дн. поста и 100 ч медитации (защита новичков).',
+      desc: 'Бесплатный доступ после 100 дн. поста или 130 ч медитации (защита новичков).',
     },
   },
   ar: {
@@ -461,7 +461,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · وجبة واحدة يومياً',
       window: 'وجبة 12:00–1:00 م',
-      desc: 'يُفتح مجاناً بعد 100 يوم صيام و100 ساعة تأمل (لحماية المبتدئين).',
+      desc: 'يُفتح مجاناً بعد 100 يوم صيام أو 130 ساعة تأمل (لحماية المبتدئين).',
     },
   },
   hi: {
@@ -483,7 +483,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · दिन में एक भोजन',
       window: 'भोजन 12:00–1:00',
-      desc: '100 दिन उपवास व 100 घंटे ध्यान पूर्ण होने पर निःशुल्क अनलॉक (शुरुआती सुरक्षा हेतु)।',
+      desc: '100 दिन उपवास या 130 घंटे ध्यान पूर्ण होने पर निःशुल्क अनलॉक (शुरुआती सुरक्षा हेतु)।',
     },
   },
   th: {
@@ -505,7 +505,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · วันละหนึ่งมื้อ',
       window: 'มื้ออาหาร 12:00–13:00',
-      desc: 'ปลดล็อกฟรีเมื่ออดอาหารครบ 100 วันและทำสมาธิ 100 ชม. (ปกป้องผู้เริ่มต้น)',
+      desc: 'ปลดล็อกฟรีเมื่ออดอาหารครบ 100 วันหรือทำสมาธิ 130 ชม. (ปกป้องผู้เริ่มต้น)',
     },
   },
   vi: {
@@ -527,7 +527,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · Một Bữa Mỗi Ngày',
       window: 'Bữa ăn 12:00–13:00',
-      desc: 'Mở khoá miễn phí khi đạt 100 ngày nhịn ăn và 100h thiền (bảo vệ người mới).',
+      desc: 'Mở khoá miễn phí khi đạt 100 ngày nhịn ăn hoặc 130h thiền (bảo vệ người mới).',
     },
   },
   id: {
@@ -549,7 +549,7 @@ export const FASTING_TIER_I18N: Record<
     omad: {
       name: 'OMAD · Satu Kali Makan',
       window: 'Makan 12:00–13:00',
-      desc: 'Buka gratis setelah 100 hari puasa dan 100 jam meditasi (perlindungan pemula).',
+      desc: 'Buka gratis setelah 100 hari puasa atau 130 jam meditasi (perlindungan pemula).',
     },
   },
 };

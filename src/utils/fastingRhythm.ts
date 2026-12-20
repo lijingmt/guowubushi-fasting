@@ -92,16 +92,16 @@ export const FASTING_TIERS: Record<FastingTier, FastingTierMeta> = {
     windowZh: '12:00–13:00 一餐',
     windowEn: '12:00–1:00 PM Meal',
     windowEs: '12:00–13:00 Comida',
-    descZh: '满100天过午不食且打坐满100小时免费解锁（防新手盲目尝试，注意补水电解质）',
-    descEn: 'Free unlock at 100 fasting days & 100h meditation (beginner protection).',
-    descEs: 'Gratis tras 100 días de ayuno y 100h de meditación (protección para principiantes).',
+    descZh: '满100天过午不食或打坐满130小时免费解锁（防新手盲目尝试，注意补水电解质）',
+    descEn: 'Free unlock at 100 fasting days or 130h meditation (beginner protection).',
+    descEs: 'Gratis tras 100 días de ayuno o 130h de meditación (protección para principiantes).',
   },
 };
 
 export const OMAD_UNLOCK_MIN_DAYS = 100;
-export const OMAD_UNLOCK_MEDITATION_HOURS = 100;
+export const OMAD_UNLOCK_MEDITATION_HOURS = 130;
 export const OMAD_UNLOCK_COMBO_DAYS = 100;
-export const OMAD_UNLOCK_COMBO_MEDITATION_HOURS = 100;
+export const OMAD_UNLOCK_COMBO_MEDITATION_HOURS = 130;
 
 export interface OmadEligibilityStatus {
   unlocked: boolean;
@@ -118,8 +118,8 @@ export interface OmadEligibilityStatus {
 }
 
 /**
- * Strict mastery gate protecting beginners from jumping into OMAD (23:1) or 24h fasting:
- * requires BOTH >= 100 completed NoonFast days AND >= 100h total meditation + standing meditation (6,000 min).
+ * Mastery gate protecting beginners from jumping into OMAD (23:1) or 24h fasting:
+ * unlocks when user completes EITHER >= 100 NoonFast days OR >= 130h total meditation + standing meditation (7,800 min).
  */
 export function evaluateOmadEligibility(params: {
   completedDays: number;
@@ -147,8 +147,14 @@ export function evaluateOmadEligibility(params: {
   const meditationHours = Math.round((totalMin / 60) * 10) / 10;
 
   const targetMedMin = OMAD_UNLOCK_MEDITATION_HOURS * 60;
-  const unlocked = safeDays >= OMAD_UNLOCK_MIN_DAYS && totalMin >= targetMedMin;
-  const unlockedByPath = unlocked ? 'combo_cultivation' : 'none';
+  const meetsDays = safeDays >= OMAD_UNLOCK_MIN_DAYS;
+  const meetsMeditation = totalMin >= targetMedMin;
+  const unlocked = meetsDays || meetsMeditation;
+  const unlockedByPath = meetsMeditation
+    ? 'meditation_mastery'
+    : meetsDays
+    ? 'combo_cultivation'
+    : 'none';
 
   return {
     unlocked,
