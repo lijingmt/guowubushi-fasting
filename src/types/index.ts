@@ -84,6 +84,7 @@ export interface UserSettings {
   customFastingHours?: number;
   omadMealCutoffHour?: number;
   omadSafetyAcknowledged?: boolean;
+  omadDisclaimerAgreedAt?: number;
   vitalityProfile?: 'classic_male' | 'female_cycle';
   cyclePauseActive?: boolean;
   cyclePauseUntilDate?: string;

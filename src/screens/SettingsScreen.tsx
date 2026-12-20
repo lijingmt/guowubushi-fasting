@@ -891,7 +891,10 @@ export const SettingsScreen: React.FC = React.memo(() => {
                         text: safetyCopy.settingsSafetyResetBtn,
                         style: 'destructive' as const,
                         onPress: () => {
-                          void updateSettings({ omadSafetyAcknowledged: false }).catch(() => {});
+                          void updateSettings({
+                            omadSafetyAcknowledged: false,
+                            omadDisclaimerAgreedAt: undefined,
+                          }).catch(() => {});
                         },
                       },
                     ]
@@ -2716,7 +2719,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                       setShowTierPicker(false);
                       Alert.alert(
                         omadCopy.modalTitle,
-                        `${omadCopy.contraindicationsTitle}\n${omadCopy.contraindicationsBody}\n\n${omadCopy.redFlagsTitle}\n${omadCopy.redFlagsBody}`,
+                        `${omadCopy.contraindicationsTitle}\n${omadCopy.contraindicationsBody}\n\n${omadCopy.redFlagsTitle}\n${omadCopy.redFlagsBody}\n\n${omadCopy.liabilityTitle}\n${omadCopy.liabilityBody}`,
                         [
                           { text: omadCopy.cancelKeepBtn, style: 'cancel' },
                           {
@@ -2726,6 +2729,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                                 fastingTier: 'omad',
                                 omadMealCutoffHour: settings.omadMealCutoffHour ?? 13,
                                 omadSafetyAcknowledged: true,
+                                omadDisclaimerAgreedAt: Date.now(),
                                 customCutoffHour: undefined,
                                 customFastingHours: undefined,
                               }).catch(() => {});

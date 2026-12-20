@@ -199,7 +199,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             title: '⚠️ Health Disclaimer',
             color: colors.warning,
             content:
-              'This app is for informational purposes only and is not medical advice. Always consult a qualified healthcare professional before starting any fasting program, especially if under 18, pregnant or nursing, have diabetes, hypoglycemia, heart disease, eating disorders, or take prescription medications.',
+              'This app is for informational purposes only and is not medical advice. Always consult a qualified healthcare professional before starting any fasting program—especially extended fasts such as OMAD (23:1) or 24h protocols—and particularly if under 18, pregnant or nursing, underweight, have diabetes, hypoglycemia, heart disease, eating disorders, or take prescription medications.',
           },
           {
             title: '🚨 Stop If Unwell',
@@ -211,7 +211,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             title: '⚖️ Limitation of Liability',
             color: colors.textSecondary,
             content:
-              'This app and its creators are not liable for any injury, health issue, or damages resulting from use of this app. Listen to your body and use at your own risk.',
+              'By using this app (including OMAD (23:1) and 24h extended fasting features), you voluntarily assume all personal health risks. To the fullest extent permitted by law, this app and its creators are not liable for any injury, health issue, or damages resulting from use of this app. Listen to your body and use at your own risk.',
           },
           {
             title: '🔒 Privacy & Data',
@@ -234,7 +234,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             title: '⚠️ 健康免責聲明',
             color: colors.warning,
             content:
-              '本應用僅供生活節律與資訊參考，不構成醫療建議或診療意見。開始輕斷食前請評估自身狀況並建議諮詢醫生，尤其是未滿 18 歲、孕期或哺乳期、糖尿病、低血糖、心臟疾病、飲食失調或正在服用處方藥物人群。',
+              '本應用僅供生活節律與資訊參考，不構成醫療建議或診療意見。開始任何斷食計畫前（尤其是 OMAD (23:1) 及 24h 長斷食等高階協議），請評估自身狀況並建議諮詢醫生，特別是未滿 18 歲、孕期或哺乳期、低體重、糖尿病、低血糖、心臟疾病、飲食失調或正在服用處方藥物族群。',
           },
           {
             title: '🚨 身體不適立即停止',
@@ -246,7 +246,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             title: '⚖️ 責任限制',
             color: colors.textSecondary,
             content:
-              '本應用及其創作者不對因使用本應用導致的任何傷害、健康問題或損害承擔責任。請結合自身健康狀況理性使用，使用風險由您自行承擔。',
+              '繼續使用本應用（包括 OMAD (23:1) 與 24h 長斷食功能）即代表您自願承擔所有個人健康風險。在法律允許的最大範圍內，本應用及其創作者不對因使用本應用導致的任何傷害、健康問題或損害承擔責任。請結合自身健康狀況理性使用。',
           },
           {
             title: '🔒 隱私與數據安全',
@@ -268,7 +268,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
           title: '⚠️ 健康免责声明',
           color: colors.warning,
           content:
-            '本应用仅供生活节律与信息参考，不构成医疗建议或诊疗意见。开始轻断食前请评估自身状况并建议咨询医生，尤其是未满 18 岁、孕期或哺乳期、糖尿病、低血糖、心脏疾病、饮食失调或正在服用处方药物人群。',
+            '本应用仅供生活节律与信息参考，不构成医疗建议或诊疗意见。开始任何断食计划前（尤其是 OMAD (23:1) 及 24h 长断食等高阶协议），请评估自身状况并建议咨询医生，特别是未满 18 岁、孕期或哺乳期、低体重、糖尿病、低血糖、心脏疾病、饮食失调或正在服用处方药物人群。',
         },
         {
           title: '🚨 身体不适立即停止',
@@ -280,7 +280,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
           title: '⚖️ 责任限制',
           color: colors.textSecondary,
           content:
-            '本应用及其创作者不对因使用本应用导致的任何伤害、健康问题或损害承担责任。请结合自身健康状况理性使用，使用风险由您自行承担。',
+            '继续使用本应用（包括 OMAD (23:1) 与 24h 长断食功能）即代表您自愿承担所有个人健康风险。在法律允许的最大范围内，本应用及其创作者不对因使用本应用导致的任何伤害、健康问题或损害承担责任。请结合自身健康状况理性使用。',
         },
         {
           title: '🔒 隐私与数据安全',

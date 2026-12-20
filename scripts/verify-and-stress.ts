@@ -38956,6 +38956,168 @@ async function main() {
     }
   );
 
+  await runSection(
+    '726. Sprint 634 — 100d+100h OMAD Gate, Dedicated Legal Liability Disclaimer, Dual-Checkbox Waiver & Audit Timestamp Across 16 Locales',
+    async () => {
+      const {
+        FASTING_TIERS: tiers,
+        OMAD_UNLOCK_MIN_DAYS,
+        OMAD_UNLOCK_MEDITATION_HOURS,
+        OMAD_UNLOCK_COMBO_DAYS,
+        OMAD_UNLOCK_COMBO_MEDITATION_HOURS,
+        evaluateOmadEligibility,
+      } = await import('../src/utils/fastingRhythm');
+      const { localizeOmadSafetyCopy } = await import('../src/utils/omadSafetyLocale');
+      const { FASTING_TIER_I18N } = await import('../src/utils/fastingRhythmLocale');
+
+      // 1) Constants & strict 100d + 100h gate
+      assert.strictEqual(tiers.omad.unlockDays, 100);
+      assert.strictEqual(OMAD_UNLOCK_MIN_DAYS, 100);
+      assert.strictEqual(OMAD_UNLOCK_MEDITATION_HOURS, 100);
+      assert.strictEqual(OMAD_UNLOCK_COMBO_DAYS, 100);
+      assert.strictEqual(OMAD_UNLOCK_COMBO_MEDITATION_HOURS, 100);
+      assert.ok(tiers.omad.descZh.includes('100') && !tiers.omad.descZh.includes('500'));
+      assert.ok(tiers.omad.descEn.includes('100') && !tiers.omad.descEn.includes('500'));
+      assert.ok(tiers.omad.descEs.includes('100') && !tiers.omad.descEs.includes('500'));
+      for (const [loc, entry] of Object.entries(FASTING_TIER_I18N)) {
+        assert.ok(
+          entry.omad.desc.includes('100') && !entry.omad.desc.includes('500'),
+          `FASTING_TIER_I18N[${loc}].omad.desc must reference 100 (not 500): ${entry.omad.desc}`
+        );
+      }
+
+      assert.strictEqual(
+        evaluateOmadEligibility({ completedDays: 99, totalMeditationMinutes: 6000 }).unlocked,
+        false
+      );
+      assert.strictEqual(
+        evaluateOmadEligibility({ completedDays: 100, totalMeditationMinutes: 5999 }).unlocked,
+        false
+      );
+      assert.strictEqual(
+        evaluateOmadEligibility({ completedDays: 100, totalMeditationMinutes: 6000 }).unlocked,
+        true
+      );
+
+      // 2) 16-locale + alias parity for legal liability disclaimer & 100-day/hour gate copy
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+        'in-ID',
+        'zh-Hans-TW',
+      ];
+      for (const loc of locales) {
+        const c = localizeOmadSafetyCopy(loc);
+        const gateBody = c.formatGateAlertBody(12.5, 8);
+        const gateChip = c.formatGateProgressChip(12.5, 8);
+        const fields = [
+          c.liabilityTitle,
+          c.liabilityBody,
+          c.liabilityCheckbox,
+          c.shortDisclaimerFoot,
+          c.settingsSafetyAlertBody,
+          c.logElectrolyteBtn,
+          gateBody,
+          gateChip,
+        ];
+        for (const text of fields) {
+          assert.ok(text.trim().length > 0, `Empty Sprint 634 copy for ${loc}`);
+          assert.strictEqual(/guowu/i.test(text), false, `Guowu leak for ${loc}: ${text}`);
+          assert.strictEqual(
+            text.includes('{0}') || text.includes('{1}'),
+            false,
+            `Unreplaced placeholder for ${loc}: ${text}`
+          );
+          if (loc === 'zh-Hant') {
+            assert.strictEqual(/[\u3040-\u30ff]/.test(text), false, `zh-Hant contains stray Kana: ${text}`);
+          } else if (loc === 'ja') {
+            assert.ok(/[\u3040-\u30ff]/.test(text), `ja missing Kana: ${text}`);
+          } else if (loc === 'ko') {
+            assert.ok(
+              /[\uac00-\ud7af]/.test(text) && !/[\u4e00-\u9fff]/.test(text),
+              `ko invalid script: ${text}`
+            );
+          } else if (loc === 'ru') {
+            assert.ok(/[\u0400-\u04ff]/.test(text), `ru missing Cyrillic: ${text}`);
+          } else if (loc === 'ar') {
+            assert.ok(/[\u0600-\u06ff]/.test(text), `ar missing Arabic: ${text}`);
+          } else if (loc === 'hi') {
+            assert.ok(/[\u0900-\u097f]/.test(text), `hi missing Devanagari: ${text}`);
+          } else if (loc === 'th') {
+            assert.ok(
+              /[\u0e00-\u0e7f]/.test(text) && !/[\u4e00-\u9fff]/.test(text),
+              `th invalid script: ${text}`
+            );
+          }
+        }
+        assert.ok(
+          gateBody.includes('100') && !gateBody.includes('500'),
+          `gateBody must use 100 for ${loc}: ${gateBody}`
+        );
+        assert.ok(
+          gateChip.includes('100') && !gateChip.includes('500'),
+          `gateChip must use 100 for ${loc}: ${gateChip}`
+        );
+        assert.ok(
+          c.settingsSafetyAlertBody.includes('OMAD') && c.settingsSafetyAlertBody.includes('24'),
+          `settingsSafetyAlertBody missing OMAD/24 disclaimer for ${loc}`
+        );
+      }
+
+      // 3) Static wiring checks for dual-checkbox waiver, audit timestamp, footers & WelcomeScreen
+      const typesSrc = fs.readFileSync(path.resolve(__dirname, '../src/types/index.ts'), 'utf8');
+      const sundialSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'), 'utf8');
+      const timerSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/FastingTimerCard.tsx'), 'utf8');
+      const settingsSrc = fs.readFileSync(path.resolve(__dirname, '../src/screens/SettingsScreen.tsx'), 'utf8');
+      const welcomeSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/WelcomeScreen.tsx'), 'utf8');
+
+      assert.ok(typesSrc.includes('omadDisclaimerAgreedAt?: number;'), 'Missing omadDisclaimerAgreedAt in UserSettings');
+      assert.ok(
+        sundialSrc.includes('omadLiabilityChecked') &&
+          sundialSrc.includes('omadSafetyChecked && omadLiabilityChecked') &&
+          sundialSrc.includes('omadDisclaimerAgreedAt: agreedAt') &&
+          sundialSrc.includes('omadCopy.liabilityTitle') &&
+          sundialSrc.includes('omadCopy.liabilityBody') &&
+          sundialSrc.includes('omadCopy.liabilityCheckbox') &&
+          sundialSrc.includes('omadCopy.shortDisclaimerFoot'),
+        'SundialCompassCard missing dual-checkbox waiver, audit timestamp, or disclaimer footer'
+      );
+      assert.ok(
+        timerSrc.includes('setupOmadCopy.shortDisclaimerFoot') &&
+          timerSrc.includes('omadCopy.shortDisclaimerFoot'),
+        'FastingTimerCard missing shortDisclaimerFoot'
+      );
+      assert.ok(
+        settingsSrc.includes('omadCopy.liabilityTitle') &&
+          settingsSrc.includes('omadCopy.liabilityBody') &&
+          settingsSrc.includes('omadDisclaimerAgreedAt: Date.now()') &&
+          settingsSrc.includes('omadDisclaimerAgreedAt: undefined'),
+        'SettingsScreen missing liability alert, audit timestamp, or reset clear'
+      );
+      assert.ok(
+        welcomeSrc.includes('OMAD (23:1)') && welcomeSrc.includes('24h'),
+        'WelcomeScreen missing OMAD (23:1) and 24h legal disclaimer language'
+      );
+      assert.strictEqual(/\bas\s+any\b/.test(sundialSrc) || /:\s*any\b/.test(sundialSrc), false, 'SundialCompassCard contains any');
+      assert.strictEqual(/\bas\s+any\b/.test(timerSrc) || /:\s*any\b/.test(timerSrc), false, 'FastingTimerCard contains any');
+      assert.strictEqual(/\bas\s+any\b/.test(welcomeSrc) || /:\s*any\b/.test(welcomeSrc), false, 'WelcomeScreen contains any');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

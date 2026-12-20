@@ -102,6 +102,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
   const [showStageModal, setShowStageModal] = useState(false);
   const [showOmadSafetyModal, setShowOmadSafetyModal] = useState(false);
   const [omadSafetyChecked, setOmadSafetyChecked] = useState(false);
+  const [omadLiabilityChecked, setOmadLiabilityChecked] = useState(false);
   const [omadSafetyFromWeekday, setOmadSafetyFromWeekday] = useState<number | null>(null);
   const [electrolyteLogged, setElectrolyteLogged] = useState(false);
   const [stageModalTab, setStageModalTab] = useState<'stages' | 'drinks'>('stages');
@@ -204,6 +205,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
       void Haptics.selectionAsync().catch(() => {});
       setShowTierModal(false);
       setOmadSafetyChecked(false);
+      setOmadLiabilityChecked(false);
       setOmadSafetyFromWeekday(null);
       scheduleModalSwap(modalSwapTimerRef, () => setShowOmadSafetyModal(true));
       return;
@@ -226,10 +228,11 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
   };
 
   const handleConfirmOmadSafety = async () => {
-    if (updatingRef.current || !omadSafetyChecked) return;
+    if (updatingRef.current || !omadSafetyChecked || !omadLiabilityChecked) return;
     updatingRef.current = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     try {
+      const agreedAt = Date.now();
       if (omadSafetyFromWeekday !== null) {
         const nextWeekly: WeeklySchedule = {
           ...(settings.weeklySchedule || {}),
@@ -238,6 +241,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         await updateSettings({
           weeklySchedule: nextWeekly,
           omadSafetyAcknowledged: true,
+          omadDisclaimerAgreedAt: agreedAt,
           omadMealCutoffHour: settings.omadMealCutoffHour ?? 13,
         });
       } else {
@@ -245,6 +249,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
           fastingTier: 'omad',
           omadMealCutoffHour: settings.omadMealCutoffHour ?? 13,
           omadSafetyAcknowledged: true,
+          omadDisclaimerAgreedAt: agreedAt,
           customCutoffHour: undefined,
           customFastingHours: undefined,
         });
@@ -307,6 +312,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
       void Haptics.selectionAsync().catch(() => {});
       setShowTierModal(false);
       setOmadSafetyChecked(false);
+      setOmadLiabilityChecked(false);
       setOmadSafetyFromWeekday(weekday);
       scheduleModalSwap(modalSwapTimerRef, () => setShowOmadSafetyModal(true));
       return;
@@ -855,6 +861,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                   </Text>
                 </TouchableOpacity>
               </View>
+              <Text style={[styles.disclaimerFoot, { color: colors.textLight }]}>
+                {omadCopy.shortDisclaimerFoot}
+              </Text>
             </View>
           )}
 
@@ -1527,6 +1536,15 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                 </Text>
               </View>
 
+              <View style={[styles.safetyBox, { backgroundColor: safeHexAlpha(colors.textSecondary, '10', '#666666'), borderColor: safeHexAlpha(colors.border, 'CC', '#CCCCCC') }]}>
+                <Text style={[styles.safetyBoxTitle, { color: colors.text }]}>
+                  {omadCopy.liabilityTitle}
+                </Text>
+                <Text style={[styles.safetyBoxBody, { color: colors.textSecondary }]}>
+                  {omadCopy.liabilityBody}
+                </Text>
+              </View>
+
               <TouchableOpacity
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: omadSafetyChecked }}
@@ -1552,18 +1570,44 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                   {omadCopy.ackCheckbox}
                 </Text>
               </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: omadLiabilityChecked }}
+                accessibilityLabel={omadCopy.liabilityCheckbox}
+                style={styles.safetyCheckRow}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  setOmadLiabilityChecked((prev) => !prev);
+                }}
+              >
+                <View
+                  style={[
+                    styles.safetyCheckbox,
+                    {
+                      borderColor: omadLiabilityChecked ? colors.primary : colors.border,
+                      backgroundColor: omadLiabilityChecked ? colors.primary : 'transparent',
+                    },
+                  ]}
+                >
+                  {omadLiabilityChecked && <Text style={styles.safetyCheckmark}>✓</Text>}
+                </View>
+                <Text style={[styles.safetyCheckText, { color: colors.text }]}>
+                  {omadCopy.liabilityCheckbox}
+                </Text>
+              </TouchableOpacity>
             </ScrollView>
 
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityState={{ disabled: !omadSafetyChecked }}
+              accessibilityState={{ disabled: !(omadSafetyChecked && omadLiabilityChecked) }}
               accessibilityLabel={omadCopy.confirmEnableBtn}
-              disabled={!omadSafetyChecked}
+              disabled={!(omadSafetyChecked && omadLiabilityChecked)}
               style={[
                 styles.quickPrimaryBtn,
                 {
                   marginTop: vs(10),
-                  backgroundColor: omadSafetyChecked ? colors.primary : colors.divider,
+                  backgroundColor: omadSafetyChecked && omadLiabilityChecked ? colors.primary : colors.divider,
                 },
               ]}
               onPress={() => {
@@ -2043,6 +2087,12 @@ const styles = StyleSheet.create({
     fontSize: fs(12),
     lineHeight: fs(17),
     fontWeight: '600',
+  },
+  disclaimerFoot: {
+    fontSize: fs(10.5),
+    lineHeight: fs(14),
+    marginTop: vs(6),
+    fontWeight: '500',
   },
   stageTrackRow: {
     flexDirection: 'row',

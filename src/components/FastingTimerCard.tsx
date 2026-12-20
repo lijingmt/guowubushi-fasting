@@ -676,6 +676,9 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
                           </Text>
                         </TouchableOpacity>
                       </View>
+                      <Text style={{ fontSize: fs(10.5), lineHeight: fs(14), color: colors.textLight, marginTop: vs(6), fontWeight: '500' }}>
+                        {omadCopy.shortDisclaimerFoot}
+                      </Text>
                     </View>
                   )}
                   <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
@@ -1702,6 +1705,11 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
             <Text style={[styles.warningText, { color: colors.textSecondary }]}>
               {getHealthWarningText()}
             </Text>
+            {isExtendedRisk && (
+              <Text style={{ fontSize: fs(10.5), lineHeight: fs(14), color: colors.textLight, marginTop: vs(6), fontWeight: '500' }}>
+                {setupOmadCopy.shortDisclaimerFoot}
+              </Text>
+            )}
           </View>
 
           <TouchableOpacity
