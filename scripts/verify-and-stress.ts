@@ -38588,33 +38588,28 @@ async function main() {
       assert.strictEqual(formatOmadWindowRange(19, false), '6:00 PM–7:00 PM');
       assert.strictEqual(getRec(100), 'classic', 'getRecommendedTier must never auto-recommend OMAD');
 
-      // 2) Dual-path cultivation gate (100h meditation OR 30 fasting days + 30h meditation)
+      // 2) Strict cultivation gate (100 fasting days AND 100h meditation)
       assert.strictEqual(
         evaluateOmadEligibility({ completedDays: 0, totalMeditationMinutes: 0 }).unlocked,
         false
       );
       assert.strictEqual(
-        evaluateOmadEligibility({ completedDays: 60, totalMeditationMinutes: 600 }).unlocked,
+        evaluateOmadEligibility({ completedDays: 99, totalMeditationMinutes: 6000 }).unlocked,
         false
       );
       assert.strictEqual(
-        evaluateOmadEligibility({ completedDays: 0, totalMeditationMinutes: 5400 }).unlocked,
+        evaluateOmadEligibility({ completedDays: 100, totalMeditationMinutes: 5400 }).unlocked,
         false
       );
-      const pathA = evaluateOmadEligibility({
-        completedDays: 0,
+      const unlockedBoth = evaluateOmadEligibility({
+        completedDays: 100,
         totalMeditationMinutes: 5400,
         totalStandingMeditationMinutes: 600,
       });
-      assert.strictEqual(pathA.unlocked, true);
-      assert.strictEqual(pathA.unlockedByPath, 'meditation_mastery');
-      assert.strictEqual(pathA.meditationHours, 100);
-      const pathB = evaluateOmadEligibility({
-        completedDays: 30,
-        totalMeditationMinutes: 1800,
-      });
-      assert.strictEqual(pathB.unlocked, true);
-      assert.strictEqual(pathB.unlockedByPath, 'combo_cultivation');
+      assert.strictEqual(unlockedBoth.unlocked, true);
+      assert.strictEqual(unlockedBoth.unlockedByPath, 'combo_cultivation');
+      assert.strictEqual(unlockedBoth.meditationHours, 100);
+      assert.strictEqual(unlockedBoth.completedDays, 100);
       const nanGate = evaluateOmadEligibility({
         completedDays: Number.NaN,
         totalMeditationMinutes: -50,
@@ -38798,6 +38793,166 @@ async function main() {
       );
       assert.strictEqual(/\bas\s+any\b/.test(sundialSrc) || /:\s*any\b/.test(sundialSrc), false, 'SundialCompassCard contains any');
       assert.strictEqual(/\bas\s+any\b/.test(timerSrc) || /:\s*any\b/.test(timerSrc), false, 'FastingTimerCard contains any');
+    }
+  );
+
+  await runSection(
+    '725. Sprint 633 — OMAD/24h Danger-Defense Hardening: Cycle/Recovery Lockout, Consecutive Recovery Guard, Emergency Symptom Stop & Settings Support Resources',
+    async () => {
+      const { evaluateExtendedFastSafetyLock, evaluateConsecutiveExtendedFasts } = await import(
+        '../src/utils/fastingRhythm'
+      );
+      const { localizeOmadSafetyCopy } = await import('../src/utils/omadSafetyLocale');
+
+      // 1) Cycle / recovery pause hard lock
+      const today = new Date(2026, 11, 20, 12, 0);
+      assert.deepStrictEqual(
+        evaluateExtendedFastSafetyLock(today, {
+          fastingTier: 'omad',
+          cyclePauseActive: true,
+          cyclePauseUntilDate: '2026-12-22',
+        }),
+        { blocked: true, reason: 'menstrual_cycle' }
+      );
+      assert.deepStrictEqual(
+        evaluateExtendedFastSafetyLock(today, {
+          fastingTier: 'omad',
+          pausePass: { active: true, reason: 'recovery', startDate: '2026-12-19', endDate: '2026-12-21' },
+        }),
+        { blocked: true, reason: 'recovery_pause' }
+      );
+      assert.deepStrictEqual(
+        evaluateExtendedFastSafetyLock(today, {
+          fastingTier: 'omad',
+          pausePass: { active: true, reason: 'social', startDate: '2026-12-19', endDate: '2026-12-21' },
+        }),
+        { blocked: false, reason: 'none' }
+      );
+      assert.deepStrictEqual(
+        evaluateExtendedFastSafetyLock(today, { fastingTier: 'omad' }),
+        { blocked: false, reason: 'none' }
+      );
+
+      // 2) Consecutive extended fasts recovery nudge
+      const makeSession = (dayOffset: number, hours: number, status: 'completed' | 'cancelled' = 'completed') => {
+        const endDate = new Date(2026, 11, 20 + dayOffset, 13, 0);
+        const end = endDate.getTime();
+        return {
+          id: `s_${dayOffset}_${hours}`,
+          date: getLocalDateString(endDate),
+          startTime: end - hours * 3600_000,
+          endTime: end,
+          durationHours: hours,
+          status,
+        };
+      };
+      assert.deepStrictEqual(evaluateConsecutiveExtendedFasts([], today), {
+        consecutiveDays: 0,
+        recent7DayCount: 0,
+        shouldRecommendRecoveryDay: false,
+      });
+      const threeConsec = evaluateConsecutiveExtendedFasts(
+        [makeSession(0, 23), makeSession(-1, 23), makeSession(-2, 24)],
+        today
+      );
+      assert.strictEqual(threeConsec.consecutiveDays, 3);
+      assert.strictEqual(threeConsec.shouldRecommendRecoveryDay, true);
+      const fiveInSeven = evaluateConsecutiveExtendedFasts(
+        [makeSession(0, 23), makeSession(-1, 23), makeSession(-3, 23), makeSession(-4, 24), makeSession(-6, 23)],
+        today
+      );
+      assert.strictEqual(fiveInSeven.recent7DayCount, 5);
+      assert.strictEqual(fiveInSeven.shouldRecommendRecoveryDay, true);
+      const three16h = evaluateConsecutiveExtendedFasts(
+        [makeSession(0, 16), makeSession(-1, 16), makeSession(-2, 16), makeSession(-3, 24, 'cancelled')],
+        today
+      );
+      assert.strictEqual(three16h.consecutiveDays, 0);
+      assert.strictEqual(three16h.shouldRecommendRecoveryDay, false);
+      const nanSess = evaluateConsecutiveExtendedFasts(
+        [{ id: 'bad', date: '2026-12-20', startTime: Number.NaN, endTime: Number.NaN, durationHours: Number.NaN, status: 'completed' }],
+        today
+      );
+      assert.strictEqual(nanSess.shouldRecommendRecoveryDay, false);
+
+      // 3) 16-locale parity for all new Sprint 633 danger-defense copy
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+        'in-ID',
+        'zh-Hans-TW',
+      ];
+      for (const loc of locales) {
+        const c = localizeOmadSafetyCopy(loc);
+        const recBody = c.formatConsecutiveRecoveryBody(3);
+        const fields = [
+          c.cycleBlockTitle,
+          c.cycleBlockBody,
+          c.recoveryPauseBlockTitle,
+          c.recoveryPauseBlockBody,
+          c.consecutiveRecoveryBannerTitle,
+          recBody,
+          c.emergencyStopTitle,
+          c.emergencyStopBody,
+          c.emergencyStopSaveBtn,
+          c.emergencyStopDiscardBtn,
+          c.settingsSafetyRowLabel,
+          c.settingsSafetyRowValue,
+          c.settingsSafetyAlertBody,
+        ];
+        for (const text of fields) {
+          assert.ok(text.trim().length > 0, `Empty Sprint 633 copy for ${loc}`);
+          assert.strictEqual(/guowu/i.test(text), false, `Guowu leak for ${loc}: ${text}`);
+          assert.strictEqual(text.includes('{0}'), false, `Unreplaced {0} for ${loc}: ${text}`);
+          if (loc === 'ja') assert.ok(/[\u3040-\u30ff]/.test(text), `ja missing Kana: ${text}`);
+          else if (loc === 'ko') assert.ok(/[\uac00-\ud7af]/.test(text) && !/[\u4e00-\u9fff]/.test(text), `ko invalid script: ${text}`);
+          else if (loc === 'ru') assert.ok(/[\u0400-\u04ff]/.test(text), `ru missing Cyrillic: ${text}`);
+          else if (loc === 'ar') assert.ok(/[\u0600-\u06ff]/.test(text), `ar missing Arabic: ${text}`);
+          else if (loc === 'hi') assert.ok(/[\u0900-\u097f]/.test(text), `hi missing Devanagari: ${text}`);
+          else if (loc === 'th') assert.ok(/[\u0e00-\u0e7f]/.test(text) && !/[\u4e00-\u9fff]/.test(text), `th invalid script: ${text}`);
+        }
+        assert.ok(recBody.includes('3'), `recBody missing count for ${loc}`);
+        assert.ok(c.settingsSafetyAlertBody.includes('nationaleatingdisorders.org'), `Missing support URL in ${loc}`);
+      }
+
+      // 4) Static wiring in SundialCompassCard, FastingTimerCard & SettingsScreen
+      const sundialSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'), 'utf8');
+      const timerSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/FastingTimerCard.tsx'), 'utf8');
+      const settingsSrc = fs.readFileSync(path.resolve(__dirname, '../src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        sundialSrc.includes('evaluateExtendedFastSafetyLock') &&
+          sundialSrc.includes('evaluateConsecutiveExtendedFasts') &&
+          sundialSrc.includes('handleEmergencySymptomStop') &&
+          sundialSrc.includes('safetyLock.blocked'),
+        'SundialCompassCard missing Sprint 633 defenses'
+      );
+      assert.ok(
+        timerSrc.includes('evaluateExtendedFastSafetyLock') &&
+          timerSrc.includes('evaluateConsecutiveExtendedFasts') &&
+          timerSrc.includes('handleEmergencySymptomStop') &&
+          timerSrc.includes('cycleOrRecoveryLocked'),
+        'FastingTimerCard missing Sprint 633 defenses'
+      );
+      assert.ok(
+        settingsSrc.includes('evaluateExtendedFastSafetyLock') &&
+          settingsSrc.includes('settingsSafetyRowLabel') &&
+          settingsSrc.includes('settingsSafetyAlertBody'),
+        'SettingsScreen missing Sprint 633 safety lock or persistent support row'
+      );
     }
   );
 

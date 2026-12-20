@@ -13,6 +13,8 @@ import {
   PAUSE_REASONS,
   PHYSIOLOGICAL_STAGE_GUIDES,
   computeCutoffStartEpochMs,
+  evaluateConsecutiveExtendedFasts,
+  evaluateExtendedFastSafetyLock,
   evaluateOmadEligibility,
   formatMinutesHm,
   getEffectiveDaySchedule,
@@ -80,6 +82,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     settings,
     updateSettings,
     activeFasting,
+    fastingSessions,
     stats,
     language,
     isProUnlocked,
@@ -149,6 +152,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     totalMeditationMinutes: stats.totalMeditationMinutes,
     totalStandingMeditationMinutes: stats.totalStandingMeditationMinutes,
   });
+  const safetyLock = evaluateExtendedFastSafetyLock(now, settings);
+  const consecutiveExtended = evaluateConsecutiveExtendedFasts(fastingSessions, now);
   const solarTerm = getSolarTermInfo(now);
   const qiZheng = getQiZhengHourSnapshot(now);
   const recommendedTier = getRecommendedTier(stats.completedDays);
@@ -175,6 +180,18 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
 
   const handleSelectTier = async (tierId: FastingTier) => {
     if (updatingRef.current) return;
+    if (tierId === 'omad' && safetyLock.blocked) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      Alert.alert(
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockTitle
+          : omadCopy.recoveryPauseBlockTitle,
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockBody
+          : omadCopy.recoveryPauseBlockBody
+      );
+      return;
+    }
     if (tierId === 'omad' && !omadEligibility.unlocked) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       Alert.alert(
@@ -352,6 +369,18 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
 
   const handleQuickStartFromCutoff = async () => {
     if (updatingRef.current) return;
+    if (rhythm.tier.fastingHours >= 20 && safetyLock.blocked) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      Alert.alert(
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockTitle
+          : omadCopy.recoveryPauseBlockTitle,
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockBody
+          : omadCopy.recoveryPauseBlockBody
+      );
+      return;
+    }
     updatingRef.current = true;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
@@ -367,6 +396,18 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
 
   const handleQuickStartNow = async () => {
     if (updatingRef.current) return;
+    if (rhythm.tier.fastingHours >= 20 && safetyLock.blocked) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      Alert.alert(
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockTitle
+          : omadCopy.recoveryPauseBlockTitle,
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockBody
+          : omadCopy.recoveryPauseBlockBody
+      );
+      return;
+    }
     updatingRef.current = true;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
@@ -435,6 +476,27 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
       },
       {
         text: quickActionCopy.endFastConfirmComplete,
+        onPress: () => {
+          void handleQuickCompleteFast();
+        },
+      },
+    ]);
+  };
+
+  const handleEmergencySymptomStop = () => {
+    if (updatingRef.current || !activeFasting) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    Alert.alert(omadCopy.emergencyStopTitle, omadCopy.emergencyStopBody, [
+      { text: quickActionCopy.endFastKeepGoing, style: 'cancel' },
+      {
+        text: omadCopy.emergencyStopDiscardBtn,
+        style: 'destructive',
+        onPress: () => {
+          void handleQuickCancelFast();
+        },
+      },
+      {
+        text: omadCopy.emergencyStopSaveBtn,
         onPress: () => {
           void handleQuickCompleteFast();
         },
@@ -714,6 +776,28 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
           </View>
         )}
 
+        {consecutiveExtended.shouldRecommendRecoveryDay &&
+          (rhythm.tier.id === 'omad' || (activeFasting && activeFasting.durationHours >= 22)) && (
+            <View
+              style={[
+                styles.omadBanner,
+                {
+                  backgroundColor: safeHexAlpha(colors.success, '14', '#2E7D32'),
+                  borderColor: safeHexAlpha(colors.success, '44', '#2E7D32'),
+                },
+              ]}
+            >
+              <Text style={[styles.omadBannerTitle, { color: colors.success }]}>
+                {omadCopy.consecutiveRecoveryBannerTitle}
+              </Text>
+              <Text style={[styles.omadBannerText, { color: colors.textSecondary }]}>
+                {omadCopy.formatConsecutiveRecoveryBody(
+                  Math.max(consecutiveExtended.consecutiveDays, consecutiveExtended.recent7DayCount)
+                )}
+              </Text>
+            </View>
+          )}
+
         {rhythm.hasActiveTimer &&
           activeFasting &&
           (rhythm.fastingElapsedMinutes >= 18 * 60 || activeFasting.durationHours >= 20) && (
@@ -764,7 +848,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                       backgroundColor: safeHexAlpha(colors.error, '12', '#D94F4F'),
                     },
                   ]}
-                  onPress={handleQuickEndFast}
+                  onPress={handleEmergencySymptomStop}
                 >
                   <Text style={[styles.safeStopBtnText, { color: colors.error }]} numberOfLines={1}>
                     {omadCopy.safeExitBtn}

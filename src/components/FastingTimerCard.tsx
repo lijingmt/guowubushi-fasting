@@ -14,10 +14,14 @@ import {
 } from '../services/storage';
 import {
   EXTENDED_FASTING_PROTOCOLS,
+  evaluateConsecutiveExtendedFasts,
+  evaluateExtendedFastSafetyLock,
   evaluateOmadEligibility,
   getPhysiologicalStage,
   localizePostFastEnergy,
   toZhHantFastingRhythmText,
+  type ConsecutiveExtendedFastStatus,
+  type ExtendedFastSafetyLock,
   type OmadEligibilityStatus,
 } from '../utils/fastingRhythm';
 import { localizeOmadSafetyCopy } from '../utils/omadSafetyLocale';
@@ -50,6 +54,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
     todayWellness,
     saveDailyWellness,
     addWater,
+    settings,
+    fastingSessions,
     stats,
   } = useApp();
   const omadCopy = localizeOmadSafetyCopy(language);
@@ -58,6 +64,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
     totalMeditationMinutes: stats.totalMeditationMinutes,
     totalStandingMeditationMinutes: stats.totalStandingMeditationMinutes,
   });
+  const safetyLock = evaluateExtendedFastSafetyLock(new Date(), settings);
+  const consecutiveExtended = evaluateConsecutiveExtendedFasts(fastingSessions);
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
@@ -302,8 +310,51 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
     return tx(language, 's');
   };
 
+  const handleEmergencySymptomStop = () => {
+    if (busyRef.current || !activeFasting) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    Alert.alert(omadCopy.emergencyStopTitle, omadCopy.emergencyStopBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: omadCopy.emergencyStopDiscardBtn,
+        style: 'destructive',
+        onPress: () => {
+          void performCancel();
+        },
+      },
+      {
+        text: omadCopy.emergencyStopSaveBtn,
+        onPress: () => {
+          if (busyRef.current) return;
+          busyRef.current = true;
+          void (async () => {
+            try {
+              await completeFastingSession();
+            } catch {
+              /* ignore transient errors */
+            } finally {
+              busyRef.current = false;
+            }
+          })();
+        },
+      },
+    ]);
+  };
+
   const handleTest5Sec = async () => {
     if (busyRef.current) return;
+    if (lastFastingDuration >= 20 && safetyLock.blocked) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      Alert.alert(
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockTitle
+          : omadCopy.recoveryPauseBlockTitle,
+        safetyLock.reason === 'menstrual_cycle'
+          ? omadCopy.cycleBlockBody
+          : omadCopy.recoveryPauseBlockBody
+      );
+      return;
+    }
     busyRef.current = true;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try {
@@ -358,6 +409,18 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
   const handleStartSetup = useCallback(
     async (hours: number) => {
       if (busyRef.current) return;
+      if (hours >= 20 && safetyLock.blocked) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        Alert.alert(
+          safetyLock.reason === 'menstrual_cycle'
+            ? omadCopy.cycleBlockTitle
+            : omadCopy.recoveryPauseBlockTitle,
+          safetyLock.reason === 'menstrual_cycle'
+            ? omadCopy.cycleBlockBody
+            : omadCopy.recoveryPauseBlockBody
+        );
+        return;
+      }
       busyRef.current = true;
       try {
         await saveLastFastingDuration(hours);
@@ -606,7 +669,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
                             backgroundColor: safeHexAlpha(colors.error, '12', '#D94F4F'),
                             alignItems: 'center',
                           }}
-                          onPress={handleCancel}
+                          onPress={handleEmergencySymptomStop}
                         >
                           <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.error }}>
                             {omadCopy.safeExitBtn}
@@ -1021,6 +1084,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           isProUnlocked={isProUnlocked}
           isBillingEnabled={isBillingEnabled}
           omadEligibility={omadEligibility}
+          safetyLock={safetyLock}
+          consecutiveExtended={consecutiveExtended}
           onRequirePro={handleRequireProSetup}
         />
       )}
@@ -1349,6 +1414,8 @@ interface FastingSetupModalProps {
   isProUnlocked: boolean;
   isBillingEnabled: boolean;
   omadEligibility: OmadEligibilityStatus;
+  safetyLock: ExtendedFastSafetyLock;
+  consecutiveExtended: ConsecutiveExtendedFastStatus;
   onRequirePro: (hint: string) => void;
 }
 
@@ -1362,6 +1429,8 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
   isProUnlocked,
   isBillingEnabled,
   omadEligibility,
+  safetyLock,
+  consecutiveExtended,
   onRequirePro,
 }) => {
   const insets = useSafeAreaInsets();
@@ -1503,12 +1572,14 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
           <View accessibilityRole="tablist" style={styles.hoursGrid}>
             {EXTENDED_FASTING_PROTOCOLS.map((proto) => {
               const proLocked = proto.requiresPro && isBillingEnabled && !isProUnlocked;
+              const cycleOrRecoveryLocked = !proLocked && proto.hours >= 20 && safetyLock.blocked;
               const beginnerLocked =
                 !proLocked &&
+                !cycleOrRecoveryLocked &&
                 !proto.requiresPro &&
                 proto.hours >= 23 &&
                 !omadEligibility.unlocked;
-              const locked = proLocked || beginnerLocked;
+              const locked = proLocked || cycleOrRecoveryLocked || beginnerLocked;
               const selected = selectedHours === proto.hours;
               return (
                 <TouchableOpacity
@@ -1521,10 +1592,21 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
                     selected
                       ? { backgroundColor: colors.primary }
                       : { backgroundColor: colors.backgroundSecondary },
-                    locked && { opacity: beginnerLocked ? 0.72 : 0.78 },
+                    locked && { opacity: beginnerLocked || cycleOrRecoveryLocked ? 0.72 : 0.78 },
                   ]}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
+                    if (cycleOrRecoveryLocked) {
+                      Alert.alert(
+                        safetyLock.reason === 'menstrual_cycle'
+                          ? setupOmadCopy.cycleBlockTitle
+                          : setupOmadCopy.recoveryPauseBlockTitle,
+                        safetyLock.reason === 'menstrual_cycle'
+                          ? setupOmadCopy.cycleBlockBody
+                          : setupOmadCopy.recoveryPauseBlockBody
+                      );
+                      return;
+                    }
                     if (beginnerLocked) {
                       Alert.alert(
                         setupOmadCopy.gateAlertTitle,
@@ -1578,6 +1660,28 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
             <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.warning, textAlign: 'center', marginBottom: vs(10) }}>
               23h / 24h {setupOmadCopy.formatGateProgressChip(omadEligibility.meditationHours, omadEligibility.completedDays)}
             </Text>
+          )}
+
+          {selectedHours >= 22 && consecutiveExtended.shouldRecommendRecoveryDay && (
+            <View
+              style={[
+                styles.warningBox,
+                {
+                  backgroundColor: safeHexAlpha(colors.success, '14', '#2E7D32'),
+                  borderWidth: 1,
+                  borderColor: safeHexAlpha(colors.success, '42', '#2E7D32'),
+                },
+              ]}
+            >
+              <Text style={[styles.warningTitle, { color: colors.success }]}>
+                {setupOmadCopy.consecutiveRecoveryBannerTitle}
+              </Text>
+              <Text style={[styles.warningText, { color: colors.textSecondary }]}>
+                {setupOmadCopy.formatConsecutiveRecoveryBody(
+                  Math.max(consecutiveExtended.consecutiveDays, consecutiveExtended.recent7DayCount)
+                )}
+              </Text>
+            </View>
           )}
 
           <View

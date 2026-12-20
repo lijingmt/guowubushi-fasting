@@ -1,4 +1,4 @@
-import type { ActiveFastingState, FastingGoal, FastingTier, MealQualityTag, PauseReason, UserSettings } from '../types';
+import type { ActiveFastingState, FastingGoal, FastingSession, FastingTier, MealQualityTag, PauseReason, UserSettings } from '../types';
 import {
   addLocalDays,
   getLocalDateString,
@@ -85,22 +85,23 @@ export const FASTING_TIERS: Record<FastingTier, FastingTierMeta> = {
     fastingHours: 23,
     eatingHours: 1,
     ratio: '23:1',
-    unlockDays: 30,
+    unlockDays: 100,
     nameZh: '极简·日中一食',
     nameEn: 'OMAD · One Meal a Day',
     nameEs: 'OMAD · Una Comida',
     windowZh: '12:00–13:00 一餐',
     windowEn: '12:00–1:00 PM Meal',
     windowEs: '12:00–13:00 Comida',
-    descZh: '打坐满100小时或30天过午+30小时打坐免费解锁（防新手盲目尝试，注意补水电解质）',
-    descEn: 'Free unlock at 100h meditation, or 30 fasting days + 30h meditation (beginner protection).',
-    descEs: 'Gratis con 100h de meditación o 30 días de ayuno + 30h de meditación (protección para principiantes).',
+    descZh: '满100天过午不食且打坐满100小时免费解锁（防新手盲目尝试，注意补水电解质）',
+    descEn: 'Free unlock at 100 fasting days & 100h meditation (beginner protection).',
+    descEs: 'Gratis tras 100 días de ayuno y 100h de meditación (protección para principiantes).',
   },
 };
 
+export const OMAD_UNLOCK_MIN_DAYS = 100;
 export const OMAD_UNLOCK_MEDITATION_HOURS = 100;
-export const OMAD_UNLOCK_COMBO_DAYS = 30;
-export const OMAD_UNLOCK_COMBO_MEDITATION_HOURS = 30;
+export const OMAD_UNLOCK_COMBO_DAYS = 100;
+export const OMAD_UNLOCK_COMBO_MEDITATION_HOURS = 100;
 
 export interface OmadEligibilityStatus {
   unlocked: boolean;
@@ -117,9 +118,8 @@ export interface OmadEligibilityStatus {
 }
 
 /**
- * Dual-path free mastery gate protecting beginners from jumping into OMAD (23:1) or 24h fasting:
- * - Path A: >= 100h total meditation + standing meditation (6,000 min)
- * - Path B: >= 30 completed NoonFast days AND >= 30h total meditation + standing meditation (1,800 min)
+ * Strict mastery gate protecting beginners from jumping into OMAD (23:1) or 24h fasting:
+ * requires BOTH >= 100 completed NoonFast days AND >= 100h total meditation + standing meditation (6,000 min).
  */
 export function evaluateOmadEligibility(params: {
   completedDays: number;
@@ -146,17 +146,9 @@ export function evaluateOmadEligibility(params: {
   const totalMin = safeMedMin + safeStandMin;
   const meditationHours = Math.round((totalMin / 60) * 10) / 10;
 
-  const pathATargetMin = OMAD_UNLOCK_MEDITATION_HOURS * 60;
-  const pathBTargetMin = OMAD_UNLOCK_COMBO_MEDITATION_HOURS * 60;
-
-  const pathAUnlocked = totalMin >= pathATargetMin;
-  const pathBUnlocked = safeDays >= OMAD_UNLOCK_COMBO_DAYS && totalMin >= pathBTargetMin;
-  const unlocked = pathAUnlocked || pathBUnlocked;
-  const unlockedByPath = pathAUnlocked
-    ? 'meditation_mastery'
-    : pathBUnlocked
-    ? 'combo_cultivation'
-    : 'none';
+  const targetMedMin = OMAD_UNLOCK_MEDITATION_HOURS * 60;
+  const unlocked = safeDays >= OMAD_UNLOCK_MIN_DAYS && totalMin >= targetMedMin;
+  const unlockedByPath = unlocked ? 'combo_cultivation' : 'none';
 
   return {
     unlocked,
@@ -164,18 +156,112 @@ export function evaluateOmadEligibility(params: {
     completedDays: safeDays,
     meditationMinutes: Math.round(totalMin),
     meditationHours,
-    pathAMeditationPct: Math.min(100, Math.round((totalMin / pathATargetMin) * 100)),
-    pathBDaysPct: Math.min(100, Math.round((safeDays / OMAD_UNLOCK_COMBO_DAYS) * 100)),
-    pathBMeditationPct: Math.min(100, Math.round((totalMin / pathBTargetMin) * 100)),
+    pathAMeditationPct: Math.min(100, Math.round((totalMin / targetMedMin) * 100)),
+    pathBDaysPct: Math.min(100, Math.round((safeDays / OMAD_UNLOCK_MIN_DAYS) * 100)),
+    pathBMeditationPct: Math.min(100, Math.round((totalMin / targetMedMin) * 100)),
     remainingMeditationHoursForPathA: Math.max(
       0,
-      Math.round(((pathATargetMin - totalMin) / 60) * 10) / 10
+      Math.round(((targetMedMin - totalMin) / 60) * 10) / 10
     ),
-    remainingDaysForPathB: Math.max(0, OMAD_UNLOCK_COMBO_DAYS - safeDays),
+    remainingDaysForPathB: Math.max(0, OMAD_UNLOCK_MIN_DAYS - safeDays),
     remainingMeditationHoursForPathB: Math.max(
       0,
-      Math.round(((pathBTargetMin - totalMin) / 60) * 10) / 10
+      Math.round(((targetMedMin - totalMin) / 60) * 10) / 10
     ),
+  };
+}
+
+export interface ExtendedFastSafetyLock {
+  blocked: boolean;
+  reason: 'none' | 'menstrual_cycle' | 'recovery_pause';
+}
+
+/**
+ * Hard-blocks activating or starting OMAD (23:1) or >=20h extended fasts
+ * while the user is in active menstrual cycle rest or a recovery pause pass.
+ */
+export function evaluateExtendedFastSafetyLock(
+  date: Date,
+  settings: Pick<
+    UserSettings,
+    'fastingTier' | 'weeklySchedule' | 'pausePass' | 'cyclePauseActive' | 'cyclePauseUntilDate'
+  >
+): ExtendedFastSafetyLock {
+  const daySchedule = getEffectiveDaySchedule(date, settings);
+  if (daySchedule.status === 'paused' && daySchedule.pauseReason === 'period') {
+    return { blocked: true, reason: 'menstrual_cycle' };
+  }
+  if (daySchedule.status === 'paused' && daySchedule.pauseReason === 'recovery') {
+    return { blocked: true, reason: 'recovery_pause' };
+  }
+  return { blocked: false, reason: 'none' };
+}
+
+export interface ConsecutiveExtendedFastStatus {
+  consecutiveDays: number;
+  recent7DayCount: number;
+  shouldRecommendRecoveryDay: boolean;
+}
+
+/**
+ * Evaluates consecutive and trailing 7-day completed extended fasts (>= 22h)
+ * to gently suggest a 16:8 / 18:6 or rest recovery day before burnout or electrolyte depletion.
+ */
+export function evaluateConsecutiveExtendedFasts(
+  sessions: readonly FastingSession[],
+  now: Date = new Date()
+): ConsecutiveExtendedFastStatus {
+  if (!Array.isArray(sessions) || sessions.length === 0) {
+    return { consecutiveDays: 0, recent7DayCount: 0, shouldRecommendRecoveryDay: false };
+  }
+  const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
+  const todayStr = getLocalDateString(safeNow);
+  const extendedDates = new Set<string>();
+
+  for (const s of sessions) {
+    if (!s || typeof s !== 'object' || s.status !== 'completed') continue;
+    const rawHours =
+      typeof s.endTime === 'number' &&
+      Number.isFinite(s.endTime) &&
+      typeof s.startTime === 'number' &&
+      Number.isFinite(s.startTime) &&
+      s.endTime > s.startTime
+        ? (s.endTime - s.startTime) / 3600_000
+        : typeof s.durationHours === 'number' && Number.isFinite(s.durationHours)
+        ? s.durationHours
+        : 0;
+    if (rawHours < 22) continue;
+    const anchorMs =
+      typeof s.endTime === 'number' && Number.isFinite(s.endTime) && s.endTime > 0
+        ? s.endTime
+        : typeof s.startTime === 'number' && Number.isFinite(s.startTime) && s.startTime > 0
+        ? s.startTime
+        : 0;
+    if (anchorMs <= 0) continue;
+    extendedDates.add(getLocalDateString(new Date(anchorMs)));
+  }
+
+  let recent7DayCount = 0;
+  for (let i = 0; i < 7; i += 1) {
+    if (extendedDates.has(addLocalDays(todayStr, -i))) {
+      recent7DayCount += 1;
+    }
+  }
+
+  let consecutiveDays = 0;
+  const startOffset = extendedDates.has(todayStr) ? 0 : 1;
+  for (let i = startOffset; i < 60; i += 1) {
+    if (extendedDates.has(addLocalDays(todayStr, -i))) {
+      consecutiveDays += 1;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    consecutiveDays,
+    recent7DayCount,
+    shouldRecommendRecoveryDay: consecutiveDays >= 3 || recent7DayCount >= 5,
   };
 }
 

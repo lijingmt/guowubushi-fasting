@@ -54,6 +54,7 @@ import {
   FASTING_GOALS,
   FASTING_TIERS,
   PAUSE_REASONS,
+  evaluateExtendedFastSafetyLock,
   evaluateOmadEligibility,
   localizeThirdTabMode,
   toZhHantFastingRhythmText,
@@ -871,6 +872,33 @@ export const SettingsScreen: React.FC = React.memo(() => {
               : `${localizedCurrentTier.name} (${currentTier.ratio})`;
           })()}
           onPress={() => setShowTierPicker(true)}
+        />
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={localizeOmadSafetyCopy(language).settingsSafetyRowLabel}
+          value={localizeOmadSafetyCopy(language).settingsSafetyRowValue}
+          onPress={() => {
+            const safetyCopy = localizeOmadSafetyCopy(language);
+            Alert.alert(
+              safetyCopy.modalTitle,
+              safetyCopy.settingsSafetyAlertBody,
+              [
+                { text: isZh ? '知道了' : tx(language, 'OK'), style: 'default' },
+                ...(settings.omadSafetyAcknowledged
+                  ? [
+                      {
+                        text: safetyCopy.settingsSafetyResetBtn,
+                        style: 'destructive' as const,
+                        onPress: () => {
+                          void updateSettings({ omadSafetyAcknowledged: false }).catch(() => {});
+                        },
+                      },
+                    ]
+                  : []),
+              ]
+            );
+          }}
         />
         <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
@@ -2662,6 +2690,18 @@ export const SettingsScreen: React.FC = React.memo(() => {
                   onPress={async () => {
                     if (tierUpdatingRef.current) return;
                     void Haptics.selectionAsync().catch(() => {});
+                    const safetyLock = evaluateExtendedFastSafetyLock(new Date(), settings);
+                    if (tierId === 'omad' && safetyLock.blocked) {
+                      Alert.alert(
+                        safetyLock.reason === 'menstrual_cycle'
+                          ? omadCopy.cycleBlockTitle
+                          : omadCopy.recoveryPauseBlockTitle,
+                        safetyLock.reason === 'menstrual_cycle'
+                          ? omadCopy.cycleBlockBody
+                          : omadCopy.recoveryPauseBlockBody
+                      );
+                      return;
+                    }
                     if (tierId === 'omad' && !omadEligibility.unlocked) {
                       Alert.alert(
                         omadCopy.gateAlertTitle,
