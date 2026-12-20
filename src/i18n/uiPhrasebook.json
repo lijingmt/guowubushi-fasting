@@ -1664,7 +1664,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "日の出前に座るときは肩を覆い、冷たい風が当たる場所を避けましょう。",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "夜明け前に静かに呼吸を繰り返し、一日の始まりに向けて体を整えます。",
     "Return to bodily breath whenever workday noise pulls you outward.": "仕事中のざわめきに気を取られたら、呼吸に合わせて体が動く感覚に意識を戻しましょう。",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "食事を終える時刻（12:00〜19:00）と、1日の目標断食時間（14〜20時間）を設定",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "まなざしを和らげ、意識を内側へ。一定の速さでゆっくり息を吐くと、心のざわめきが静まります。",
     "Sync local health signals for tailored recovery cues (zero cloud)": "健康データを端末内で同期し、自分に合った休息のヒントを受け取れます（クラウド不使用）。",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "端末内で同期済み：\n睡眠：{0}時間・歩数：{1}歩・安静時心拍数：{2} bpm",
@@ -1719,7 +1718,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "外周の五行の印をタップすると、時間帯ごとの気の流れと、それに対応する臓腑を確認できます。",
     "Translate lofty intentions into one gentle, repeatable action today.": "大きな志を、今日から無理なく繰り返せる小さな行動に一つ置き換えてみましょう。",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "西洋の類例：アクセプタンス＆コミットメント・セラピーの認知的脱フュージョン（考えと距離を置くこと）と、良し悪しを判断せずに気づくこと。",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "NoonFast Proで{0}が使えます（14時間・16時間・18時間の断食は、今後もずっと無料です）。",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17〜19時：夜を迎える前に、自然な呼吸で仕事の緊張をほどきましょう。",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "早朝の静かな時間には、翌日の予定を頭の中で何度もなぞるのを控えましょう。",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "定番プランか週単位のリズムを選び、無理なく落ち着いたペースを保ちましょう。",
@@ -2666,7 +2664,9 @@
     "Circadian Zen": "サーカディアン禅",
     "Please enter a realistic waist measurement (16–86 in).": "有効なウエスト値を入力してください（16〜86 in）。",
     "Please enter a realistic waist measurement (40–220 cm).": "有効なウエスト値を入力してください（40〜220 cm）。",
-    "Practice Key": "実践の要訣"
+    "Practice Key": "実践の要訣",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "食事を終える時刻（12:00〜19:00）と、1日の目標断食時間（14〜23時間）を設定",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "NoonFast Proで{0}が使えます（14時間〜24時間とOMADの断食は、今後もずっと無料です）。"
   },
   "ko": {
     "OK": "확인",
@@ -4333,7 +4333,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "해 뜨기 전에는 어깨를 드러낸 채 찬바람이 드는 곳에 앉지 마세요.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "동트기 전, 고요하게 숨을 들이쉬고 내쉬며 하루를 준비해요.",
     "Return to bodily breath whenever workday noise pulls you outward.": "일터의 소음에 마음이 흩어질 때마다 몸에서 느껴지는 숨결에 다시 집중하세요.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "식사 마감 시각(12:00~19:00)과 하루 단식 목표(14~20시간)를 직접 설정하세요.",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "마음의 시선을 부드럽게 안으로 돌리고 천천히 고르게 숨을 내쉬면 생각이 잦아들어요.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "건강 데이터를 기기 안에서만 동기화하고 나에게 맞는 회복 안내를 받아 보세요.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "기기 내 동기화 완료:\n수면 {0}시간 · 걸음 수 {1}걸음 · 안정 시 심박수 분당 {2}회",
@@ -4388,7 +4387,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "바깥쪽 오행 문양을 눌러 시간대별 기의 흐름과 장기의 활동 리듬을 살펴보세요.",
     "Translate lofty intentions into one gentle, repeatable action today.": "오늘의 큰 다짐을 부담 없이 반복할 수 있는 작은 행동 하나로 옮겨 보세요.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "비슷한 서양 수련법: 수용전념치료의 인지적 탈융합과 판단 없이 알아차리기.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "NoonFast Pro에서 {0} 이용 가능 · 14시간, 16시간, 18시간 단식은 평생 무료예요.",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "오후 5~7시: 밤이 오기 전 편안한 호흡으로 일과 중 쌓인 긴장을 씻어 내세요.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "이른 새벽의 고요한 시간에는 다음 날 할 일을 머릿속으로 되풀이하지 마세요.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "대표 기본 일정이나 주간 일정을 골라 무리 없이 나만의 리듬을 유지하세요.",
@@ -5335,7 +5333,9 @@
     "Circadian Zen": "생체리듬 선 단식",
     "Please enter a realistic waist measurement (16–86 in).": "유효한 허리둘레 값을 입력해 주세요 (16–86 in).",
     "Please enter a realistic waist measurement (40–220 cm).": "유효한 허리둘레 값을 입력해 주세요 (40–220 cm).",
-    "Practice Key": "수행 요결"
+    "Practice Key": "수행 요결",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "식사 마감 시각(12:00~19:00)과 하루 단식 목표(14~23시간)를 직접 설정하세요.",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "NoonFast Pro에서 {0} 이용 가능 · 14~24시간 및 OMAD 단식은 평생 무료예요."
   },
   "fr": {
     "OK": "OK",
@@ -7002,7 +7002,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "Avant le lever du soleil, ne vous asseyez jamais les épaules découvertes dans un courant d’air froid.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "Avant l’aube, un cycle de respiration calme prépare le corps à la journée.",
     "Return to bodily breath whenever workday noise pulls you outward.": "Quand le bruit du travail vous distrait, revenez à la sensation du souffle.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "Réglez l’heure de fin des repas (de 12 h à 19 h) et votre objectif de jeûne quotidien (de 14 à 20 h).",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "Laissez votre regard se tourner doucement vers l’intérieur. Des expirations lentes et régulières apaisent les pensées.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "Synchronisez vos données de santé sur l’appareil pour obtenir des conseils de récupération personnalisés, sans transfert en ligne.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "Données synchronisées sur l’appareil :\nSommeil : {0} h · Pas : {1} · FC au repos : {2} bpm",
@@ -7057,7 +7056,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "Touchez le symbole d’un élément sur le cercle extérieur pour explorer la circulation du qi selon l’heure et l’horloge des organes.",
     "Translate lofty intentions into one gentle, repeatable action today.": "Aujourd’hui, donnez forme à une grande intention par un geste doux que vous pourrez répéter.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "Échos occidentaux : la défusion cognitive en thérapie d’acceptation et d’engagement et l’observation sans jugement.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "{0} est disponible avec NoonFast Pro. Les jeûnes de 14, 16 et 18 h restent gratuits à vie.",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17 h–19 h : respirez sans effort pour relâcher les tensions du travail avant la nuit.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "Dans le calme du petit matin, évitez de passer en revue les tâches du lendemain.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "Choisissez l’un des rythmes classiques de l’appli ou un rythme hebdomadaire pour garder votre équilibre sans effort.",
@@ -8004,7 +8002,9 @@
     "Circadian Zen": "Zen circadien",
     "Please enter a realistic waist measurement (16–86 in).": "Veuillez saisir un tour de taille réaliste (16–86 in).",
     "Please enter a realistic waist measurement (40–220 cm).": "Veuillez saisir un tour de taille réaliste (40–220 cm).",
-    "Practice Key": "Clé de pratique"
+    "Practice Key": "Clé de pratique",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "Réglez l’heure de fin des repas (de 12 h à 19 h) et votre objectif de jeûne quotidien (de 14 à 23 h).",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "{0} est disponible avec NoonFast Pro. Les jeûnes de 14 à 24 h et OMAD restent gratuits à vie."
   },
   "de": {
     "OK": "OK",
@@ -9671,7 +9671,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "Setz dich vor Sonnenaufgang nie mit unbedeckten Schultern in kalte Zugluft.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "Eine ruhige Atemrunde vor der Morgendämmerung stimmt deinen Körper auf den Tag ein.",
     "Return to bodily breath whenever workday noise pulls you outward.": "Spüre wieder deinen Atem im Körper, sobald dich der Lärm des Arbeitstags ablenkt.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "Lege fest, wann du aufhörst zu essen (12–19 Uhr) und wie lange du täglich fastest (14–20 Std.).",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "Richte den Blick sanft nach innen. Atme ruhig und gleichmäßig aus, bis die Gedanken leiser werden.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "Gleiche Gesundheitsdaten auf deinem Gerät ab und erhalte persönliche Erholungstipps – ganz ohne Cloud.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "Auf deinem Gerät abgeglichen:\nSchlaf: {0} Std. · Schritte: {1} · Ruhepuls: {2} Schläge/min",
@@ -9726,7 +9725,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "Tippe auf eines der äußeren Elementzeichen und entdecke, wie das Qi im Tageslauf der Organuhr fließt.",
     "Translate lofty intentions into one gentle, repeatable action today.": "Setze heute einen großen Vorsatz mit einem kleinen Schritt um, den du leicht wiederholen kannst.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "Westliche Parallele: kognitive Defusion aus der Akzeptanz- und Commitmenttherapie und wertfreies Wahrnehmen.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "NoonFast Pro schaltet {0} frei. 14, 16 und 18 Stunden bleiben dauerhaft kostenlos.",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17–19 Uhr: Atme ganz entspannt und lass die Anspannung des Arbeitstags vor der Nacht abklingen.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "Genieße die Stille am frühen Morgen, ohne die Aufgaben für den nächsten Tag im Kopf durchzugehen.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "Wähle einen bewährten Klassiker oder einen Wochenrhythmus, mit dem du mühelos im Gleichgewicht bleibst.",
@@ -10673,7 +10671,9 @@
     "Circadian Zen": "Zirkadianes Zen",
     "Please enter a realistic waist measurement (16–86 in).": "Bitte gib einen realistischen Taillenumfang ein (16–86 in).",
     "Please enter a realistic waist measurement (40–220 cm).": "Bitte gib einen realistischen Taillenumfang ein (40–220 cm).",
-    "Practice Key": "Praxisschlüssel"
+    "Practice Key": "Praxisschlüssel",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "Lege fest, wann du aufhörst zu essen (12–19 Uhr) und wie lange du täglich fastest (14–23 Std.).",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "NoonFast Pro schaltet {0} frei. 14–24 Stunden und OMAD bleiben dauerhaft kostenlos."
   },
   "pt": {
     "OK": "OK",
@@ -12340,7 +12340,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "Antes do amanhecer, nunca se sente em uma corrente de ar frio com os ombros descobertos.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "Um ciclo de respiração tranquila antes do amanhecer prepara o corpo para o dia.",
     "Return to bodily breath whenever workday noise pulls you outward.": "Sempre que o barulho do trabalho distrair você, volte a sentir a respiração no corpo.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "Defina a hora exata de parar de comer (12h–19h) e sua meta diária de jejum (14–20 h).",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "Relaxe o olhar e volte a atenção para dentro. Expirar de modo regular e sem pressa acalma a mente.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "Sincronize os dados de saúde no aparelho para receber orientações de recuperação sob medida, sem usar a nuvem.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "Dados sincronizados no aparelho:\nSono: {0} h · Passos: {1} · FC em repouso: {2} bpm",
@@ -12395,7 +12394,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "Toque no símbolo de um elemento no círculo externo para explorar o fluxo de qi e o relógio dos órgãos a cada hora.",
     "Translate lofty intentions into one gentle, repeatable action today.": "Transforme uma grande intenção em um pequeno gesto que você possa fazer hoje e repetir nos próximos dias.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "Paralelo ocidental: desfusão cognitiva na terapia de aceitação e compromisso e atenção sem julgamento.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "Desbloqueie {0} com o NoonFast Pro. As opções de 14, 16 e 18 h são gratuitas para sempre.",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "Das 17h às 19h: respire sem esforço para aliviar a tensão do trabalho antes de anoitecer.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "Na quietude do amanhecer, evite repassar mentalmente a lista de tarefas do dia seguinte.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "Escolha um dos ritmos clássicos do app ou um ritmo semanal para manter o equilíbrio com naturalidade.",
@@ -13342,7 +13340,9 @@
     "Circadian Zen": "Zen Circadiano",
     "Please enter a realistic waist measurement (16–86 in).": "Insira uma medida de cintura realista (16–86 in).",
     "Please enter a realistic waist measurement (40–220 cm).": "Insira uma medida de cintura realista (40–220 cm).",
-    "Practice Key": "Chave prática"
+    "Practice Key": "Chave prática",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "Defina a hora exata de parar de comer (12h–19h) e sua meta diária de jejum (14–23 h).",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "Desbloqueie {0} com o NoonFast Pro. As opções de 14–24 h e OMAD são gratuitas para sempre."
   },
   "ru": {
     "OK": "ОК",
@@ -15009,7 +15009,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "До восхода солнца не сидите на холодном сквозняке с открытыми плечами.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "Спокойный цикл дыхания перед рассветом помогает телу подготовиться к новому дню.",
     "Return to bodily breath whenever workday noise pulls you outward.": "Когда рабочая суета отвлекает, снова почувствуйте, как тело движется в такт дыханию.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "Выберите точное время окончания приёма пищи (12:00–19:00) и длительность ежедневной паузы (14–20 ч).",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "Смягчите взгляд и обратите внимание внутрь. Ровные, неспешные выдохи успокаивают мысли.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "Синхронизируйте показатели здоровья на устройстве, чтобы получать личные подсказки по восстановлению. Данные остаются у вас.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "Синхронизировано на устройстве:\nСон: {0} ч · Шаги: {1} · Пульс в покое: {2} уд/мин",
@@ -15064,7 +15063,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "Нажмите на любой символ стихии на внешнем круге, чтобы узнать, как по часам меняются поток ци и активность органов.",
     "Translate lofty intentions into one gentle, repeatable action today.": "Выберите на сегодня один небольшой шаг к большой цели, который будет легко повторить завтра.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "Западные аналоги: когнитивное разделение в терапии принятия и ответственности и безоценочное осознавание.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "Режим {0} доступен с NoonFast Pro. Режимы на 14, 16 и 18 часов навсегда останутся бесплатными.",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17:00–19:00: дышите свободно, без усилий, чтобы снять напряжение рабочего дня к наступлению ночи.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "В утренней тишине не прокручивайте в голове список дел на завтра.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "Выберите один из фирменных классических режимов или недельный ритм, в котором легко сохранять равновесие.",
@@ -16011,7 +16009,9 @@
     "Circadian Zen": "Циркадный дзэн",
     "Please enter a realistic waist measurement (16–86 in).": "Введите реальный обхват талии (16–86 дюймов).",
     "Please enter a realistic waist measurement (40–220 cm).": "Введите реальный обхват талии (40–220 см).",
-    "Practice Key": "Ключ практики"
+    "Practice Key": "Ключ практики",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "Выберите точное время окончания приёма пищи (12:00–19:00) и длительность ежедневной паузы (14–23 ч).",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "Режим {0} доступен с NoonFast Pro. Режимы 14–24 ч и OMAD навсегда останутся бесплатными."
   },
   "ar": {
     "OK": "موافق",
@@ -17678,7 +17678,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "تجنّب الجلوس قبل الشروق في مجرى هواء بارد وكتفاك مكشوفتان.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "دورة تنفّس هادئة قبل الفجر تهيّئ الجسم لليوم المقبل.",
     "Return to bodily breath whenever workday noise pulls you outward.": "أعِد انتباهك إلى إحساسك بالتنفّس كلما شتّتك ضجيج العمل.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "حدّد وقت التوقف عن الأكل بدقة (12:00–19:00) وهدف الصيام اليومي (14–20 ساعة)",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "أرِح نظرك ووجّه انتباهك إلى الداخل. فالزفير المنتظم المتمهّل يهدّئ ضجيج الأفكار.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "زامن مؤشراتك الصحية على جهازك للحصول على إرشادات تعافٍ مخصّصة دون استخدام السحابة",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "تمت المزامنة على جهازك:\nالنوم: {0} ساعة · الخطوات: {1} · نبض الراحة: {2} نبضة/دقيقة",
@@ -17733,7 +17732,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "اضغط على أي رمز من رموز العناصر في الدائرة الخارجية لاستكشاف تدفّق الطاقة الحيوية ودورة الأعضاء ساعة بساعة",
     "Translate lofty intentions into one gentle, repeatable action today.": "حوّل نواياك الكبيرة اليوم إلى خطوة بسيطة يمكنك تكرارها.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "النظير الغربي: فكّ الاندماج مع الأفكار في العلاج بالقبول والالتزام، والوعي دون إصدار أحكام.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "يتاح {0} مع NoonFast Pro (تبقى مدد الصيام 14 و16 و18 ساعة مجانية دائمًا).",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "5–7 مساءً: تنفّس دون تكلّف لتتخلّص من توتر يوم العمل قبل حلول الليل.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "تجنّب استعراض قائمة مهام الغد في ذهنك خلال سكون الصباح الباكر.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "اختر نمطًا كلاسيكيًا مميّزًا أو إيقاعًا أسبوعيًا لتحافظ على اتزانك دون تكلّف.",
@@ -18680,7 +18678,9 @@
     "Circadian Zen": "زن الإيقاع اليومي",
     "Please enter a realistic waist measurement (16–86 in).": "يرجى إدخال قياس خصر واقعي (16–86 بوصة).",
     "Please enter a realistic waist measurement (40–220 cm).": "يرجى إدخال قياس خصر واقعي (40–220 سم).",
-    "Practice Key": "مفتاح الممارسة"
+    "Practice Key": "مفتاح الممارسة",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "حدّد وقت التوقف عن الأكل بدقة (12:00–19:00) وهدف الصيام اليومي (14–23 ساعة)",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "يتاح {0} مع NoonFast Pro (تبقى مدد الصيام 14–24 ساعة وOMAD مجانية دائمًا)."
   },
   "it": {
     "OK": "OK",
@@ -20347,7 +20347,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "Prima dell’alba evita di sederti con le spalle scoperte dove ci sono correnti d’aria fredda.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "Un ciclo di respiri tranquilli prima dell’alba prepara il corpo alla giornata.",
     "Return to bodily breath whenever workday noise pulls you outward.": "Quando il rumore del lavoro ti distrae, torna a sentire il respiro nel corpo.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "Imposta l’ora esatta in cui smettere di mangiare (12:00–19:00) e l’obiettivo di digiuno giornaliero (14–20 ore).",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "Rivolgi con dolcezza lo sguardo dentro di te. Espira con calma e regolarità per placare il brusio dei pensieri.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "Sincronizza i dati sulla salute solo sul dispositivo per ricevere consigli di recupero personalizzati, senza cloud.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "Dati sincronizzati sul dispositivo:\nSonno: {0} h · Passi: {1} · Frequenza cardiaca a riposo: {2} bpm",
@@ -20402,7 +20401,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "Tocca uno dei simboli degli elementi sul bordo per esplorare il flusso del qi e il ritmo degli organi ora per ora.",
     "Translate lofty intentions into one gentle, repeatable action today.": "Oggi scegli un piccolo gesto che puoi ripetere ogni giorno per dare forma ai tuoi ideali.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "Parallelo occidentale: la defusione cognitiva dell’ACT e la consapevolezza senza giudizio.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "Sblocca {0} con NoonFast Pro (i digiuni di 14, 16 e 18 ore restano gratuiti per sempre).",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17:00–19:00: respira senza sforzo per sciogliere le tensioni del lavoro prima che scenda la notte.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "Nella quiete del primo mattino, evita di passare in rassegna gli impegni di domani.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "Per mantenere l’equilibrio con naturalezza, scegli uno dei nostri schemi classici o un ritmo settimanale.",
@@ -21349,7 +21347,9 @@
     "Circadian Zen": "Zen Circadiano",
     "Please enter a realistic waist measurement (16–86 in).": "Inserisci una misura vita realistica (16–86 in).",
     "Please enter a realistic waist measurement (40–220 cm).": "Inserisci una misura vita realistica (40–220 cm).",
-    "Practice Key": "Chiave pratica"
+    "Practice Key": "Chiave pratica",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "Imposta l’ora esatta in cui smettere di mangiare (12:00–19:00) e l’obiettivo di digiuno giornaliero (14–23 ore).",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "Sblocca {0} con NoonFast Pro (i digiuni di 14–24 ore e OMAD restano gratuiti per sempre)."
   },
   "hi": {
     "OK": "ठीक है",
@@ -23016,7 +23016,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "सूर्योदय से पहले कंधे खुले रखकर ठंडी हवा के झोंकों में कभी न बैठें।",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "भोर से पहले शांत लय में साँस लें और शरीर को दिन के लिए तैयार करें।",
     "Return to bodily breath whenever workday noise pulls you outward.": "जब काम का शोर ध्यान भटकाए, तो फिर महसूस करें कि शरीर में साँस कैसे चल रही है।",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "खाना बंद करने का समय (12:00–19:00) और रोज़ के उपवास का लक्ष्य (14–20 घंटे) तय करें।",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "नज़र सहज रखें और ध्यान भीतर लाएँ। धीरे-धीरे एक लय में साँस छोड़ने से मन का शोर थमता है।",
     "Sync local health signals for tailored recovery cues (zero cloud)": "अपनी ज़रूरत के मुताबिक थकान से उबरने के सुझाव पाएँ। स्वास्थ्य आँकड़े केवल डिवाइस पर सिंक करें।",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "इसी डिवाइस पर सिंक हुआ:\nनींद: {0} घंटे · कदम: {1} · विश्राम की हृदय गति: {2} धड़कन/मिनट",
@@ -23071,7 +23070,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "बाहरी घेरे में किसी भी तत्व के चिह्न पर टैप करें और देखें कि हर घंटे जीवन-ऊर्जा ‘ची’ का प्रवाह किस अंग से जुड़ा है।",
     "Translate lofty intentions into one gentle, repeatable action today.": "आज अपने बड़े संकल्प की ओर एक छोटा कदम उठाएँ, जिसे आप रोज़ दोहरा सकें।",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "समान पश्चिमी अभ्यास: स्वीकृति और प्रतिबद्धता चिकित्सा में विचारों से दूरी बनाना और बिना अच्छा-बुरा ठहराए सजग रहना।",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "{0} NoonFast Pro के साथ उपलब्ध है। 14, 16 और 18 घंटे के उपवास हमेशा मुफ़्त हैं।",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "शाम 5–7 बजे: सहज साँसें लें और रात से पहले दिन भर के काम का तनाव छोड़ें।",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "भोर की शांति में अगले दिन के कामों की सूची मन ही मन दोहराने से बचें।",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "सहज संतुलन बनाए रखने के लिए कोई खास पारंपरिक अभ्यास या साप्ताहिक लय चुनें।",
@@ -24018,7 +24016,9 @@
     "Circadian Zen": "सर्कैडियन ज़ेन",
     "Please enter a realistic waist measurement (16–86 in).": "कृपया सही कमर का माप दर्ज करें (16–86 इंच)।",
     "Please enter a realistic waist measurement (40–220 cm).": "कृपया सही कमर का माप दर्ज करें (40–220 सेमी)।",
-    "Practice Key": "अभ्यास सूत्र"
+    "Practice Key": "अभ्यास सूत्र",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "खाना बंद करने का समय (12:00–19:00) और रोज़ के उपवास का लक्ष्य (14–23 घंटे) तय करें।",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "{0} NoonFast Pro के साथ उपलब्ध है। 14–24 घंटे व OMAD उपवास हमेशा मुफ़्त हैं।"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25685,7 +25685,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "Trước bình minh, đừng bao giờ để vai trần khi ngồi nơi có gió lạnh lùa.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "Nhịp thở êm trước bình minh giúp cơ thể sẵn sàng cho ngày mới.",
     "Return to bodily breath whenever workday noise pulls you outward.": "Mỗi khi tiếng ồn nơi làm việc khiến bạn phân tâm, hãy trở về cảm nhận hơi thở trong cơ thể.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "Chọn giờ ngừng ăn cụ thể (12:00–19:00) và mục tiêu nhịn ăn mỗi ngày (14–20 giờ).",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "Thả lỏng ánh mắt, hướng sự chú ý vào bên trong. Thở ra chậm và đều để tâm trí lắng xuống.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "Đồng bộ dữ liệu sức khỏe ngay trên thiết bị để nhận gợi ý phục hồi phù hợp với bạn, không dùng đám mây.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "Đã đồng bộ trên thiết bị:\nNgủ: {0} giờ · Số bước: {1} · Nhịp tim nghỉ: {2} nhịp/phút",
@@ -25740,7 +25739,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "Chạm vào biểu tượng ngũ hành ở vòng ngoài để xem khí lưu chuyển qua các tạng phủ theo từng khung giờ.",
     "Translate lofty intentions into one gentle, repeatable action today.": "Hôm nay, hãy biến một ý nguyện lớn thành một việc nhỏ bạn có thể làm đều đặn.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "Cách tiếp cận tương tự ở phương Tây: nhìn suy nghĩ như những ý nghĩ thoáng qua theo liệu pháp chấp nhận và cam kết, đồng thời quan sát mà không phán xét.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "Mở khóa {0} với NoonFast Pro (các mốc 14, 16 và 18 giờ luôn miễn phí).",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17:00–19:00: Thở tự nhiên để xua tan căng thẳng sau ngày làm việc trước khi đêm xuống.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "Trong những phút tĩnh lặng sáng sớm, hãy tránh nhẩm lại danh sách việc cần làm cho ngày hôm sau.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "Chọn một bài tập kinh điển đặc trưng hoặc một nhịp tập theo tuần để duy trì phong thái thư thái, tự nhiên.",
@@ -26687,7 +26685,9 @@
     "Circadian Zen": "Thiền nhịp sinh học",
     "Please enter a realistic waist measurement (16–86 in).": "Vui lòng nhập số đo vòng eo hợp lệ (16–86 in).",
     "Please enter a realistic waist measurement (40–220 cm).": "Vui lòng nhập số đo vòng eo hợp lệ (40–220 cm).",
-    "Practice Key": "Yếu quyết thực hành"
+    "Practice Key": "Yếu quyết thực hành",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "Chọn giờ ngừng ăn cụ thể (12:00–19:00) và mục tiêu nhịn ăn mỗi ngày (14–23 giờ).",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "Mở khóa {0} với NoonFast Pro (các mốc 14–24 giờ và OMAD luôn miễn phí)."
   },
   "th": {
     "OK": "ตกลง",
@@ -28354,7 +28354,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "ก่อนพระอาทิตย์ขึ้น อย่านั่งเปิดไหล่ในที่ที่มีลมเย็นโกรก",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "ฝึกหายใจเป็นจังหวะเงียบ ๆ ก่อนฟ้าสาง เพื่อเตรียมร่างกายให้พร้อมรับวันใหม่",
     "Return to bodily breath whenever workday noise pulls you outward.": "เมื่อเสียงวุ่นวายระหว่างทำงานดึงความสนใจไป ให้กลับมารับรู้ลมหายใจในร่างกาย",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "ตั้งเวลาหยุดกิน (12:00–19:00 น.) และเป้าหมายการอดอาหารรายวัน (14–20 ชม.)",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "ผ่อนสายตาแล้วหันมารับรู้ภายใน หายใจออกสม่ำเสมอโดยไม่เร่ง ให้ความคิดค่อย ๆ สงบลง",
     "Sync local health signals for tailored recovery cues (zero cloud)": "ซิงค์ข้อมูลสุขภาพเฉพาะในเครื่อง เพื่อรับคำแนะนำการฟื้นตัวที่เหมาะกับคุณ โดยไม่ใช้คลาวด์",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "ซิงค์ข้อมูลในเครื่องแล้ว:\nนอน {0} ชม. · เดิน {1} ก้าว · ชีพจรขณะพัก {2} ครั้ง/นาที",
@@ -28409,7 +28408,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "แตะสัญลักษณ์ธาตุใดก็ได้บนวงแหวนรอบนอก เพื่อดูการไหลเวียนของชี่และจังหวะการทำงานของอวัยวะในแต่ละช่วงเวลา",
     "Translate lofty intentions into one gentle, repeatable action today.": "วันนี้ลองเลือกสิ่งเล็ก ๆ จากความตั้งใจอันยิ่งใหญ่ แล้วลงมือทำในแบบที่ทำซ้ำได้ทุกวัน",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "แนวคิดตะวันตกที่คล้ายกัน: การถอยออกมามองความคิดตามแนวบำบัดด้วยการยอมรับและความมุ่งมั่น และการรับรู้โดยไม่ตัดสิน",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "ปลดล็อก {0} ด้วย NoonFast Pro (ช่วงอดอาหาร 14, 16 และ 18 ชั่วโมงใช้ฟรีตลอดไป)",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17:00–19:00 น. หายใจสบาย ๆ โดยไม่ฝืน เพื่อคลายความตึงเครียดจากงานก่อนค่ำ",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "ในช่วงที่ใจสงบยามเช้ามืด พักเรื่องที่ต้องทำพรุ่งนี้ไว้ก่อน",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "เลือกรูปแบบคลาสสิกประจำแอปหรือตารางรายสัปดาห์ เพื่อรักษาจังหวะที่พอดีโดยไม่ต้องฝืน",
@@ -29356,7 +29354,9 @@
     "Circadian Zen": "เซนตามนาฬิกาชีวภาพ",
     "Please enter a realistic waist measurement (16–86 in).": "กรุณากรอกรอบเอวที่สมเหตุสมผล (16–86 นิ้ว)",
     "Please enter a realistic waist measurement (40–220 cm).": "กรุณากรอกรอบเอวที่สมเหตุสมผล (40–220 ซม.)",
-    "Practice Key": "เคล็ดลับปฏิบัติ"
+    "Practice Key": "เคล็ดลับปฏิบัติ",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "ตั้งเวลาหยุดกิน (12:00–19:00 น.) และเป้าหมายการอดอาหารรายวัน (14–23 ชม.)",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "ปลดล็อก {0} ด้วย NoonFast Pro (ช่วงอดอาหาร 14–24 ชม. และ OMAD ใช้ฟรีตลอดไป)"
   },
   "es": {
     "OK": "Aceptar",
@@ -31022,7 +31022,6 @@
     "Never sit in cold drafts with uncovered shoulders before sunrise.": "Antes del amanecer, evita sentarte en corrientes de aire frío con los hombros descubiertos.",
     "Quiet pre-dawn breath cycle preparing the body for the day ahead.": "Un ciclo de respiración tranquila antes del amanecer prepara el cuerpo para el día.",
     "Return to bodily breath whenever workday noise pulls you outward.": "Cuando el ruido del trabajo te distraiga, vuelve a sentir cómo respira tu cuerpo.",
-    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)": "Elige la hora exacta de tu última comida (12:00–19:00) y tu objetivo diario de ayuno (14–20 h).",
     "Soften gaze inward; steady, unhurried exhales quiet mental noise.": "Relaja la mirada y lleva la atención hacia dentro. Exhala sin prisa y a un ritmo constante para calmar la mente.",
     "Sync local health signals for tailored recovery cues (zero cloud)": "Sincroniza tus datos de salud en tu dispositivo para recibir consejos de recuperación personalizados, sin usar la nube.",
     "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm": "Datos sincronizados en este dispositivo:\nSueño: {0} h · Pasos: {1} · Pulso en reposo: {2} lpm",
@@ -31077,7 +31076,6 @@
     "Tap any outer elemental seal to explore hourly Qi & organ clock flow": "Toca un símbolo de los elementos en el anillo exterior para explorar el flujo de energía y el órgano asociado a cada hora.",
     "Translate lofty intentions into one gentle, repeatable action today.": "Elige hoy una acción sencilla que puedas repetir para dar forma a tus grandes propósitos.",
     "Western parallel: ACT Cognitive Defusion & Non-Judgmental Awareness.": "Paralelo occidental: la defusión cognitiva de la terapia de aceptación y compromiso y la atención sin juicios.",
-    "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).": "Desbloquea {0} con NoonFast Pro. Los ayunos de 14, 16 y 18 h seguirán siendo gratis para siempre.",
     "5–7 PM: Effortless breathing to wash off workday tension before night": "17:00–19:00: respira sin esfuerzo para soltar la tensión del trabajo antes de que caiga la noche.",
     "Avoid rehearsing next-day to-do lists during early-morning stillness.": "En la quietud de la madrugada, evita repasar mentalmente las tareas del día siguiente.",
     "Choose a signature classic or weekly rhythm to keep effortless poise.": "Elige una práctica clásica de referencia o un ritmo semanal que te ayude a mantener la serenidad sin esfuerzo.",
@@ -32025,6 +32023,8 @@
     "Circadian Zen": "Ayuno Circadiano Zen",
     "Please enter a realistic waist measurement (16–86 in).": "Introduce una cintura válida (16–86 in).",
     "Please enter a realistic waist measurement (40–220 cm).": "Introduce una cintura válida (40–220 cm).",
-    "Practice Key": "Clave Práctica"
+    "Practice Key": "Clave Práctica",
+    "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)": "Elige la hora exacta de tu última comida (12:00–19:00) y tu objetivo diario de ayuno (14–23 h).",
+    "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).": "Desbloquea {0} con NoonFast Pro. Los ayunos de 14–24 h y OMAD seguirán siendo gratis para siempre."
   }
 }

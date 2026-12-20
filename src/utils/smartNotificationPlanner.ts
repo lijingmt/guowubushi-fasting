@@ -489,11 +489,11 @@ export function buildCutoffReminderCopy(
 }
 
 /**
- * Builds 15-language localized notification copy for 12h fat-burning and 16h autophagy milestones.
+ * Builds 16-locale localized notification copy for 12h, 16h, 20h, and 24h milestones.
  */
 export function buildFastingMilestoneCopy(
   language: string,
-  hours: 12 | 16
+  hours: 12 | 16 | 20 | 24
 ): { title: string; body: string } {
   const lang = getLangKey(language);
   const copy12: Record<SmartNotifLang, { title: string; body: string }> = {
@@ -630,7 +630,144 @@ export function buildFastingMilestoneCopy(
     },
   };
 
-  return hours === 12 ? copy12[lang] : copy16[lang];
+  const copy20: Record<SmartNotifLang, { title: string; body: string }> = {
+    zh: {
+      title: '💧 20小时达成 · 补充电解质与体感自查',
+      body: '已进入 20–24h 深度焕新区。适当补水与少量淡盐水/电解质；若头晕心悸请随时温和结束。',
+    },
+    'zh-Hant': {
+      title: '💧 20小時達成 · 補充電解質與體感自查',
+      body: '已進入 20–24h 深度煥新區。適當補水與少量淡鹽水/電解質；若頭暈心悸請隨時溫和結束。',
+    },
+    es: {
+      title: '💧 20h alcanzadas · Electrolitos y chequeo',
+      body: 'Entraste en la zona 20–24h. Bebe agua y electrolitos; si sientes mareo o palpitaciones, detente con calma.',
+    },
+    en: {
+      title: '💧 20h Milestone · Electrolytes & Body Check',
+      body: 'Entered the 20–24h deep zone. Sip water & electrolytes; break your fast gently if dizzy or unwell.',
+    },
+    ja: {
+      title: '💧 20時間達成・電解質と体調チェック',
+      body: '20〜24時間の深い区間に入りました。水分と電解質を補給し、めまいや動悸があれば無理せず終了しましょう。',
+    },
+    ko: {
+      title: '💧 20시간 달성 · 전해질 보충 및 컨디션 점검',
+      body: '20~24시간 구간에 진입했습니다. 물과 전해질을 챙기시고 어지럼이나 두근거림이 있으면 편히 중단하세요.',
+    },
+    fr: {
+      title: '💧 Cap des 20 h · Électrolytes et écoute du corps',
+      body: 'Vous entrez dans la zone 20–24 h. Buvez eau et électrolytes ; arrêtez en douceur en cas de vertige.',
+    },
+    de: {
+      title: '💧 20h-Meilenstein · Elektrolyte & Körpercheck',
+      body: 'Du bist in der 20–24h-Zone. Trinke Wasser und Elektrolyte; beende das Fasten sanft bei Schwindel.',
+    },
+    pt: {
+      title: '💧 Marco de 20h · Eletrólitos e checagem corporal',
+      body: 'Você entrou na zona 20–24h. Beba água e eletrólitos; pare com calma se sentir tontura ou mal-estar.',
+    },
+    it: {
+      title: '💧 Traguardo 20h · Elettroliti e ascolto del corpo',
+      body: 'Sei nella fascia 20–24h. Bevi acqua ed elettroliti; interrompi con calma se avverti capogiri.',
+    },
+    ru: {
+      title: '💧 Рубеж 20 ч · Электролиты и самочувствие',
+      body: 'Вы вошли в зону 20–24 ч. Пейте воду с электролитами; при головокружении мягко завершите пост.',
+    },
+    ar: {
+      title: '💧 إنجاز 20 ساعة · الأملاح وفحص الشعور',
+      body: 'دخلت نطاق 20–24 ساعة. اشرب ماءً وأملاحاً معدنية، وتوقف بلطف إن شعرت بدوار أو خفقان.',
+    },
+    hi: {
+      title: '💧 20 घंटे पूर्ण · इलेक्ट्रोलाइट्स व शरीर जाँच',
+      body: 'आप 20–24 घंटे के गहन चरण में हैं। पानी और इलेक्ट्रोलाइट्स लें; चक्कर आएँ तो तुरंत सौम्यता से रोकें।',
+    },
+    th: {
+      title: '💧 ครบ 20 ชม. · เติมเกลือแร่และเช็กอาการ',
+      body: 'เข้าสู่ช่วงลึก 20–24 ชม. จิบน้ำและเกลือแร่ หากเวียนหัวหรือใจสั่นให้หยุดพักอย่างอ่อนโยนทันที',
+    },
+    vi: {
+      title: '💧 Đạt mốc 20 giờ · Bù điện giải & kiểm tra cơ thể',
+      body: 'Bạn đã vào vùng 20–24h. Uống nước và điện giải; hãy dừng nhẹ nhàng nếu thấy chóng mặt hay mệt.',
+    },
+    id: {
+      title: '💧 Pencapaian 20 Jam · Elektrolit & Cek Tubuh',
+      body: 'Memasuki zona 20–24 jam. Minum air & elektrolit; hentikan dengan tenang bila pusing atau berdebar.',
+    },
+  };
+
+  const copy24: Record<SmartNotifLang, { title: string; body: string }> = {
+    zh: {
+      title: '🪷 24小时全日重启达成 · 建议温和复食',
+      body: '已完成完整 24 小时肠胃休整。请优先用温水/清汤与优质蛋白温和复食，勿暴食或硬撑。',
+    },
+    'zh-Hant': {
+      title: '🪷 24小時全日重啟達成 · 建議溫和復食',
+      body: '已完成完整 24 小時腸胃休整。請優先用溫水/清湯與優質蛋白溫和復食，勿暴食或硬撐。',
+    },
+    es: {
+      title: '🪷 24h completadas · Realimentación suave',
+      body: 'Completaste 24h de descanso digestivo. Rompe el ayuno con caldo tibio, proteína y fibra; sin forzar.',
+    },
+    en: {
+      title: '🪷 24h Full-Day Reset Reached · Gentle Refeed',
+      body: 'You completed a full 24h reset. Break gently with warm broth, protein & fiber—no need to push past comfort.',
+    },
+    ja: {
+      title: '🪷 24時間リセット達成・穏やかに復食しましょう',
+      body: '24時間の休息が完了しました。温かいスープとたんぱく質・野菜からゆっくり始め、無理に延ばさないでください。',
+    },
+    ko: {
+      title: '🪷 24시간 리셋 달성 · 부드럽게 보식하세요',
+      body: '온전한 24시간 휴식을 마쳤습니다. 따뜻한 국물과 단백질·채소로 천천히 시작하시고 무리하지 마세요.',
+    },
+    fr: {
+      title: '🪷 Cap des 24 h atteint · Reprise en douceur',
+      body: 'Vous avez terminé 24 h de repos digestif. Reprenez avec bouillon chaud, protéines et fibres sans forcer.',
+    },
+    de: {
+      title: '🪷 24h-Reset erreicht · Sanftes Fastenbrechen',
+      body: '24 Stunden Erholung geschafft. Starte sanft mit warmer Brühe, Eiweiß und Ballaststoffen ohne Überanstrengung.',
+    },
+    pt: {
+      title: '🪷 Marco de 24h concluído · Realimentação suave',
+      body: 'Você completou 24h de descanso digestivo. Retome com caldo morno, proteínas e fibras, sem forçar.',
+    },
+    it: {
+      title: '🪷 Traguardo 24h raggiunto · Ripresa dolce',
+      body: 'Hai completato 24h di riposo digestivo. Riparti con brodo caldo, proteine e fibre senza forzare oltre.',
+    },
+    ru: {
+      title: '🪷 Рубеж 24 ч достигнут · Мягкий выход',
+      body: 'Вы завершили суточный отдых. Начните с тёплого бульона, белка и клетчатки — без перегрузки.',
+    },
+    ar: {
+      title: '🪷 اكتمال 24 ساعة · عودة لطيفة للأكل',
+      body: 'أنهيت 24 ساعة من الراحة الهضمية. ابدأ بمرق دافئ وبروتين وألياف دون مبالغة أو إجهاد.',
+    },
+    hi: {
+      title: '🪷 24 घंटे पूर्ण · सौम्य रीफ़ीड का समय',
+      body: 'आपने 24 घंटे का पूर्ण विश्राम पूरा किया। गुनगुने सूप, प्रोटीन व फ़ाइबर से धीरे शुरुआत करें और ज़्यादा ज़ोर न दें।',
+    },
+    th: {
+      title: '🪷 ครบ 24 ชม. · ได้เวลาทานมื้อแรกอย่างอ่อนโยน',
+      body: 'พักระบบย่อยครบ 24 ชม. แล้ว เริ่มด้วยซุปอุ่น โปรตีน และผัก ไม่ควรฝืนอดต่อจนเกินพอดี',
+    },
+    vi: {
+      title: '🪷 Hoàn thành 24 giờ · Ăn lại nhẹ nhàng',
+      body: 'Bạn đã nghỉ ngơi tiêu hoá đủ 24h. Hãy mở đầu bằng nước dùng ấm, đạm và chất xơ, đừng cố ép thêm.',
+    },
+    id: {
+      title: '🪷 Reset 24 Jam Tercapai · Santap Lembut',
+      body: 'Istirahat pencernaan 24 jam selesai. Awali dengan kaldu hangat, protein, dan serat tanpa memaksakan diri.',
+    },
+  };
+
+  if (hours === 12) return copy12[lang];
+  if (hours === 16) return copy16[lang];
+  if (hours === 20) return copy20[lang];
+  return copy24[lang];
 }
 
 export interface DailyReminderBodyInput {

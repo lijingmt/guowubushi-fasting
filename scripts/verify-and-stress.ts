@@ -1893,11 +1893,11 @@ async function main() {
     assert.equal(customSundial.tier.ratio, '17:7');
     assert.equal(customSundial.mode, 'eating');
 
-    // 5. Extended fasting protocols preserve 14/16/18 free and 20/23/24/36 Pro
+    // 5. Extended fasting protocols make 14/16/18/20/23/24 free (OMAD & 24h gated by cultivation mastery) and keep 36 Pro
     const freeHours = EXTENDED_FASTING_PROTOCOLS.filter((p) => !p.requiresPro).map((p) => p.hours);
     const proHours = EXTENDED_FASTING_PROTOCOLS.filter((p) => p.requiresPro).map((p) => p.hours);
-    assert.deepEqual(freeHours, [14, 16, 18]);
-    assert.deepEqual(proHours, [20, 23, 24, 36]);
+    assert.deepEqual(freeHours, [14, 16, 18, 20, 23, 24]);
+    assert.deepEqual(proHours, [36]);
 
     // 6. Meal Quality Score (A/B/C)
     assert.equal(computeMealQualityScore(['protein', 'fiber']).grade, 'A');
@@ -9726,7 +9726,8 @@ async function main() {
     assert.ok(
       appCtxSrc.includes('const [todayDate, setTodayDate] = useState<string>(() => getDateString());') &&
       appCtxSrc.includes('setInterval(refreshTodayDate, 60_000)') &&
-      appCtxSrc.includes('cutoffHour: settings.customCutoffHour,\n        fastingHours: settings.customFastingHours,') &&
+      (appCtxSrc.includes('cutoffHour: settings.customCutoffHour,\n        fastingHours: settings.customFastingHours,') ||
+        appCtxSrc.includes('const effectiveWindow = resolveEffectiveTierWindow(settings, isProUnlocked);')) &&
       appCtxSrc.includes('settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || \'classic\'].fastingHours') &&
       appCtxSrc.includes('await startFastingSession(defaultFastHours);'),
       'AppContext.tsx missing reactive midnight rollover todayDate, customWindow widget sync, or defaultFastHours for Watch/Widget'
@@ -14280,7 +14281,7 @@ async function main() {
       ['src/components/HungerRescueModal.tsx', 1],
       ['src/components/CheckInCard.tsx', 1],
       ['src/components/FastingTimerCard.tsx', 4],
-      ['src/components/SundialCompassCard.tsx', 2],
+      ['src/components/SundialCompassCard.tsx', 3],
     ];
     for (const [rel, expectedCount] of expectedBackdropCounts) {
       const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
@@ -18570,9 +18571,10 @@ async function main() {
         'utf8'
       );
       assert.ok(
-        sundialSrc.includes("typeof settings.customCutoffHour === 'number'") &&
-          sundialSrc.includes('Number.isFinite(settings.customCutoffHour)') &&
-          sundialSrc.includes('settings.customFastingHours > 0'),
+        sundialSrc.includes('resolveEffectiveTierWindow(settings, isProUnlocked)') ||
+          (sundialSrc.includes("typeof settings.customCutoffHour === 'number'") &&
+            sundialSrc.includes('Number.isFinite(settings.customCutoffHour)') &&
+            sundialSrc.includes('settings.customFastingHours > 0')),
         'SundialCompassCard missing numeric midnight customCutoffHour === 0 guard'
       );
     }
@@ -22247,7 +22249,7 @@ async function main() {
         'AppContext must distinguish Wear OS vs Apple Watch check-in attribution'
       );
       assert.ok(
-        /settings\.fastingTier,\s*settings\.customCutoffHour,\s*settings\.enableNotifications/.test(
+        /settings\.fastingTier,\s*settings\.customCutoffHour,\s*(?:settings\.omadMealCutoffHour,\s*)?settings\.enableNotifications/.test(
           appCtxSrc
         ),
         'Daily reminder useEffect must depend on settings.customCutoffHour'
@@ -25345,7 +25347,7 @@ async function main() {
         { file: 'ScriptureStatsModal.tsx', count: 1 },
         { file: 'ScriptureVerseSealModal.tsx', count: 1 },
         { file: 'StillMind7DayModal.tsx', count: 1 },
-        { file: 'SundialCompassCard.tsx', count: 2 },
+        { file: 'SundialCompassCard.tsx', count: 3 },
         { file: 'VitalityTransmutationModal.tsx', count: 1 },
         { file: 'WeeklyInsightReportModal.tsx', count: 1 },
       ];
@@ -25450,7 +25452,7 @@ async function main() {
         }
       }
 
-      assert.strictEqual(totalModals, 51, `Expected 51 <Modal> instances, found ${totalModals}`);
+      assert.strictEqual(totalModals, 52, `Expected 52 <Modal> instances, found ${totalModals}`);
       assert.deepStrictEqual(missingOrient, [], `Modals missing ALL_MODAL_ORIENTATIONS: ${missingOrient.join(', ')}`);
       assert.deepStrictEqual(missingClose, [], `Modals missing onRequestClose: ${missingClose.join(', ')}`);
       console.log(`   -> Verified ${totalModals} <Modal> instances with 4-way orientation & Android back support`);
@@ -25797,7 +25799,7 @@ async function main() {
         }
       }
 
-      assert.strictEqual(totalModals, 51, `Expected 51 <Modal> instances app-wide, found ${totalModals}`);
+      assert.strictEqual(totalModals, 52, `Expected 52 <Modal> instances app-wide, found ${totalModals}`);
       assert.deepStrictEqual(missingInsets, [], `Modals missing insets.left/right: ${missingInsets.join(', ')}`);
       console.log(`   -> Verified 100% landscape insets.left/right across all ${totalModals} <Modal> instances`);
     }
@@ -25879,7 +25881,7 @@ async function main() {
         }
       }
 
-      assert.strictEqual(scrollableCount, 46, `Expected 46 scrollable modals + 5 compact exempt modals, found ${scrollableCount}`);
+      assert.strictEqual(scrollableCount, 47, `Expected 47 scrollable modals + 5 compact exempt modals, found ${scrollableCount}`);
       assert.deepStrictEqual(missingScroll, [], `Modals missing <ScrollView>/<FlatList>: ${missingScroll.join(', ')}`);
 
       const homeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HomeScreen.tsx'), 'utf8');
@@ -38548,6 +38550,254 @@ async function main() {
       );
       assert.strictEqual(/\bas\s+any\b/.test(sundialSrc), false, 'SundialCompassCard contains as any');
       assert.strictEqual(/:\s*any\b/.test(sundialSrc), false, 'SundialCompassCard contains : any');
+    }
+  );
+
+  await runSection(
+    '724. Sprint 632 — Free OMAD (23:1), 24h Extended Timeline, Cultivation Unlock Gate & 4-Layer Risk Guardrails Across 16 Locales',
+    async () => {
+      const {
+        FASTING_TIERS: tiers,
+        OMAD_MEAL_WINDOW_PRESETS,
+        evaluateOmadEligibility,
+        formatOmadWindowRange,
+        resolveEffectiveTierWindow,
+        getSundialRhythmState: getRhythm,
+        getRecommendedTier: getRec,
+        computeFastingMilestoneTriggers: getMilestones,
+      } = await import('../src/utils/fastingRhythm');
+      const { getPhysiologicalTimelineProgress: getTimeline } = await import(
+        '../src/utils/physiologicalTimeline'
+      );
+      const { buildFastingMilestoneCopy: getMilestoneCopy } = await import(
+        '../src/utils/smartNotificationPlanner'
+      );
+      const { localizeOmadSafetyCopy } = await import('../src/utils/omadSafetyLocale');
+      const { buildWatchSyncSnapshot } = await import('../src/utils/watchSync');
+
+      // 1) OMAD tier metadata & presets
+      assert.strictEqual(tiers.omad.fastingHours, 23);
+      assert.strictEqual(tiers.omad.eatingHours, 1);
+      assert.strictEqual(tiers.omad.ratio, '23:1');
+      assert.strictEqual(tiers.omad.cutoffHour, 13);
+      assert.deepStrictEqual(
+        OMAD_MEAL_WINDOW_PRESETS.map((p) => p.cutoffHour),
+        [13, 16, 19]
+      );
+      assert.strictEqual(formatOmadWindowRange(13, true), '12:00–13:00');
+      assert.strictEqual(formatOmadWindowRange(19, false), '6:00 PM–7:00 PM');
+      assert.strictEqual(getRec(100), 'classic', 'getRecommendedTier must never auto-recommend OMAD');
+
+      // 2) Dual-path cultivation gate (100h meditation OR 30 fasting days + 30h meditation)
+      assert.strictEqual(
+        evaluateOmadEligibility({ completedDays: 0, totalMeditationMinutes: 0 }).unlocked,
+        false
+      );
+      assert.strictEqual(
+        evaluateOmadEligibility({ completedDays: 60, totalMeditationMinutes: 600 }).unlocked,
+        false
+      );
+      assert.strictEqual(
+        evaluateOmadEligibility({ completedDays: 0, totalMeditationMinutes: 5400 }).unlocked,
+        false
+      );
+      const pathA = evaluateOmadEligibility({
+        completedDays: 0,
+        totalMeditationMinutes: 5400,
+        totalStandingMeditationMinutes: 600,
+      });
+      assert.strictEqual(pathA.unlocked, true);
+      assert.strictEqual(pathA.unlockedByPath, 'meditation_mastery');
+      assert.strictEqual(pathA.meditationHours, 100);
+      const pathB = evaluateOmadEligibility({
+        completedDays: 30,
+        totalMeditationMinutes: 1800,
+      });
+      assert.strictEqual(pathB.unlocked, true);
+      assert.strictEqual(pathB.unlockedByPath, 'combo_cultivation');
+      const nanGate = evaluateOmadEligibility({
+        completedDays: Number.NaN,
+        totalMeditationMinutes: -50,
+        totalStandingMeditationMinutes: Number.NaN,
+      });
+      assert.strictEqual(nanGate.unlocked, false);
+      assert.strictEqual(Number.isFinite(nanGate.pathAMeditationPct), true);
+
+      // 3) Free OMAD sundial window (1h eating window vs 23h fasting window)
+      const freeNoonWin = resolveEffectiveTierWindow(
+        { fastingTier: 'omad', omadMealCutoffHour: 13 },
+        false
+      );
+      assert.deepStrictEqual(freeNoonWin, { cutoffHour: 13, fastingHours: 23 });
+      const noonEat = getRhythm(new Date(2026, 11, 20, 12, 30), 'omad', null, freeNoonWin);
+      assert.strictEqual(noonEat.mode, 'eating');
+      assert.strictEqual(noonEat.countdownMinutes, 30);
+
+      const freeDinnerWin = resolveEffectiveTierWindow(
+        { fastingTier: 'omad', omadMealCutoffHour: 19 },
+        false
+      );
+      const dinnerEat = getRhythm(new Date(2026, 11, 20, 18, 20), 'omad', null, freeDinnerWin);
+      assert.strictEqual(dinnerEat.mode, 'eating');
+      assert.strictEqual(dinnerEat.countdownMinutes, 40);
+
+      const noonFast = getRhythm(new Date(2026, 11, 20, 15, 0), 'omad', null, freeNoonWin);
+      assert.strictEqual(noonFast.mode, 'fasting');
+      assert.strictEqual(noonFast.fastingElapsedMinutes, 120);
+
+      // 4) Milestones & 24h timeline scaling
+      const t0 = Date.now();
+      assert.deepStrictEqual(getMilestones(t0, 18, t0).map((m) => m.hours), [12, 16]);
+      assert.deepStrictEqual(getMilestones(t0, 23, t0).map((m) => m.hours), [12, 16, 20]);
+      assert.deepStrictEqual(getMilestones(t0, 24, t0).map((m) => m.hours), [12, 16, 20]);
+      assert.deepStrictEqual(getMilestones(t0, 36, t0).map((m) => m.hours), [12, 16, 20, 24]);
+      assert.strictEqual(getTimeline(16).overallProgressPct, 100);
+      assert.strictEqual(getTimeline(16, 24).overallProgressPct, 67);
+      assert.strictEqual(getTimeline(24, 24).overallProgressPct, 100);
+
+      // 5) Watch snapshot preserves OMAD 23h target
+      const watchSnap = buildWatchSyncSnapshot({
+        tier: 'omad',
+        cutoffHour: 19,
+        fastingHours: 23,
+        activeFasting: null,
+        currentStreak: 5,
+        hasCheckedToday: false,
+        todayWaterMl: 500,
+        todayMeditationMinutes: 30,
+        todayCravingSurvivedCount: 1,
+        language: 'en',
+        now: new Date(2026, 11, 20, 18, 30),
+      });
+      assert.strictEqual(watchSnap.targetDurationHours, 23);
+      assert.strictEqual(watchSnap.cutoffHour, 19);
+
+      // 6) 16-locale parity for 20h/24h milestone copy & OMAD safety/gate copy
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+        'in-ID',
+        'zh-Hans-TW',
+      ];
+      for (const loc of locales) {
+        const m20 = getMilestoneCopy(loc, 20);
+        const m24 = getMilestoneCopy(loc, 24);
+        const c = localizeOmadSafetyCopy(loc);
+        const gateBody = c.formatGateAlertBody(12.5, 8);
+        const gateChip = c.formatGateProgressChip(12.5, 8);
+        const samples = [
+          m20.title,
+          m20.body,
+          m24.title,
+          m24.body,
+          c.freeBadge,
+          c.lockedBadge,
+          c.omadWindowLabel,
+          c.omadEatingBannerTitle,
+          c.omadNutritionTip,
+          c.presetNoon,
+          c.presetAfternoon,
+          c.presetEvening,
+          c.modalTitle,
+          c.contraindicationsTitle,
+          c.contraindicationsBody,
+          c.redFlagsTitle,
+          c.redFlagsBody,
+          c.balanceTipTitle,
+          c.balanceTipBody,
+          c.ackCheckbox,
+          c.confirmEnableBtn,
+          c.cancelKeepBtn,
+          c.inFastGuardTitle,
+          c.inFastGuardBody,
+          c.logElectrolyteBtn,
+          c.electrolyteLoggedToast,
+          c.safeExitBtn,
+          c.zone20hTitle,
+          c.zone24hReachedTitle,
+          c.zone24hBody,
+          c.extendedSetupWarnTitle,
+          c.extendedSetupWarnBody,
+          c.gateAlertTitle,
+          gateBody,
+          gateChip,
+        ];
+        for (const text of samples) {
+          assert.ok(text.trim().length > 0, `Empty OMAD copy for ${loc}`);
+          assert.strictEqual(/guowu/i.test(text), false, `Guowu leak for ${loc}: ${text}`);
+          assert.strictEqual(text.includes('{0}') || text.includes('{1}'), false, `Unreplaced placeholder for ${loc}: ${text}`);
+          if (loc === 'ja') {
+            assert.ok(/[\u3040-\u30ff]/.test(text), `ja OMAD copy missing Kana: ${text}`);
+          } else if (loc === 'ko') {
+            assert.ok(/[\uac00-\ud7af]/.test(text) && !/[\u4e00-\u9fff]/.test(text), `ko OMAD copy invalid Hangul/CJK: ${text}`);
+          } else if (loc === 'ru') {
+            assert.ok(/[\u0400-\u04ff]/.test(text), `ru OMAD copy missing Cyrillic: ${text}`);
+          } else if (loc === 'ar') {
+            assert.ok(/[\u0600-\u06ff]/.test(text), `ar OMAD copy missing Arabic: ${text}`);
+          } else if (loc === 'hi') {
+            assert.ok(/[\u0900-\u097f]/.test(text), `hi OMAD copy missing Devanagari: ${text}`);
+          } else if (loc === 'th') {
+            assert.ok(/[\u0e00-\u0e7f]/.test(text) && !/[\u4e00-\u9fff]/.test(text), `th OMAD copy invalid Thai/CJK: ${text}`);
+          }
+        }
+        assert.ok(gateBody.includes('12.5') && gateBody.includes('8'), `gateBody missing metrics for ${loc}`);
+        assert.ok(gateChip.includes('12.5') && gateChip.includes('8'), `gateChip missing metrics for ${loc}`);
+      }
+      assert.strictEqual(localizeOmadSafetyCopy('zh-Hans-TW').freeBadge, localizeOmadSafetyCopy('zh').freeBadge);
+      assert.notStrictEqual(localizeOmadSafetyCopy('zh-Hant').freeBadge, localizeOmadSafetyCopy('zh').freeBadge);
+      assert.strictEqual(localizeOmadSafetyCopy('in-ID').freeBadge, localizeOmadSafetyCopy('id').freeBadge);
+
+      // 7) Static wiring of hard mastery gate, electrolyte logging, and OMAD reminders
+      const appCtxSrc = fs.readFileSync(path.resolve(__dirname, '../src/context/AppContext.tsx'), 'utf8');
+      const sundialSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'), 'utf8');
+      const timerSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/FastingTimerCard.tsx'), 'utf8');
+      const timelineSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/PhysiologicalTimelineCard.tsx'), 'utf8');
+      const settingsSrc = fs.readFileSync(path.resolve(__dirname, '../src/screens/SettingsScreen.tsx'), 'utf8');
+
+      assert.ok(
+        appCtxSrc.includes('resolveEffectiveTierWindow') && appCtxSrc.includes('const preCutoffMinute = isOmadPreset ? 45 : 30;'),
+        'AppContext missing OMAD window resolution or 15-min pre-cutoff reminder'
+      );
+      assert.ok(
+        sundialSrc.includes('evaluateOmadEligibility') &&
+          sundialSrc.includes('omadEligibility.unlocked') &&
+          sundialSrc.includes("addWater(250, 'electrolyte')") &&
+          sundialSrc.includes('OMAD_MEAL_WINDOW_PRESETS') &&
+          sundialSrc.includes('showOmadSafetyModal'),
+        'SundialCompassCard missing OMAD hard gate, preset selector, safety modal, or electrolyte log'
+      );
+      assert.ok(
+        timerSrc.includes('evaluateOmadEligibility') &&
+          timerSrc.includes('beginnerLocked') &&
+          timerSrc.includes("addWater(250, 'electrolyte')") &&
+          timerSrc.includes('extendedSetupWarnTitle'),
+        'FastingTimerCard missing OMAD hard gate, extended warning, or electrolyte guard'
+      );
+      assert.ok(
+        timelineSrc.includes('getPhysiologicalTimelineProgress(safeElapsedHours, safeTargetHours)') &&
+          timelineSrc.includes('zone24hReachedTitle'),
+        'PhysiologicalTimelineCard missing 24h scaling or extended zone card'
+      );
+      assert.ok(
+        settingsSrc.includes('evaluateOmadEligibility') && settingsSrc.includes('omadSafetyAcknowledged'),
+        'SettingsScreen missing OMAD hard gate or safety alert'
+      );
+      assert.strictEqual(/\bas\s+any\b/.test(sundialSrc) || /:\s*any\b/.test(sundialSrc), false, 'SundialCompassCard contains any');
+      assert.strictEqual(/\bas\s+any\b/.test(timerSrc) || /:\s*any\b/.test(timerSrc), false, 'FastingTimerCard contains any');
     }
   );
 

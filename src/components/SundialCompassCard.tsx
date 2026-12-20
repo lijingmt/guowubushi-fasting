@@ -9,9 +9,11 @@ import type { PhysiologicalStageId } from '../utils/fastingRhythm';
 import {
   CLEAN_FAST_DRINKS,
   FASTING_TIERS,
+  OMAD_MEAL_WINDOW_PRESETS,
   PAUSE_REASONS,
   PHYSIOLOGICAL_STAGE_GUIDES,
   computeCutoffStartEpochMs,
+  evaluateOmadEligibility,
   formatMinutesHm,
   getEffectiveDaySchedule,
   getRecommendedTier,
@@ -20,6 +22,7 @@ import {
   localizeCompactWeekday,
   localizePhysiologicalStageShort,
   localizeWeeklyRestShort,
+  resolveEffectiveTierWindow,
   shouldAutoCheckInOnFastComplete,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
@@ -29,6 +32,7 @@ import {
   localizeSundialQuickActionCopy,
   localizeSundialStage,
 } from '../utils/fastingRhythmLocale';
+import { localizeOmadSafetyCopy } from '../utils/omadSafetyLocale';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getSolarTermInfo, toZhHantSolarTermText } from '../utils/solarTerm';
 import {
@@ -85,6 +89,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     startFastingSession,
     completeFastingSession,
     cancelFastingSession,
+    addWater,
   } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -92,6 +97,10 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
   const [showTierModal, setShowTierModal] = useState(false);
   const [modalTab, setModalTab] = useState<'tier' | 'flex'>('tier');
   const [showStageModal, setShowStageModal] = useState(false);
+  const [showOmadSafetyModal, setShowOmadSafetyModal] = useState(false);
+  const [omadSafetyChecked, setOmadSafetyChecked] = useState(false);
+  const [omadSafetyFromWeekday, setOmadSafetyFromWeekday] = useState<number | null>(null);
+  const [electrolyteLogged, setElectrolyteLogged] = useState(false);
   const [stageModalTab, setStageModalTab] = useState<'stages' | 'drinks'>('stages');
   const [selectedStageId, setSelectedStageId] = useState<PhysiologicalStageId>('digestion');
   const [pauseDays, setPauseDays] = useState<1 | 3 | 7>(1);
@@ -132,18 +141,14 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     now,
     currentTierId,
     activeFasting,
-    isProUnlocked &&
-    typeof settings.customCutoffHour === 'number' &&
-    Number.isFinite(settings.customCutoffHour) &&
-    typeof settings.customFastingHours === 'number' &&
-    Number.isFinite(settings.customFastingHours) &&
-    settings.customFastingHours > 0
-      ? {
-          cutoffHour: settings.customCutoffHour,
-          fastingHours: settings.customFastingHours,
-        }
-      : undefined
+    resolveEffectiveTierWindow(settings, isProUnlocked)
   );
+  const omadCopy = localizeOmadSafetyCopy(language);
+  const omadEligibility = evaluateOmadEligibility({
+    completedDays: stats.completedDays,
+    totalMeditationMinutes: stats.totalMeditationMinutes,
+    totalStandingMeditationMinutes: stats.totalStandingMeditationMinutes,
+  });
   const solarTerm = getSolarTermInfo(now);
   const qiZheng = getQiZhengHourSnapshot(now);
   const recommendedTier = getRecommendedTier(stats.completedDays);
@@ -170,6 +175,22 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
 
   const handleSelectTier = async (tierId: FastingTier) => {
     if (updatingRef.current) return;
+    if (tierId === 'omad' && !omadEligibility.unlocked) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      Alert.alert(
+        omadCopy.gateAlertTitle,
+        omadCopy.formatGateAlertBody(omadEligibility.meditationHours, omadEligibility.completedDays)
+      );
+      return;
+    }
+    if (tierId === 'omad' && !settings.omadSafetyAcknowledged) {
+      void Haptics.selectionAsync().catch(() => {});
+      setShowTierModal(false);
+      setOmadSafetyChecked(false);
+      setOmadSafetyFromWeekday(null);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowOmadSafetyModal(true));
+      return;
+    }
     updatingRef.current = true;
     void Haptics.selectionAsync().catch(() => {});
     try {
@@ -177,6 +198,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         fastingTier: tierId,
         customCutoffHour: undefined,
         customFastingHours: undefined,
+        ...(tierId === 'omad' ? { omadMealCutoffHour: settings.omadMealCutoffHour ?? 13 } : {}),
       });
       if (isMountedRef.current) setShowTierModal(false);
     } catch {
@@ -186,18 +208,95 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     }
   };
 
-  const cycleWeekday = async (weekday: number) => {
+  const handleConfirmOmadSafety = async () => {
+    if (updatingRef.current || !omadSafetyChecked) return;
+    updatingRef.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    try {
+      if (omadSafetyFromWeekday !== null) {
+        const nextWeekly: WeeklySchedule = {
+          ...(settings.weeklySchedule || {}),
+          [omadSafetyFromWeekday]: 'omad',
+        };
+        await updateSettings({
+          weeklySchedule: nextWeekly,
+          omadSafetyAcknowledged: true,
+          omadMealCutoffHour: settings.omadMealCutoffHour ?? 13,
+        });
+      } else {
+        await updateSettings({
+          fastingTier: 'omad',
+          omadMealCutoffHour: settings.omadMealCutoffHour ?? 13,
+          omadSafetyAcknowledged: true,
+          customCutoffHour: undefined,
+          customFastingHours: undefined,
+        });
+      }
+      if (isMountedRef.current) {
+        setShowOmadSafetyModal(false);
+        setOmadSafetyFromWeekday(null);
+      }
+    } catch {
+      /* ignore storage errors */
+    } finally {
+      updatingRef.current = false;
+    }
+  };
+
+  const handleSelectOmadPreset = async (cutoffHour: number) => {
     if (updatingRef.current) return;
     updatingRef.current = true;
     void Haptics.selectionAsync().catch(() => {});
     try {
-      const baseTier: FastingTier = settings.fastingTier || 'classic';
-      const current =
-        settings.weeklySchedule && Object.prototype.hasOwnProperty.call(settings.weeklySchedule, weekday)
-          ? settings.weeklySchedule[weekday] || baseTier
-          : baseTier;
-      const order: (FastingTier | 'rest')[] = ['classic', 'intermediate', 'beginner', 'rest'];
-      const nextVal = order[(order.indexOf(current) + 1) % order.length];
+      await updateSettings({
+        fastingTier: 'omad',
+        omadMealCutoffHour: cutoffHour,
+        customCutoffHour: undefined,
+        customFastingHours: undefined,
+      });
+    } catch {
+      /* ignore storage errors */
+    } finally {
+      updatingRef.current = false;
+    }
+  };
+
+  const handleLogElectrolyte = async () => {
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    try {
+      await addWater(250, 'electrolyte');
+      if (isMountedRef.current) setElectrolyteLogged(true);
+    } catch {
+      /* ignore storage errors */
+    } finally {
+      updatingRef.current = false;
+    }
+  };
+
+  const cycleWeekday = async (weekday: number) => {
+    if (updatingRef.current) return;
+    const baseTier: FastingTier = settings.fastingTier || 'classic';
+    const current =
+      settings.weeklySchedule && Object.prototype.hasOwnProperty.call(settings.weeklySchedule, weekday)
+        ? settings.weeklySchedule[weekday] || baseTier
+        : baseTier;
+    const order: (FastingTier | 'rest')[] = omadEligibility.unlocked
+      ? ['omad', 'classic', 'intermediate', 'beginner', 'rest']
+      : ['classic', 'intermediate', 'beginner', 'rest'];
+    const nextVal = order[(order.indexOf(current) + 1) % order.length];
+    if (nextVal === 'omad' && !settings.omadSafetyAcknowledged) {
+      void Haptics.selectionAsync().catch(() => {});
+      setShowTierModal(false);
+      setOmadSafetyChecked(false);
+      setOmadSafetyFromWeekday(weekday);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowOmadSafetyModal(true));
+      return;
+    }
+    updatingRef.current = true;
+    void Haptics.selectionAsync().catch(() => {});
+    try {
       const nextWeekly: WeeklySchedule = { ...(settings.weeklySchedule || {}), [weekday]: nextVal };
       await updateSettings({ weeklySchedule: nextWeekly });
     } catch {
@@ -596,6 +695,85 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
           </View>
         )}
 
+        {rhythm.tier.id === 'omad' && rhythm.mode === 'eating' && !rhythm.hasActiveTimer && (
+          <View
+            style={[
+              styles.omadBanner,
+              {
+                backgroundColor: safeHexAlpha(colors.warning, '18', '#C48329'),
+                borderColor: safeHexAlpha(colors.warning, '48', '#C48329'),
+              },
+            ]}
+          >
+            <Text style={[styles.omadBannerTitle, { color: colors.warning }]}>
+              🍽️ {omadCopy.omadEatingBannerTitle} · {formatMinutesHm(rhythm.countdownMinutes, isZh)}
+            </Text>
+            <Text style={[styles.omadBannerText, { color: colors.textSecondary }]}>
+              {omadCopy.omadNutritionTip}
+            </Text>
+          </View>
+        )}
+
+        {rhythm.hasActiveTimer &&
+          activeFasting &&
+          (rhythm.fastingElapsedMinutes >= 18 * 60 || activeFasting.durationHours >= 20) && (
+            <View
+              style={[
+                styles.electrolyteGuardBox,
+                {
+                  backgroundColor: safeHexAlpha(colors.info, '14', '#4A7C9B'),
+                  borderColor: safeHexAlpha(colors.info, '40', '#4A7C9B'),
+                },
+              ]}
+            >
+              <Text style={[styles.electrolyteGuardTitle, { color: colors.info }]}>
+                {omadCopy.inFastGuardTitle}
+              </Text>
+              <Text style={[styles.electrolyteGuardBody, { color: colors.textSecondary }]}>
+                {omadCopy.inFastGuardBody}
+              </Text>
+              <View style={styles.electrolyteGuardRow}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    electrolyteLogged ? omadCopy.electrolyteLoggedToast : omadCopy.logElectrolyteBtn
+                  }
+                  style={[styles.electrolyteBtn, { backgroundColor: colors.info }]}
+                  onPress={() => {
+                    void handleLogElectrolyte();
+                  }}
+                >
+                  <Text
+                    style={styles.electrolyteBtnText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                  >
+                    {electrolyteLogged
+                      ? `✓ ${omadCopy.electrolyteLoggedToast}`
+                      : omadCopy.logElectrolyteBtn}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={omadCopy.safeExitBtn}
+                  style={[
+                    styles.safeStopBtn,
+                    {
+                      borderColor: colors.error,
+                      backgroundColor: safeHexAlpha(colors.error, '12', '#D94F4F'),
+                    },
+                  ]}
+                  onPress={handleQuickEndFast}
+                >
+                  <Text style={[styles.safeStopBtnText, { color: colors.error }]} numberOfLines={1}>
+                    {omadCopy.safeExitBtn}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
         <View accessibilityRole="tablist" style={styles.stageTrackRow}>
           {STAGE_ORDER.map((item, idx) => {
             const active = rhythm.mode === 'fasting' && idx === rhythm.stage.index;
@@ -778,7 +956,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                       ? `${stats.completedDays} días completados · Sugerido: ${localizedRecommendedTier.name}`
                       : txf(language, "{0} days done · Recommended: {1}", stats.completedDays, localizedRecommendedTier.name)}
                   </Text>
-                  {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
+                  {(['beginner', 'intermediate', 'classic', 'omad'] as FastingTier[]).map((tierId) => {
                     const tier = FASTING_TIERS[tierId];
                     const localizedTier = localizeFastingTier(tier, language);
                     const selected = tierId === (settings.fastingTier || 'classic') && !settings.customCutoffHour;
@@ -804,23 +982,118 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                           <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
                             {`${localizedTier.name} · ${localizedTier.window}`}
                           </Text>
-                          <View
-                            style={[
-                              styles.unlockTag,
-                              { backgroundColor: unlocked ? safeHexAlpha(colors.success, '20', '#2E7D32') : safeHexAlpha(colors.warning, '20', '#C48329') },
-                            ]}
-                          >
-                            <Text style={[styles.unlockTagText, { color: unlocked ? colors.success : colors.warning }]}>
-                              {unlocked ? (isZh ? (isHant ? '已解鎖' : '已解锁') : isEs ? 'Activo' : tx(language, "Unlocked")) : isZh ? `${isHant ? '建議' : '建议'}${tier.unlockDays}天` : isEs ? `Meta ${tier.unlockDays}d` : txf(language, "{0}d goal", tier.unlockDays)}
-                            </Text>
+                          <View style={{ flexDirection: 'row', gap: rs(4) }}>
+                            {tierId === 'omad' && (
+                              <View
+                                style={[
+                                  styles.unlockTag,
+                                  {
+                                    backgroundColor: omadEligibility.unlocked
+                                      ? safeHexAlpha(colors.success, '20', '#2E7D32')
+                                      : safeHexAlpha(colors.warning, '20', '#C48329'),
+                                  },
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.unlockTagText,
+                                    {
+                                      color: omadEligibility.unlocked ? colors.success : colors.warning,
+                                    },
+                                  ]}
+                                >
+                                  {omadEligibility.unlocked ? omadCopy.freeBadge : omadCopy.lockedBadge}
+                                </Text>
+                              </View>
+                            )}
+                            <View
+                              style={[
+                                styles.unlockTag,
+                                { backgroundColor: unlocked ? safeHexAlpha(colors.success, '20', '#2E7D32') : safeHexAlpha(colors.warning, '20', '#C48329') },
+                              ]}
+                            >
+                              <Text style={[styles.unlockTagText, { color: unlocked ? colors.success : colors.warning }]}>
+                                {unlocked ? (isZh ? (isHant ? '已解鎖' : '已解锁') : isEs ? 'Activo' : tx(language, "Unlocked")) : isZh ? `${isHant ? '建議' : '建议'}${tier.unlockDays}天` : isEs ? `Meta ${tier.unlockDays}d` : txf(language, "{0}d goal", tier.unlockDays)}
+                              </Text>
+                            </View>
                           </View>
                         </View>
                         <Text style={[styles.tierOptionDesc, { color: colors.textSecondary }]}>
                           {localizedTier.desc}
                         </Text>
+                        {tierId === 'omad' && !omadEligibility.unlocked && (
+                          <Text
+                            style={[
+                              styles.tierOptionDesc,
+                              { color: colors.warning, fontWeight: '700', marginTop: vs(4) },
+                            ]}
+                          >
+                            {omadCopy.formatGateProgressChip(
+                              omadEligibility.meditationHours,
+                              omadEligibility.completedDays
+                            )}
+                          </Text>
+                        )}
                       </TouchableOpacity>
                     );
                   })}
+
+                  {settings.fastingTier === 'omad' && !settings.customCutoffHour && (
+                    <View
+                      style={[
+                        styles.tierOption,
+                        {
+                          backgroundColor: safeHexAlpha(colors.warning, '10', '#C48329'),
+                          borderColor: safeHexAlpha(colors.warning, '42', '#C48329'),
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.tierOptionTitle, { color: colors.text, marginBottom: vs(6) }]}>
+                        🍽️ {omadCopy.omadWindowLabel}
+                      </Text>
+                      <View style={styles.omadPresetWrap}>
+                        {OMAD_MEAL_WINDOW_PRESETS.map((preset) => {
+                          const activePreset = (settings.omadMealCutoffHour ?? 13) === preset.cutoffHour;
+                          const label =
+                            preset.id === 'noon'
+                              ? omadCopy.presetNoon
+                              : preset.id === 'afternoon'
+                              ? omadCopy.presetAfternoon
+                              : omadCopy.presetEvening;
+                          return (
+                            <TouchableOpacity
+                              key={preset.id}
+                              accessibilityRole="radio"
+                              accessibilityState={{ checked: activePreset }}
+                              accessibilityLabel={label}
+                              style={[
+                                styles.omadPresetBtn,
+                                {
+                                  backgroundColor: activePreset ? colors.primary : colors.card,
+                                  borderColor: activePreset ? colors.primary : colors.border,
+                                },
+                              ]}
+                              onPress={() => {
+                                void handleSelectOmadPreset(preset.cutoffHour);
+                              }}
+                            >
+                              <Text
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.78}
+                                style={[
+                                  styles.omadPresetText,
+                                  { color: activePreset ? '#FFFFFF' : colors.text },
+                                ]}
+                              >
+                                {label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
 
                   <View
                     style={[
@@ -843,10 +1116,10 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                     </View>
                     <Text style={[styles.tierOptionDesc, { color: colors.textSecondary, marginBottom: vs(8) }]}>
                       {isZh
-                        ? (isHant ? '自由設定任意止食時刻（12:00–19:00）與每日目標時長（14h–20h）' : '自由设定任意止食时刻（12:00–19:00）与每日目标时长（14h–20h）')
+                        ? (isHant ? '自由設定任意止食時刻（12:00–19:00）與每日目標時長（14h–23h）' : '自由设定任意止食时刻（12:00–19:00）与每日目标时长（14h–23h）')
                         : isEs
-                        ? 'Personaliza tu hora límite (12:00–19:00) y horas de ayuno (14h–20h)'
-                        : tx(language, "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–20h)")}
+                        ? 'Personaliza tu hora límite (12:00–19:00) y horas de ayuno (14h–23h)'
+                        : tx(language, "Set your exact cutoff hour (12:00–19:00) and daily goal (14h–23h)")}
                     </Text>
                     <View style={{ flexDirection: 'row', gap: rs(8) }}>
                       <TouchableOpacity
@@ -929,7 +1202,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                           updatingRef.current = true;
                           try {
                             const curLen = settings.customFastingHours ?? FASTING_TIERS[currentTierId].fastingHours;
-                            const nextLen = curLen >= 20 ? 14 : curLen + 1;
+                            const maxCustomLen = omadEligibility.unlocked ? 23 : 20;
+                            const nextLen = curLen >= maxCustomLen ? 14 : curLen + 1;
                             await updateSettings({
                               customCutoffHour: settings.customCutoffHour ?? FASTING_TIERS[currentTierId].cutoffHour,
                               customFastingHours: nextLen,
@@ -1105,6 +1379,128 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
             >
               <Text style={[styles.modalCloseText, { color: colors.text }]}>
                 {isZh ? (isHant ? '關閉' : '关闭') : isEs ? 'Cerrar' : tx(language, "Close")}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+      )}
+
+      {showOmadSafetyModal && (
+      <Modal
+        visible={showOmadSafetyModal}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
+        onRequestClose={() => setShowOmadSafetyModal(false)}
+      >
+        <View
+          accessibilityViewIsModal
+          style={[
+            styles.modalOverlay,
+            {
+              paddingLeft: Math.max(rs(18), insets.left),
+              paddingRight: Math.max(rs(18), insets.right),
+            },
+          ]}
+        >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowOmadSafetyModal(false)}
+          />
+          <View style={[styles.modalCard, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: vs(430) }}>
+              <Text accessibilityRole="header" style={[styles.tierOptionTitle, { color: colors.text, fontSize: fs(17), marginBottom: vs(10), textAlign: 'center' }]}>
+                ⚠️ {omadCopy.modalTitle}
+              </Text>
+
+              <View style={[styles.safetyBox, { backgroundColor: safeHexAlpha(colors.error, '12', '#D94F4F'), borderColor: safeHexAlpha(colors.error, '38', '#D94F4F') }]}>
+                <Text style={[styles.safetyBoxTitle, { color: colors.error }]}>
+                  {omadCopy.contraindicationsTitle}
+                </Text>
+                <Text style={[styles.safetyBoxBody, { color: colors.textSecondary }]}>
+                  {omadCopy.contraindicationsBody}
+                </Text>
+              </View>
+
+              <View style={[styles.safetyBox, { backgroundColor: safeHexAlpha(colors.warning, '14', '#C48329'), borderColor: safeHexAlpha(colors.warning, '42', '#C48329') }]}>
+                <Text style={[styles.safetyBoxTitle, { color: colors.warning }]}>
+                  {omadCopy.redFlagsTitle}
+                </Text>
+                <Text style={[styles.safetyBoxBody, { color: colors.textSecondary }]}>
+                  {omadCopy.redFlagsBody}
+                </Text>
+              </View>
+
+              <View style={[styles.safetyBox, { backgroundColor: safeHexAlpha(colors.info, '12', '#4A7C9B'), borderColor: safeHexAlpha(colors.info, '38', '#4A7C9B') }]}>
+                <Text style={[styles.safetyBoxTitle, { color: colors.info }]}>
+                  {omadCopy.balanceTipTitle}
+                </Text>
+                <Text style={[styles.safetyBoxBody, { color: colors.textSecondary }]}>
+                  {omadCopy.balanceTipBody}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: omadSafetyChecked }}
+                accessibilityLabel={omadCopy.ackCheckbox}
+                style={styles.safetyCheckRow}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  setOmadSafetyChecked((prev) => !prev);
+                }}
+              >
+                <View
+                  style={[
+                    styles.safetyCheckbox,
+                    {
+                      borderColor: omadSafetyChecked ? colors.primary : colors.border,
+                      backgroundColor: omadSafetyChecked ? colors.primary : 'transparent',
+                    },
+                  ]}
+                >
+                  {omadSafetyChecked && <Text style={styles.safetyCheckmark}>✓</Text>}
+                </View>
+                <Text style={[styles.safetyCheckText, { color: colors.text }]}>
+                  {omadCopy.ackCheckbox}
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !omadSafetyChecked }}
+              accessibilityLabel={omadCopy.confirmEnableBtn}
+              disabled={!omadSafetyChecked}
+              style={[
+                styles.quickPrimaryBtn,
+                {
+                  marginTop: vs(10),
+                  backgroundColor: omadSafetyChecked ? colors.primary : colors.divider,
+                },
+              ]}
+              onPress={() => {
+                void handleConfirmOmadSafety();
+              }}
+            >
+              <Text style={styles.quickPrimaryBtnText}>{omadCopy.confirmEnableBtn}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={omadCopy.cancelKeepBtn}
+              style={[styles.modalClose, { backgroundColor: colors.divider, marginTop: vs(8) }]}
+              onPress={() => {
+                void Haptics.selectionAsync().catch(() => {});
+                setShowOmadSafetyModal(false);
+                setOmadSafetyFromWeekday(null);
+              }}
+            >
+              <Text style={[styles.modalCloseText, { color: colors.text }]}>
+                {omadCopy.cancelKeepBtn}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1445,6 +1841,124 @@ const styles = StyleSheet.create({
   quickSecondaryBtnText: {
     fontSize: fs(12.5),
     fontWeight: '700',
+  },
+  omadBanner: {
+    marginTop: vs(10),
+    borderRadius: rs(12),
+    borderWidth: 1,
+    paddingHorizontal: rs(12),
+    paddingVertical: vs(8),
+  },
+  omadBannerTitle: {
+    fontSize: fs(12),
+    fontWeight: '800',
+    marginBottom: vs(2),
+  },
+  omadBannerText: {
+    fontSize: fs(11),
+    lineHeight: fs(15),
+  },
+  electrolyteGuardBox: {
+    marginTop: vs(10),
+    borderRadius: rs(12),
+    borderWidth: 1,
+    padding: rs(10),
+  },
+  electrolyteGuardTitle: {
+    fontSize: fs(12),
+    fontWeight: '800',
+    marginBottom: vs(3),
+  },
+  electrolyteGuardBody: {
+    fontSize: fs(11.5),
+    lineHeight: fs(16),
+    marginBottom: vs(8),
+  },
+  electrolyteGuardRow: {
+    flexDirection: 'row',
+    gap: rs(8),
+  },
+  electrolyteBtn: {
+    flex: 1,
+    paddingVertical: vs(7),
+    paddingHorizontal: rs(8),
+    borderRadius: rs(8),
+    alignItems: 'center',
+  },
+  electrolyteBtnText: {
+    color: '#FFFFFF',
+    fontSize: fs(11.5),
+    fontWeight: '700',
+  },
+  safeStopBtn: {
+    paddingVertical: vs(7),
+    paddingHorizontal: rs(10),
+    borderRadius: rs(8),
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  safeStopBtnText: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+  },
+  omadPresetWrap: {
+    flexDirection: 'row',
+    gap: rs(6),
+  },
+  omadPresetBtn: {
+    flex: 1,
+    paddingVertical: vs(7),
+    paddingHorizontal: rs(6),
+    borderRadius: rs(8),
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  omadPresetText: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  safetyBox: {
+    borderRadius: rs(12),
+    borderWidth: 1,
+    padding: rs(10),
+    marginBottom: vs(8),
+  },
+  safetyBoxTitle: {
+    fontSize: fs(12.5),
+    fontWeight: '800',
+    marginBottom: vs(3),
+  },
+  safetyBoxBody: {
+    fontSize: fs(11.5),
+    lineHeight: fs(16),
+  },
+  safetyCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: rs(8),
+    marginTop: vs(4),
+    marginBottom: vs(4),
+  },
+  safetyCheckbox: {
+    width: rs(20),
+    height: rs(20),
+    borderRadius: rs(6),
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: vs(1),
+  },
+  safetyCheckmark: {
+    color: '#FFFFFF',
+    fontSize: fs(12),
+    fontWeight: '800',
+  },
+  safetyCheckText: {
+    flex: 1,
+    fontSize: fs(12),
+    lineHeight: fs(17),
+    fontWeight: '600',
   },
   stageTrackRow: {
     flexDirection: 'row',

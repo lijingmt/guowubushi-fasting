@@ -304,6 +304,11 @@ export const FASTING_TIER_I18N: Record<
       window: '13:00まで',
       desc: '伝統的なNoonFastリズム。正午以降は水とお茶のみで過ごします。',
     },
+    omad: {
+      name: '極簡・一日一食 OMAD',
+      window: '12:00–13:00の1食',
+      desc: '瞑想100時間、または断食30日＋瞑想30時間で無料解放されます（初心者保護・電解質補給推奨）。',
+    },
   },
   ko: {
     beginner: {
@@ -320,6 +325,11 @@ export const FASTING_TIER_I18N: Record<
       name: '고급 · 전통 과오',
       window: '13:00 마감',
       desc: '정오 이후에는 물과 맑은 차만 마시는 정통 NoonFast 수련 리듬입니다.',
+    },
+    omad: {
+      name: '미니멀 · 하루 한 끼 OMAD',
+      window: '12:00–13:00 한 끼',
+      desc: '명상 100시간 또는 단식 30일+명상 30시간 달성 시 무료 해금됩니다(초보자 보호 및 전해질 보충 권장).',
     },
   },
   fr: {
@@ -338,6 +348,11 @@ export const FASTING_TIER_I18N: Record<
       window: 'Fin à 13h00',
       desc: 'Rythme NoonFast traditionnel : eau et tisanes uniquement après midi.',
     },
+    omad: {
+      name: 'OMAD · Un Repas par Jour',
+      window: 'Repas 12h00–13h00',
+      desc: 'Débloqué gratuitement dès 100h de méditation ou 30j de jeûne + 30h de méditation (protection débutants).',
+    },
   },
   de: {
     beginner: {
@@ -354,6 +369,11 @@ export const FASTING_TIER_I18N: Record<
       name: 'Klassisches NoonFast',
       window: 'Ende 13:00 Uhr',
       desc: 'Klassischer NoonFast-Rhythmus: nach dem Mittag nur noch Wasser und Tee.',
+    },
+    omad: {
+      name: 'OMAD · Eine Mahlzeit',
+      window: '12:00–13:00 Uhr Essen',
+      desc: 'Kostenlos ab 100 Std. Meditation oder 30 Fastentagen + 30 Std. Meditation (Anfängerschutz).',
     },
   },
   pt: {
@@ -372,6 +392,11 @@ export const FASTING_TIER_I18N: Record<
       window: 'Até 13:00',
       desc: 'Ritmo clássico NoonFast — apenas água e chás leves após o meio-dia.',
     },
+    omad: {
+      name: 'OMAD · Uma Refeição ao Dia',
+      window: 'Refeição 12:00–13:00',
+      desc: 'Desbloqueio grátis com 100h de meditação ou 30 dias de jejum + 30h de meditação (proteção a iniciantes).',
+    },
   },
   it: {
     beginner: {
@@ -388,6 +413,11 @@ export const FASTING_TIER_I18N: Record<
       name: 'NoonFast Classico',
       window: 'Entro le 13:00',
       desc: 'Ritmo classico NoonFast: solo acqua e tisane leggere dopo mezzogiorno.',
+    },
+    omad: {
+      name: 'OMAD · Un Pasto al Giorno',
+      window: 'Pasto 12:00–13:00',
+      desc: 'Sblocco gratuito con 100h di meditazione o 30 giorni di digiuno + 30h di meditazione (tutela principianti).',
     },
   },
   ru: {
@@ -406,6 +436,11 @@ export const FASTING_TIER_I18N: Record<
       window: 'До 13:00',
       desc: 'Классический ритм NoonFast — только вода и травяной чай после полудня.',
     },
+    omad: {
+      name: 'OMAD · Один приём пищи',
+      window: 'Приём 12:00–13:00',
+      desc: 'Бесплатный доступ от 100 ч медитации или 30 дн. поста + 30 ч медитации (защита новичков).',
+    },
   },
   ar: {
     beginner: {
@@ -422,6 +457,11 @@ export const FASTING_TIER_I18N: Record<
       name: 'NoonFast الكلاسيكي',
       window: 'الانتهاء 1:00 م',
       desc: 'إيقاع NoonFast الأصيل — ماء وشاي أعشاب فقط بعد منتصف النهار.',
+    },
+    omad: {
+      name: 'OMAD · وجبة واحدة يومياً',
+      window: 'وجبة 12:00–1:00 م',
+      desc: 'يُفتح مجاناً عند 100 ساعة تأمل أو 30 يوم صيام + 30 ساعة تأمل (لحماية المبتدئين).',
     },
   },
   hi: {
@@ -440,6 +480,11 @@ export const FASTING_TIER_I18N: Record<
       window: 'दोपहर 1:00 तक',
       desc: 'पारंपरिक NoonFast ताल — दोपहर के बाद केवल पानी व हर्बल चाय।',
     },
+    omad: {
+      name: 'OMAD · दिन में एक भोजन',
+      window: 'भोजन 12:00–1:00',
+      desc: '100 घंटे ध्यान या 30 दिन उपवास + 30 घंटे ध्यान पर निःशुल्क अनलॉक (शुरुआती सुरक्षा हेतु)।',
+    },
   },
   th: {
     beginner: {
@@ -456,6 +501,11 @@ export const FASTING_TIER_I18N: Record<
       name: 'NoonFast คลาสสิก',
       window: 'จบภายใน 13:00 น.',
       desc: 'จังหวะ NoonFast ดั้งเดิม — ดื่มเพียงน้ำเปล่าหรือชาสมุนไพรหลังเที่ยงวัน',
+    },
+    omad: {
+      name: 'OMAD · วันละหนึ่งมื้อ',
+      window: 'มื้ออาหาร 12:00–13:00',
+      desc: 'ปลดล็อกฟรีเมื่อทำสมาธิครบ 100 ชม. หรืออด 30 วัน + สมาธิ 30 ชม. (ปกป้องผู้เริ่มต้น)',
     },
   },
   vi: {
@@ -474,6 +524,11 @@ export const FASTING_TIER_I18N: Record<
       window: 'Dừng lúc 13:00',
       desc: 'Nhịp NoonFast truyền thống — sau giờ Ngọ chỉ dùng nước lọc và trà thanh.',
     },
+    omad: {
+      name: 'OMAD · Một Bữa Mỗi Ngày',
+      window: 'Bữa ăn 12:00–13:00',
+      desc: 'Mở khoá miễn phí khi thiền đủ 100h hoặc 30 ngày nhịn ăn + 30h thiền (bảo vệ người mới).',
+    },
   },
   id: {
     beginner: {
@@ -490,6 +545,11 @@ export const FASTING_TIER_I18N: Record<
       name: 'NoonFast Klasik',
       window: 'Selesai 13:00',
       desc: 'Irama klasik NoonFast — hanya air putih & teh herbal setelah tengah hari.',
+    },
+    omad: {
+      name: 'OMAD · Satu Kali Makan',
+      window: 'Makan 12:00–13:00',
+      desc: 'Buka gratis di 100 jam meditasi atau 30 hari puasa + 30 jam meditasi (perlindungan pemula).',
     },
   },
 };

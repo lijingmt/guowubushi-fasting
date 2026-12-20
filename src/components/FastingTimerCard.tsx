@@ -14,10 +14,13 @@ import {
 } from '../services/storage';
 import {
   EXTENDED_FASTING_PROTOCOLS,
+  evaluateOmadEligibility,
   getPhysiologicalStage,
   localizePostFastEnergy,
   toZhHantFastingRhythmText,
+  type OmadEligibilityStatus,
 } from '../utils/fastingRhythm';
+import { localizeOmadSafetyCopy } from '../utils/omadSafetyLocale';
 import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { formatFastTimestamp } from '../utils/fastingEdit';
@@ -46,7 +49,15 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
     openProStore,
     todayWellness,
     saveDailyWellness,
+    addWater,
+    stats,
   } = useApp();
+  const omadCopy = localizeOmadSafetyCopy(language);
+  const omadEligibility = evaluateOmadEligibility({
+    completedDays: stats.completedDays,
+    totalMeditationMinutes: stats.totalMeditationMinutes,
+    totalStandingMeditationMinutes: stats.totalStandingMeditationMinutes,
+  });
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
@@ -65,6 +76,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
   const [disclaimerAgreed, setDisclaimerAgreed] = useState(false);
   const [lastFastingDuration, setLastFastingDuration] = useState(16); // 默认16小时
   const [showPostFastMood, setShowPostFastMood] = useState(false);
+  const [electrolyteLogged, setElectrolyteLogged] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [initialized, setInitialized] = useState(false);
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -535,6 +547,74 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
                     elapsedHours={elapsedHrs}
                     targetDurationHours={activeFasting.durationHours}
                   />
+                  {(activeFasting.durationHours >= 20 || elapsedHrs >= 18) && (
+                    <View
+                      style={{
+                        marginBottom: vs(10),
+                        padding: rs(10),
+                        borderRadius: rs(12),
+                        backgroundColor: safeHexAlpha(colors.info, '14', '#4A7C9B'),
+                        borderWidth: 1,
+                        borderColor: safeHexAlpha(colors.info, '40', '#4A7C9B'),
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.info, marginBottom: vs(3) }}>
+                        {omadCopy.inFastGuardTitle}
+                      </Text>
+                      <Text style={{ fontSize: fs(11.5), lineHeight: fs(16), color: colors.textSecondary, marginBottom: vs(8) }}>
+                        {omadCopy.inFastGuardBody}
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: rs(8) }}>
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={electrolyteLogged ? omadCopy.electrolyteLoggedToast : omadCopy.logElectrolyteBtn}
+                          style={{
+                            flex: 1,
+                            paddingVertical: vs(7),
+                            paddingHorizontal: rs(8),
+                            borderRadius: rs(8),
+                            backgroundColor: colors.info,
+                            alignItems: 'center',
+                          }}
+                          onPress={async () => {
+                            if (busyRef.current) return;
+                            busyRef.current = true;
+                            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                            try {
+                              await addWater(250, 'electrolyte');
+                              if (mountedRef.current) setElectrolyteLogged(true);
+                            } catch {
+                              /* ignore transient errors */
+                            } finally {
+                              busyRef.current = false;
+                            }
+                          }}
+                        >
+                          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(11.5), fontWeight: '700', color: '#FFFFFF' }}>
+                            {electrolyteLogged ? `✓ ${omadCopy.electrolyteLoggedToast}` : omadCopy.logElectrolyteBtn}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={omadCopy.safeExitBtn}
+                          style={{
+                            paddingVertical: vs(7),
+                            paddingHorizontal: rs(10),
+                            borderRadius: rs(8),
+                            borderWidth: 1,
+                            borderColor: colors.error,
+                            backgroundColor: safeHexAlpha(colors.error, '12', '#D94F4F'),
+                            alignItems: 'center',
+                          }}
+                          onPress={handleCancel}
+                        >
+                          <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.error }}>
+                            {omadCopy.safeExitBtn}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
                   <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
                     <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '600' }}>
                       {isZh ? (isHant ? '補改開始：' : '补改开始：') : tx(language, "Backdate:")}
@@ -646,16 +726,18 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
               <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
                 {isZh ? (isHant ? '斷食時長' : '断食时长') : tx(language, "Fasting Duration")}
               </Text>
-              <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
-                {[14, 16, 18, 20].map((h) => (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(12) }}>
+                {(omadEligibility.unlocked ? [14, 16, 18, 20, 23, 24] : [14, 16, 18, 20]).map((h) => (
                   <TouchableOpacity
                     key={h}
                     accessibilityRole="button"
                     accessibilityLabel={`${h}h`}
                     accessibilityState={{ selected: backfillHours === h }}
                     style={{
-                      flex: 1,
+                      minWidth: rs(48),
+                      flexGrow: 1,
                       paddingVertical: vs(9),
+                      paddingHorizontal: rs(6),
                       borderRadius: rs(10),
                       alignItems: 'center',
                       backgroundColor: backfillHours === h ? colors.primary : colors.backgroundSecondary,
@@ -845,7 +927,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
                 {isZh ? (isHant ? '目標斷食時長' : '目标断食时长') : tx(language, "Target Duration")}
               </Text>
               <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
-                {[14, 16, 18, 20, 24].map((h) => {
+                {(omadEligibility.unlocked ? [14, 16, 18, 20, 23, 24, 36] : [14, 16, 18, 20, 36]).map((h) => {
                   const active = draftDurationHours === h;
                   return (
                     <TouchableOpacity
@@ -938,6 +1020,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           initialHours={lastFastingDuration}
           isProUnlocked={isProUnlocked}
           isBillingEnabled={isBillingEnabled}
+          omadEligibility={omadEligibility}
           onRequirePro={handleRequireProSetup}
         />
       )}
@@ -1265,6 +1348,7 @@ interface FastingSetupModalProps {
   initialHours?: number;
   isProUnlocked: boolean;
   isBillingEnabled: boolean;
+  omadEligibility: OmadEligibilityStatus;
   onRequirePro: (hint: string) => void;
 }
 
@@ -1277,6 +1361,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
   initialHours = 16,
   isProUnlocked,
   isBillingEnabled,
+  omadEligibility,
   onRequirePro,
 }) => {
   const insets = useSafeAreaInsets();
@@ -1303,24 +1388,32 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
     };
   }, []);
 
-  // 当弹窗打开时，更新选择的时长为初始值
+  // 当弹窗打开时，更新选择的时长为初始值（新手未达标时自动回退至 18h）
   useEffect(() => {
     if (visible) {
-      setSelectedHours(initialHours >= 14 ? initialHours : 16);
+      const safeInit = initialHours >= 14 ? initialHours : 16;
+      setSelectedHours(
+        !omadEligibility.unlocked && (safeInit === 23 || safeInit === 24) ? 18 : safeInit
+      );
     }
-  }, [visible, initialHours]);
+  }, [visible, initialHours, omadEligibility.unlocked]);
 
   const getModalTitle = () => {
     if (isZh) return isHant ? '選擇時長' : '选择时长';
     return tx(language, 'Select Duration');
   };
 
+  const setupOmadCopy = localizeOmadSafetyCopy(language);
+  const isExtendedRisk = selectedHours >= 20;
+
   const getHealthWarningTitle = () => {
+    if (isExtendedRisk) return setupOmadCopy.extendedSetupWarnTitle;
     if (isZh) return isHant ? '溫馨提示' : '温馨提示';
     return tx(language, 'Reminder');
   };
 
   const getHealthWarningText = () => {
+    if (isExtendedRisk) return setupOmadCopy.extendedSetupWarnBody;
     if (isZh) return isHant ? '請聽從身體的聲音。如果感到不適，請立即停止禁食。' : '请听从身体的声音。如果感到不适，请立即停止禁食。';
     return tx(language, 'Listen to your body. If you feel unwell, stop fasting immediately.');
   };
@@ -1409,7 +1502,13 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
 
           <View accessibilityRole="tablist" style={styles.hoursGrid}>
             {EXTENDED_FASTING_PROTOCOLS.map((proto) => {
-              const locked = proto.requiresPro && isBillingEnabled && !isProUnlocked;
+              const proLocked = proto.requiresPro && isBillingEnabled && !isProUnlocked;
+              const beginnerLocked =
+                !proLocked &&
+                !proto.requiresPro &&
+                proto.hours >= 23 &&
+                !omadEligibility.unlocked;
+              const locked = proLocked || beginnerLocked;
               const selected = selectedHours === proto.hours;
               return (
                 <TouchableOpacity
@@ -1422,21 +1521,34 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
                     selected
                       ? { backgroundColor: colors.primary }
                       : { backgroundColor: colors.backgroundSecondary },
-                    locked && { opacity: 0.78 },
+                    locked && { opacity: beginnerLocked ? 0.72 : 0.78 },
                   ]}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    if (locked) {
+                    if (beginnerLocked) {
+                      Alert.alert(
+                        setupOmadCopy.gateAlertTitle,
+                        setupOmadCopy.formatGateAlertBody(
+                          omadEligibility.meditationHours,
+                          omadEligibility.completedDays
+                        )
+                      );
+                      return;
+                    }
+                    if (proLocked) {
                       onRequirePro(
                         isZh
                           ? (isHant
-                              ? `${zhText(proto.labelZh)} 高階協議屬於全享 Pro 權益（14h / 16h / 18h 永久免費）`
-                              : `${proto.labelZh} 高阶协议属于全享 Pro 权益（14h / 16h / 18h 永久免费）`)
+                              ? `${zhText(proto.labelZh)} 高階協議屬於全享 Pro 權益（14h–24h 與 OMAD 永久免費）`
+                              : `${proto.labelZh} 高阶协议属于全享 Pro 权益（14h–24h 与 OMAD 永久免费）`)
                           : isEs
-                          ? `El protocolo ${proto.labelEs} requiere NoonFast Pro (14h/16h/18h son gratis).`
-                          : txf(language, "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).", tx(language, proto.labelEn))
+                          ? `El protocolo ${proto.labelEs} requiere NoonFast Pro (14h–24h y OMAD son gratis).`
+                          : txf(language, "{0} is unlocked with NoonFast Pro (14h–24h & OMAD stay free forever).", tx(language, proto.labelEn))
                       );
                       return;
+                    }
+                    if (proto.hours >= 20 && selectedHours < 20) {
+                      setWarningAcknowledged(false);
                     }
                     setSelectedHours(proto.hours);
                   }}
@@ -1457,14 +1569,32 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
             const activeProto = EXTENDED_FASTING_PROTOCOLS.find((p) => p.hours === selectedHours);
             if (!activeProto) return null;
             return (
-              <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
+              <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(omadEligibility.unlocked ? 10 : 4) }}>
                 {isZh ? `${zhText(activeProto.labelZh)} · ${zhText(activeProto.descZh)}` : isEs ? `${activeProto.labelEs} · ${activeProto.descEs}` : `${tx(language, activeProto.labelEn)} · ${tx(language, activeProto.descEn)}`}
               </Text>
             );
           })()}
+          {!omadEligibility.unlocked && (
+            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.warning, textAlign: 'center', marginBottom: vs(10) }}>
+              23h / 24h {setupOmadCopy.formatGateProgressChip(omadEligibility.meditationHours, omadEligibility.completedDays)}
+            </Text>
+          )}
 
-          <View style={[styles.warningBox, { backgroundColor: safeHexAlpha(colors.warning, '15', '#C48329') }]}>
-            <Text style={[styles.warningTitle, { color: colors.warning }]}>⚠️ {getHealthWarningTitle()}</Text>
+          <View
+            style={[
+              styles.warningBox,
+              {
+                backgroundColor: isExtendedRisk
+                  ? safeHexAlpha(colors.error, '12', '#D94F4F')
+                  : safeHexAlpha(colors.warning, '15', '#C48329'),
+                borderWidth: isExtendedRisk ? 1 : 0,
+                borderColor: isExtendedRisk ? safeHexAlpha(colors.error, '38', '#D94F4F') : 'transparent',
+              },
+            ]}
+          >
+            <Text style={[styles.warningTitle, { color: isExtendedRisk ? colors.error : colors.warning }]}>
+              {isExtendedRisk ? getHealthWarningTitle() : `⚠️ ${getHealthWarningTitle()}`}
+            </Text>
             <Text style={[styles.warningText, { color: colors.textSecondary }]}>
               {getHealthWarningText()}
             </Text>

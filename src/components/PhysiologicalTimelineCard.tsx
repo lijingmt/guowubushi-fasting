@@ -11,6 +11,7 @@ import {
   localizePhysiologicalNode,
   localizePhysiologicalStatusTag,
 } from '../utils/physiologicalTimelineLocale';
+import { localizeOmadSafetyCopy } from '../utils/omadSafetyLocale';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -41,7 +42,8 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       ? Math.round(targetDurationHours)
       : 16;
 
-  const progress = getPhysiologicalTimelineProgress(safeElapsedHours);
+  const progress = getPhysiologicalTimelineProgress(safeElapsedHours, safeTargetHours);
+  const omadCopy = localizeOmadSafetyCopy(language);
   const safePct = Number.isFinite(progress.overallProgressPct)
     ? Math.max(0, Math.min(100, Math.round(progress.overallProgressPct)))
     : 0;
@@ -245,6 +247,38 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
           💡 {localizedInspected.tip}
         </Text>
       </View>
+
+      {(safeTargetHours >= 20 || safeElapsedHours >= 18) && (
+        <View
+          style={[
+            styles.extendedZoneBox,
+            {
+              backgroundColor: safeHexAlpha(
+                safeElapsedHours >= 24 ? colors.success : colors.warning,
+                '14',
+                safeElapsedHours >= 24 ? '#2E7D32' : '#C48329'
+              ),
+              borderColor: safeHexAlpha(
+                safeElapsedHours >= 24 ? colors.success : colors.warning,
+                '44',
+                safeElapsedHours >= 24 ? '#2E7D32' : '#C48329'
+              ),
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.extendedZoneTitle,
+              { color: safeElapsedHours >= 24 ? colors.success : colors.warning },
+            ]}
+          >
+            {safeElapsedHours >= 24 ? omadCopy.zone24hReachedTitle : omadCopy.zone20hTitle}
+          </Text>
+          <Text style={[styles.extendedZoneBody, { color: colors.textSecondary }]}>
+            {omadCopy.zone24hBody}
+          </Text>
+        </View>
+      )}
     </View>
   );
 });
@@ -261,6 +295,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: rs(8),
+  },
+  extendedZoneBox: {
+    marginTop: vs(8),
+    borderRadius: rs(10),
+    borderWidth: 1,
+    padding: rs(10),
+  },
+  extendedZoneTitle: {
+    fontSize: fs(12),
+    fontWeight: '800',
+    marginBottom: vs(3),
+  },
+  extendedZoneBody: {
+    fontSize: fs(11.5),
+    lineHeight: fs(16),
   },
   headerTitle: {
     flex: 1,

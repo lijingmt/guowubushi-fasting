@@ -297,7 +297,7 @@ export function buildDailyCoachInsight({
       ? settings.fastingTier
       : 'beginner';
   const recTier = getRecommendedTier(safeCompletedDays);
-  const rank: Record<string, number> = { beginner: 0, intermediate: 1, classic: 2 };
+  const rank: Record<string, number> = { beginner: 0, intermediate: 1, classic: 2, omad: 3 };
   if (rank[recTier] > rank[curTier]) {
     const targetMeta = FASTING_TIERS[recTier];
     const targetNameHant = toZhHantCoachText(targetMeta.nameZh);

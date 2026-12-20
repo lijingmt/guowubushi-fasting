@@ -57,6 +57,7 @@ import {
   computeFastingMilestoneTriggers,
   getChineseShichen,
   getProtectedDates,
+  resolveEffectiveTierWindow,
   shouldAutoCheckInOnFastComplete,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
@@ -674,7 +675,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } else {
       void cancelDailyReminderNotifications();
     }
-  }, [isLoading, settings.reminderTime, settings.fastingTier, settings.customCutoffHour, settings.enableNotifications, language]);
+  }, [isLoading, settings.reminderTime, settings.fastingTier, settings.customCutoffHour, settings.omadMealCutoffHour, settings.enableNotifications, language]);
 
   const initializeData = async () => {
     try {
@@ -995,8 +996,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         settings.customCutoffHour >= 0 &&
         settings.customCutoffHour <= 23
           ? Math.floor(settings.customCutoffHour)
+          : tierKey === 'omad' &&
+            typeof settings.omadMealCutoffHour === 'number' &&
+            Number.isFinite(settings.omadMealCutoffHour) &&
+            settings.omadMealCutoffHour >= 11 &&
+            settings.omadMealCutoffHour <= 21
+          ? Math.floor(settings.omadMealCutoffHour)
           : activeTier.cutoffHour;
+      const isOmadPreset =
+        tierKey === 'omad' &&
+        !(
+          typeof settings.customCutoffHour === 'number' &&
+          Number.isFinite(settings.customCutoffHour) &&
+          settings.customCutoffHour >= 0 &&
+          settings.customCutoffHour <= 23
+        );
       const preCutoffHour = (effectiveCutoffHour + 23) % 24;
+      const preCutoffMinute = isOmadPreset ? 45 : 30;
       const cutoffLabel = `${String(effectiveCutoffHour).padStart(2, '0')}:00`;
       const cutoffCopy = buildCutoffReminderCopy(
         language,
@@ -1017,7 +1033,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
           hour: preCutoffHour,
-          minute: 30,
+          minute: preCutoffMinute,
           ...(channelId ? { channelId } : {}),
         },
       });
@@ -2742,6 +2758,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   );
 
   useEffect(() => {
+    const effectiveWindow = resolveEffectiveTierWindow(settings, isProUnlocked);
     void saveWidgetSnapshot({
       tier: settings.fastingTier || 'classic',
       activeFasting,
@@ -2751,15 +2768,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       dailyWaterGoalMl: settings.dailyWaterGoal,
       language,
       themeSkin: resolveEffectiveThemeSkin(settings.themeSkin || 'bamboo', isLiteUnlocked),
-      customWindow: {
-        cutoffHour: settings.customCutoffHour,
-        fastingHours: settings.customFastingHours,
-      },
+      customWindow: effectiveWindow,
     }).catch(() => {});
 
     const watchSnapshot = buildWatchSyncSnapshot({
       tier: settings.fastingTier || 'classic',
-      cutoffHour: settings.customCutoffHour,
+      cutoffHour: effectiveWindow?.cutoffHour,
+      fastingHours: effectiveWindow?.fastingHours,
       activeFasting,
       currentStreak: stats.currentStreak,
       hasCheckedToday,
@@ -2776,6 +2791,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     settings.fastingTier,
     settings.customCutoffHour,
     settings.customFastingHours,
+    settings.omadMealCutoffHour,
+    isProUnlocked,
     settings.dailyWaterGoal,
     settings.themeSkin,
     subscriptionTier,

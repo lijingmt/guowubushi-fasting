@@ -82,6 +82,7 @@ const boundedOpt = (v: unknown, min: number, max: number): number | undefined =>
 export function buildWatchSyncSnapshot(params: {
   tier: FastingTier;
   cutoffHour?: number;
+  fastingHours?: number;
   activeFasting: ActiveFastingState | null;
   currentStreak: number;
   hasCheckedToday: boolean;
@@ -98,14 +99,29 @@ export function buildWatchSyncSnapshot(params: {
     typeof params.cutoffHour === 'number' &&
     Number.isFinite(params.cutoffHour) &&
     params.cutoffHour >= 11 &&
-    params.cutoffHour <= 20
+    params.cutoffHour <= 21
       ? params.cutoffHour
       : null;
+  const explicitFastHours =
+    typeof params.fastingHours === 'number' &&
+    Number.isFinite(params.fastingHours) &&
+    params.fastingHours >= 12 &&
+    params.fastingHours <= 23
+      ? Math.round(params.fastingHours)
+      : params.tier === 'omad'
+      ? 23
+      : undefined;
   const customWindow =
     validCutoff !== null
       ? {
           cutoffHour: validCutoff,
-          fastingHours: Math.max(12, Math.min(23, 24 - Math.max(4, validCutoff - 7))),
+          fastingHours:
+            explicitFastHours ?? Math.max(12, Math.min(23, 24 - Math.max(4, validCutoff - 7))),
+        }
+      : explicitFastHours !== undefined
+      ? {
+          cutoffHour: 13,
+          fastingHours: explicitFastHours,
         }
       : undefined;
   const rhythm = getSundialRhythmState(now, params.tier, params.activeFasting, customWindow);

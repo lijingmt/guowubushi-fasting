@@ -138,9 +138,11 @@ export interface PhysiologicalTimelineProgress {
 /**
  * Computes which physiological node (0h, 4h, 10h, 12h, 16h) is currently active
  * and exact countdown time remaining until the next metabolic milestone.
+ * Passing targetHoursInput > 16 scales overallProgressPct cleanly up to 24h.
  */
 export function getPhysiologicalTimelineProgress(
-  elapsedHoursInput: number
+  elapsedHoursInput: number,
+  targetHoursInput?: number
 ): PhysiologicalTimelineProgress {
   const elapsedHours = Number.isFinite(elapsedHoursInput) ? Math.max(0, elapsedHoursInput) : 0;
 
@@ -162,9 +164,13 @@ export function getPhysiologicalTimelineProgress(
   const hoursToNext = Math.floor(totalMinutesRemaining / 60);
   const minutesToNext = totalMinutesRemaining % 60;
 
+  const denom =
+    typeof targetHoursInput === 'number' && Number.isFinite(targetHoursInput) && targetHoursInput > 16
+      ? Math.min(24, targetHoursInput)
+      : 16;
   const overallProgressPct = Math.max(
     0,
-    Math.min(100, Math.round((elapsedHours / 16) * 100))
+    Math.min(100, Math.round((elapsedHours / denom) * 100))
   );
 
   return {

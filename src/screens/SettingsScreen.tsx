@@ -54,6 +54,7 @@ import {
   FASTING_GOALS,
   FASTING_TIERS,
   PAUSE_REASONS,
+  evaluateOmadEligibility,
   localizeThirdTabMode,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
@@ -62,6 +63,7 @@ import {
   localizeFastingTier,
   localizePauseReason,
 } from '../utils/fastingRhythmLocale';
+import { localizeOmadSafetyCopy } from '../utils/omadSafetyLocale';
 import { getTeaSupporterBadge, isProSkin, toZhHantProCatalogText } from '../utils/proCatalog';
 import { parseAndValidateBackupPayload } from '../utils/backup';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
@@ -225,6 +227,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
 
   const backupBusyRef = useRef(false);
   const cloudSyncBusyRef = useRef(false);
+  const tierUpdatingRef = useRef(false);
   const sharingRef = useRef(false);
   const togglingNotifRef = useRef(false);
   const savingLocalHealthRef = useRef(false);
@@ -2638,10 +2641,16 @@ export const SettingsScreen: React.FC = React.memo(() => {
             <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇過午階梯' : isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
             </Text>
-            {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
+            {(['beginner', 'intermediate', 'classic', 'omad'] as FastingTier[]).map((tierId) => {
               const tier = FASTING_TIERS[tierId];
               const localizedTier = localizeFastingTier(tier, language);
               const selected = (settings.fastingTier || 'classic') === tierId;
+              const omadCopy = localizeOmadSafetyCopy(language);
+              const omadEligibility = evaluateOmadEligibility({
+                completedDays: stats.completedDays,
+                totalMeditationMinutes: stats.totalMeditationMinutes,
+                totalStandingMeditationMinutes: stats.totalStandingMeditationMinutes,
+              });
               const tierTitle = isZh ? `${localizedTier.name} · ${localizedTier.window}` : `${localizedTier.name} · ${tier.ratio}`;
               return (
                 <TouchableOpacity
@@ -2651,20 +2660,77 @@ export const SettingsScreen: React.FC = React.memo(() => {
                   accessibilityLabel={tierTitle}
                   style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
                   onPress={async () => {
+                    if (tierUpdatingRef.current) return;
                     void Haptics.selectionAsync().catch(() => {});
-                    await updateSettings({ fastingTier: tierId });
-                    if (isMountedRef.current) {
+                    if (tierId === 'omad' && !omadEligibility.unlocked) {
+                      Alert.alert(
+                        omadCopy.gateAlertTitle,
+                        omadCopy.formatGateAlertBody(
+                          omadEligibility.meditationHours,
+                          omadEligibility.completedDays
+                        )
+                      );
+                      return;
+                    }
+                    if (tierId === 'omad' && !settings.omadSafetyAcknowledged) {
                       setShowTierPicker(false);
+                      Alert.alert(
+                        omadCopy.modalTitle,
+                        `${omadCopy.contraindicationsTitle}\n${omadCopy.contraindicationsBody}\n\n${omadCopy.redFlagsTitle}\n${omadCopy.redFlagsBody}`,
+                        [
+                          { text: omadCopy.cancelKeepBtn, style: 'cancel' },
+                          {
+                            text: omadCopy.confirmEnableBtn,
+                            onPress: () => {
+                              void updateSettings({
+                                fastingTier: 'omad',
+                                omadMealCutoffHour: settings.omadMealCutoffHour ?? 13,
+                                omadSafetyAcknowledged: true,
+                                customCutoffHour: undefined,
+                                customFastingHours: undefined,
+                              }).catch(() => {});
+                            },
+                          },
+                        ]
+                      );
+                      return;
+                    }
+                    tierUpdatingRef.current = true;
+                    try {
+                      await updateSettings({
+                        fastingTier: tierId,
+                        ...(tierId === 'omad'
+                          ? { omadMealCutoffHour: settings.omadMealCutoffHour ?? 13 }
+                          : {}),
+                      });
+                      if (isMountedRef.current) {
+                        setShowTierPicker(false);
+                      }
+                    } catch {
+                      /* ignore storage errors */
+                    } finally {
+                      tierUpdatingRef.current = false;
                     }
                   }}
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.optionText, { color: colors.text }]}>
                       {tierTitle}
+                      {tierId === 'omad'
+                        ? `  ·  ${omadEligibility.unlocked ? omadCopy.freeBadge : omadCopy.lockedBadge}`
+                        : ''}
                     </Text>
                     <Text style={[styles.settingDesc, { color: colors.textLight }]}>
                       {localizedTier.desc}
                     </Text>
+                    {tierId === 'omad' && !omadEligibility.unlocked && (
+                      <Text style={[styles.settingDesc, { color: colors.warning, fontWeight: '700', marginTop: 2 }]}>
+                        {omadCopy.formatGateProgressChip(
+                          omadEligibility.meditationHours,
+                          omadEligibility.completedDays
+                        )}
+                      </Text>
+                    )}
                   </View>
                   {selected && (
                     <Text style={[styles.checkIcon, { color: colors.primary }]}>✓</Text>

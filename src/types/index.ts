@@ -8,7 +8,7 @@ export type FastingGoal =
   | 'mindful_discipline'
   | 'traditional_practice';
 
-export type FastingTier = 'beginner' | 'intermediate' | 'classic';
+export type FastingTier = 'beginner' | 'intermediate' | 'classic' | 'omad';
 export type PauseReason = 'social' | 'period' | 'travel' | 'recovery';
 export type ThemeSkinId = 'bamboo' | 'celadon' | 'dunhuang' | 'ink';
 export type PosterStyleId = 'xuan_paper' | 'song_celadon' | 'vermilion_gilt' | 'midnight_ink';
@@ -82,6 +82,8 @@ export interface UserSettings {
   targetWeightKg?: number;
   customCutoffHour?: number;
   customFastingHours?: number;
+  omadMealCutoffHour?: number;
+  omadSafetyAcknowledged?: boolean;
   vitalityProfile?: 'classic_male' | 'female_cycle';
   cyclePauseActive?: boolean;
   cyclePauseUntilDate?: string;

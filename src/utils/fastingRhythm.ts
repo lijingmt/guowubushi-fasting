@@ -79,7 +79,182 @@ export const FASTING_TIERS: Record<FastingTier, FastingTierMeta> = {
     descEn: 'Classic NoonFast rhythm — only water & herbal tea after midday.',
     descEs: 'Ritmo clásico NoonFast: solo agua e infusiones después del mediodía.',
   },
+  omad: {
+    id: 'omad',
+    cutoffHour: 13,
+    fastingHours: 23,
+    eatingHours: 1,
+    ratio: '23:1',
+    unlockDays: 30,
+    nameZh: '极简·日中一食',
+    nameEn: 'OMAD · One Meal a Day',
+    nameEs: 'OMAD · Una Comida',
+    windowZh: '12:00–13:00 一餐',
+    windowEn: '12:00–1:00 PM Meal',
+    windowEs: '12:00–13:00 Comida',
+    descZh: '打坐满100小时或30天过午+30小时打坐免费解锁（防新手盲目尝试，注意补水电解质）',
+    descEn: 'Free unlock at 100h meditation, or 30 fasting days + 30h meditation (beginner protection).',
+    descEs: 'Gratis con 100h de meditación o 30 días de ayuno + 30h de meditación (protección para principiantes).',
+  },
 };
+
+export const OMAD_UNLOCK_MEDITATION_HOURS = 100;
+export const OMAD_UNLOCK_COMBO_DAYS = 30;
+export const OMAD_UNLOCK_COMBO_MEDITATION_HOURS = 30;
+
+export interface OmadEligibilityStatus {
+  unlocked: boolean;
+  unlockedByPath: 'none' | 'meditation_mastery' | 'combo_cultivation';
+  completedDays: number;
+  meditationMinutes: number;
+  meditationHours: number;
+  pathAMeditationPct: number;
+  pathBDaysPct: number;
+  pathBMeditationPct: number;
+  remainingMeditationHoursForPathA: number;
+  remainingDaysForPathB: number;
+  remainingMeditationHoursForPathB: number;
+}
+
+/**
+ * Dual-path free mastery gate protecting beginners from jumping into OMAD (23:1) or 24h fasting:
+ * - Path A: >= 100h total meditation + standing meditation (6,000 min)
+ * - Path B: >= 30 completed NoonFast days AND >= 30h total meditation + standing meditation (1,800 min)
+ */
+export function evaluateOmadEligibility(params: {
+  completedDays: number;
+  totalMeditationMinutes: number;
+  totalStandingMeditationMinutes?: number;
+}): OmadEligibilityStatus {
+  const safeDays =
+    params && typeof params.completedDays === 'number' && Number.isFinite(params.completedDays)
+      ? Math.max(0, Math.floor(params.completedDays))
+      : 0;
+  const safeMedMin =
+    params &&
+    typeof params.totalMeditationMinutes === 'number' &&
+    Number.isFinite(params.totalMeditationMinutes)
+      ? Math.max(0, params.totalMeditationMinutes)
+      : 0;
+  const safeStandMin =
+    params &&
+    typeof params.totalStandingMeditationMinutes === 'number' &&
+    Number.isFinite(params.totalStandingMeditationMinutes)
+      ? Math.max(0, params.totalStandingMeditationMinutes)
+      : 0;
+
+  const totalMin = safeMedMin + safeStandMin;
+  const meditationHours = Math.round((totalMin / 60) * 10) / 10;
+
+  const pathATargetMin = OMAD_UNLOCK_MEDITATION_HOURS * 60;
+  const pathBTargetMin = OMAD_UNLOCK_COMBO_MEDITATION_HOURS * 60;
+
+  const pathAUnlocked = totalMin >= pathATargetMin;
+  const pathBUnlocked = safeDays >= OMAD_UNLOCK_COMBO_DAYS && totalMin >= pathBTargetMin;
+  const unlocked = pathAUnlocked || pathBUnlocked;
+  const unlockedByPath = pathAUnlocked
+    ? 'meditation_mastery'
+    : pathBUnlocked
+    ? 'combo_cultivation'
+    : 'none';
+
+  return {
+    unlocked,
+    unlockedByPath,
+    completedDays: safeDays,
+    meditationMinutes: Math.round(totalMin),
+    meditationHours,
+    pathAMeditationPct: Math.min(100, Math.round((totalMin / pathATargetMin) * 100)),
+    pathBDaysPct: Math.min(100, Math.round((safeDays / OMAD_UNLOCK_COMBO_DAYS) * 100)),
+    pathBMeditationPct: Math.min(100, Math.round((totalMin / pathBTargetMin) * 100)),
+    remainingMeditationHoursForPathA: Math.max(
+      0,
+      Math.round(((pathATargetMin - totalMin) / 60) * 10) / 10
+    ),
+    remainingDaysForPathB: Math.max(0, OMAD_UNLOCK_COMBO_DAYS - safeDays),
+    remainingMeditationHoursForPathB: Math.max(
+      0,
+      Math.round(((pathBTargetMin - totalMin) / 60) * 10) / 10
+    ),
+  };
+}
+
+export interface OmadMealWindowPreset {
+  id: 'noon' | 'afternoon' | 'evening';
+  cutoffHour: number;
+  startHour: number;
+  labelZh: string;
+  labelEn: string;
+  labelEs: string;
+}
+
+export const OMAD_MEAL_WINDOW_PRESETS: OmadMealWindowPreset[] = [
+  { id: 'noon', cutoffHour: 13, startHour: 12, labelZh: '午时 12:00–13:00', labelEn: 'Noon 12–1 PM', labelEs: 'Mediodía 12–13h' },
+  { id: 'afternoon', cutoffHour: 16, startHour: 15, labelZh: '申时 15:00–16:00', labelEn: 'Late Lunch 3–4 PM', labelEs: 'Tarde 15–16h' },
+  { id: 'evening', cutoffHour: 19, startHour: 18, labelZh: '晚间 18:00–19:00', labelEn: 'Dinner 6–7 PM', labelEs: 'Cena 18–19h' },
+];
+
+function formatHour12(hour: number): string {
+  const normalized = ((Math.floor(hour) % 24) + 24) % 24;
+  const period = normalized >= 12 ? 'PM' : 'AM';
+  const h12 = normalized % 12 === 0 ? 12 : normalized % 12;
+  return `${h12}:00 ${period}`;
+}
+
+/**
+ * Formats the 1-hour OMAD meal window ending at `cutoffHour` (clamped to 11..21).
+ */
+export function formatOmadWindowRange(cutoffHour: number, isZh: boolean): string {
+  const safeCutoff = Number.isFinite(cutoffHour)
+    ? Math.max(11, Math.min(21, Math.round(cutoffHour)))
+    : 13;
+  const startHour = safeCutoff - 1;
+  if (isZh) {
+    return `${String(startHour).padStart(2, '0')}:00–${String(safeCutoff).padStart(2, '0')}:00`;
+  }
+  return `${formatHour12(startHour)}–${formatHour12(safeCutoff)}`;
+}
+
+/**
+ * Resolves the effective daily window override for either Pro custom windows or free OMAD 1h presets.
+ */
+export function resolveEffectiveTierWindow(
+  settings: Pick<
+    UserSettings,
+    'fastingTier' | 'omadMealCutoffHour' | 'customCutoffHour' | 'customFastingHours'
+  >,
+  isProUnlocked: boolean
+): { cutoffHour?: number; fastingHours?: number } | undefined {
+  if (!settings || typeof settings !== 'object') return undefined;
+  if (
+    isProUnlocked &&
+    typeof settings.customCutoffHour === 'number' &&
+    Number.isFinite(settings.customCutoffHour) &&
+    settings.customCutoffHour >= 11 &&
+    settings.customCutoffHour <= 21 &&
+    typeof settings.customFastingHours === 'number' &&
+    Number.isFinite(settings.customFastingHours) &&
+    settings.customFastingHours >= 12 &&
+    settings.customFastingHours <= 23
+  ) {
+    return {
+      cutoffHour: Math.round(settings.customCutoffHour),
+      fastingHours: Math.round(settings.customFastingHours),
+    };
+  }
+  if (settings.fastingTier === 'omad') {
+    const safeCutoff =
+      typeof settings.omadMealCutoffHour === 'number' &&
+      Number.isFinite(settings.omadMealCutoffHour)
+        ? Math.max(11, Math.min(21, Math.round(settings.omadMealCutoffHour)))
+        : 13;
+    return {
+      cutoffHour: safeCutoff,
+      fastingHours: 23,
+    };
+  }
+  return undefined;
+}
 
 export interface FastingGoalMeta {
   id: FastingGoal;
@@ -216,8 +391,12 @@ const STAGE_DEFS: Omit<PhysiologicalStageInfo, 'index' | 'stageProgress' | 'over
 
 /**
  * Returns physiological fasting stage metadata and progress percentages for elapsed hours.
+ * When `targetHours` exceeds 18 (e.g. OMAD 23h or 24h), overallProgress scales up to 24h.
  */
-export function getPhysiologicalStage(elapsedHours: number): PhysiologicalStageInfo {
+export function getPhysiologicalStage(
+  elapsedHours: number,
+  targetHours?: number
+): PhysiologicalStageInfo {
   const safeHours = Number.isFinite(elapsedHours) ? Math.max(0, elapsedHours) : 0;
   let index = 0;
   if (safeHours >= 16) {
@@ -231,7 +410,11 @@ export function getPhysiologicalStage(elapsedHours: number): PhysiologicalStageI
   const def = STAGE_DEFS[index];
   const span = Math.max(1, def.maxHours - def.minHours);
   const stageProgress = Math.min(1, Math.max(0, (safeHours - def.minHours) / span));
-  const overallProgress = Math.min(1, safeHours / 18);
+  const denom =
+    typeof targetHours === 'number' && Number.isFinite(targetHours) && targetHours > 18
+      ? Math.min(24, targetHours)
+      : 18;
+  const overallProgress = Math.min(1, safeHours / denom);
 
   return {
     ...def,
@@ -311,7 +494,7 @@ export function getSundialRhythmState(
   const tier: FastingTierMeta =
     customCutoff !== undefined &&
     customCutoff >= 11 &&
-    customCutoff <= 20 &&
+    customCutoff <= 21 &&
     customFasting !== undefined &&
     customFasting >= 12 &&
     customFasting <= 23
@@ -321,17 +504,20 @@ export function getSundialRhythmState(
           fastingHours: customFasting,
           eatingHours: 24 - customFasting,
           ratio: `${customFasting}:${24 - customFasting}`,
-          windowZh: `${String(customCutoff).padStart(2, '0')}:00 止食`,
-          windowEn: `Finish by ${
-            customCutoff > 12
-              ? `${customCutoff - 12}:00 PM`
-              : customCutoff === 12
-              ? '12:00 PM'
-              : `${customCutoff}:00 AM`
-          }`,
-          windowEs: `Hasta las ${String(customCutoff).padStart(2, '0')}:00`,
-      }
-    : baseTier;
+          windowZh:
+            customFasting === 23
+              ? `${String(customCutoff - 1).padStart(2, '0')}:00–${String(customCutoff).padStart(2, '0')}:00 一餐`
+              : `${String(customCutoff).padStart(2, '0')}:00 止食`,
+          windowEn:
+            customFasting === 23
+              ? `${formatHour12(customCutoff - 1)}–${formatHour12(customCutoff)} Meal`
+              : `Finish by ${formatHour12(customCutoff)}`,
+          windowEs:
+            customFasting === 23
+              ? `${String(customCutoff - 1).padStart(2, '0')}:00–${String(customCutoff).padStart(2, '0')}:00 Comida`
+              : `Hasta las ${String(customCutoff).padStart(2, '0')}:00`,
+        }
+      : baseTier;
   const shichen = getChineseShichen(safeNow.getHours());
 
   if (
@@ -354,7 +540,7 @@ export function getSundialRhythmState(
       countdownMinutes: Math.ceil(remainingMs / 60000),
       fastingElapsedMinutes: Math.floor(elapsedMs / 60000),
       dialProgress: Math.min(1, Math.max(0, elapsedMs / totalMs)),
-      stage: getPhysiologicalStage(elapsedHours),
+      stage: getPhysiologicalStage(elapsedHours, activeFasting.durationHours),
       hasActiveTimer: true,
     };
   }
@@ -403,7 +589,7 @@ export function getSundialRhythmState(
     countdownMinutes: Math.max(0, targetFastMinutes - elapsedMinutes),
     fastingElapsedMinutes: elapsedMinutes,
     dialProgress: Math.min(1, Math.max(0, elapsedMinutes / targetFastMinutes)),
-    stage: getPhysiologicalStage(elapsedHours),
+    stage: getPhysiologicalStage(elapsedHours, fastHours),
     hasActiveTimer: false,
   };
 }
@@ -510,7 +696,12 @@ export function getEffectiveDaySchedule(
   if (scheduled === 'rest') {
     return { status: 'rest', tierId: fallbackTier };
   }
-  if (scheduled === 'beginner' || scheduled === 'intermediate' || scheduled === 'classic') {
+  if (
+    scheduled === 'beginner' ||
+    scheduled === 'intermediate' ||
+    scheduled === 'classic' ||
+    scheduled === 'omad'
+  ) {
     return { status: 'active', tierId: scheduled };
   }
 
@@ -737,13 +928,14 @@ export const CLEAN_FAST_DRINKS: CleanFastDrinkItem[] = [
 ];
 
 export interface FastingMilestoneTrigger {
-  hours: 12 | 16;
+  hours: 12 | 16 | 20 | 24;
   triggerAtMs: number;
 }
 
 /**
- * Computes future physiological milestone notifications (12h Fat-Burning, 16h Autophagy)
- * strictly inside an active fast that lasts beyond each milestone.
+ * Computes future physiological milestone notifications (12h Fat-Burning, 16h Autophagy,
+ * 20h Electrolyte Check-In, 24h Full-Day Reset) strictly inside an active fast that lasts
+ * beyond each milestone.
  */
 export function computeFastingMilestoneTriggers(
   startTimeMs: number,
@@ -754,7 +946,7 @@ export function computeFastingMilestoneTriggers(
     return [];
   }
   const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
-  const milestones: Array<12 | 16> = [12, 16];
+  const milestones: Array<12 | 16 | 20 | 24> = [12, 16, 20, 24];
   const out: FastingMilestoneTrigger[] = [];
   for (const hrs of milestones) {
     if (durationHours > hrs) {
@@ -817,7 +1009,7 @@ export const EXTENDED_FASTING_PROTOCOLS: ExtendedFastingProtocol[] = [
     descZh: '高阶 4 小时进食窗，延长脂肪氧化与细胞整理',
     descEn: 'Focused 4h nourish window · deeper fat oxidation',
     descEs: 'Ventana compacta de 4h · mayor oxidación',
-    requiresPro: true,
+    requiresPro: false,
   },
   {
     hours: 23,
@@ -827,7 +1019,7 @@ export const EXTENDED_FASTING_PROTOCOLS: ExtendedFastingProtocol[] = [
     descZh: '极简一日一餐节律，适合已稳健进阶者',
     descEn: 'One mindful meal a day · peak digestive focus',
     descEs: 'Una comida al día · enfoque total',
-    requiresPro: true,
+    requiresPro: false,
   },
   {
     hours: 24,
@@ -837,7 +1029,7 @@ export const EXTENDED_FASTING_PROTOCOLS: ExtendedFastingProtocol[] = [
     descZh: '完整昼夜消化休息周期，仅饮水清茶电解质',
     descEn: 'Complete 24-hour gut reset with clean hydration',
     descEs: 'Ciclo completo de descanso digestivo',
-    requiresPro: true,
+    requiresPro: false,
   },
   {
     hours: 36,
@@ -932,6 +1124,7 @@ const FASTING_RHYTHM_HANT_CHAR_MAP: Record<string, string> = {
   '谢': '謝', '质': '質', '轻': '輕', '过': '過', '运': '運', '进': '進', '适': '適', '释': '釋',
   '铁': '鐵', '钟': '鐘', '长': '長', '门': '門', '间': '間', '阶': '階', '静': '靜', '顺': '順',
   '饥': '饑', '饮': '飲', '饱': '飽', '饿': '餓', '馋': '饞', '黄': '黃',
+  '费': '費', '锁': '鎖', '试': '試', '尝': '嘗',
 };
 
 /**
