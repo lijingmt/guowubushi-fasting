@@ -1,0 +1,36 @@
+# 中华公版经典有声大藏（10,195 部 · 永久开放 GitHub 存档）
+
+本目录为《过午不食》（NoonFast）向全球永久开放、**100% 免费** 的中华公有领域经典有声总索引。全部音轨均托管于公开 GitHub Releases（`https://github.com/lijingmt/guowubushi-fasting/releases`），支持 SHA-256 校验与 App 端 OTA 零发版增量拉取。
+
+- **在线总索引（JSON）**：[`master-index.json`](https://raw.githubusercontent.com/lijingmt/guowubushi-fasting/main/classics-registry/master-index.json)
+- **发布总卷数**：**13 卷**（外加核心典藏与 13 语种海外语音包）
+- **音频总集数**：**10,195 部 / 集**（100% 全球公有领域原典，立体声 AAC 48kHz）
+- **开放与版权说明**：原典文本均取材自全球公有领域古籍（含 `daizhigev20` 十藏与历代公版典籍），已严格过滤近现代版权内容；所有音频清单均附带 `sha256`、`bytes` 与 `durationSec` 供永久校验。
+
+## 全部 13 卷永久下载索引
+
+| 卷号 | Release 标签 | 内容简介 | 集数 | 清单 / 文本 |
+| :---: | :--- | :--- | :---: | :--- |
+| Vol 1 | [`classics-audio-950-stereo`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-950-stereo) | 第一卷：949 集佛道儒医诗词总集 | 949 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-950-stereo/manifest-950-stereo.json) |
+| Vol 2 | [`classics-audio-vol2-buddhist-daoist`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol2-buddhist-daoist) | 第二卷：250 集佛道正典与道藏早晚功课 | 250 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol2-buddhist-daoist/manifest-vol2-buddhist-daoist.json) |
+| Vol 3 | [`classics-audio-vol3-buddhist-daoist`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol3-buddhist-daoist) | 第三卷：776 集佛门大藏与正统道藏全真丹经 | 776 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol3-buddhist-daoist/manifest-vol3-buddhist-daoist.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol3-buddhist-daoist/texts-vol3-buddhist-daoist.json) |
+| Vol 4 | [`classics-audio-vol4-history-masters`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol4-history-masters) | 第四卷：900 集史部全鉴、诸子兵法与十三经心学 | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol4-history-masters/manifest-vol4-history-masters.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol4-history-masters/texts-vol4-history-masters.json) |
+| Vol 5 | [`classics-audio-vol5-canon-deep`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol5-canon-deep) | 第五卷：900 集佛门大部逐品深解与正统道藏内丹全卷 | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol5-canon-deep/manifest-vol5-canon-deep.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol5-canon-deep/texts-vol5-canon-deep.json) |
+| Vol 6 | [`classics-audio-vol6-medicine-arts`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol6-medicine-arts) | 第六卷：900 集中医全典、诗经唐宋词曲与东方生活美学 | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol6-medicine-arts/manifest-vol6-medicine-arts.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol6-medicine-arts/texts-vol6-medicine-arts.json) |
+| Vol 7 | [`classics-audio-vol7-grand-finale`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol7-grand-finale) | 第七卷：900 集山海经、周易十翼、智囊红楼与高僧开示大成 | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol7-grand-finale/manifest-vol7-grand-finale.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol7-grand-finale/texts-vol7-grand-finale.json) |
+| Vol 8 | [`classics-audio-vol8-canon-supplement`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol8-canon-supplement) | 第八卷：120 集道藏定观丹道、中医针灸脉学、陆王心学、观息禅法与世界公版灵修补遗 | 120 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol8-canon-supplement/manifest-vol8-canon-supplement.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol8-canon-supplement/texts-vol8-canon-supplement.json) |
+| Vol 9 | [`classics-audio-vol9-buddhist-tripitaka`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol9-buddhist-tripitaka) | 第九卷：900 集佛藏大藏经原典精选（阿含·般若·法华·华严·禅净·唯识·中观） | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol9-buddhist-tripitaka/manifest-vol9-buddhist-tripitaka.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol9-buddhist-tripitaka/texts-vol9-buddhist-tripitaka.json) |
+| Vol 10 | [`classics-audio-vol10-daoist-yijing`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol10-daoist-yijing) | 第十卷：900 集道藏三洞四辅与易藏古注原典总汇 | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol10-daoist-yijing/manifest-vol10-daoist-yijing.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol10-daoist-yijing/texts-vol10-daoist-yijing.json) |
+| Vol 11 | [`classics-audio-vol11-confucian-masters`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol11-confucian-masters) | 第十一卷：900 集儒藏十三经理学心学与子藏诸子百家原典 | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol11-confucian-masters/manifest-vol11-confucian-masters.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol11-confucian-masters/texts-vol11-confucian-masters.json) |
+| Vol 12 | [`classics-audio-vol12-tcm-arts-canon`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol12-tcm-arts-canon) | 第十二卷：900 集中医经方本草针灸脉学与琴棋书画茶道艺藏原典 | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol12-tcm-arts-canon/manifest-vol12-tcm-arts-canon.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol12-tcm-arts-canon/texts-vol12-tcm-arts-canon.json) |
+| Vol 13 | [`classics-audio-vol13-history-poetry-grand`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-vol13-history-poetry-grand) | 第十三卷：900 集史藏、集藏、诗藏与历代诗词大成（突破万部里程碑） | 900 | [manifest](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol13-history-poetry-grand/manifest-vol13-history-poetry-grand.json) · [texts](https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol13-history-poetry-grand/texts-vol13-history-poetry-grand.json) |
+| **合计** | **13 Volumes** | **永久开放、全球公版、SHA-256 校验** | **10,195** | [`master-index.json`](https://raw.githubusercontent.com/lijingmt/guowubushi-fasting/main/classics-registry/master-index.json) |
+
+## 海外多语言与核心镜像
+
+- 核心 40 首公共镜像：[`classics-audio-v1`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-v1)
+- 13 语种海外有声经典：[`classics-audio-intl-v1`](https://github.com/lijingmt/guowubushi-fasting/releases/tag/classics-audio-intl-v1)
+
+## 客户端零发版同步机制
+
+《过午不食》客户端启动后通过 [`src/services/remoteClassicsRegistry.ts`](../src/services/remoteClassicsRegistry.ts) 自动拉取 `master-index.json`，支持断点续传、按需流式播放、离线缓存、A-B 复读、6 档倍速与长按摘录复制，后续追加 Vol 14+ 无需升级 App。

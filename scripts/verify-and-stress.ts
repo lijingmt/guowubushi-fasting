@@ -39262,6 +39262,35 @@ async function main() {
     }
   );
 
+  await runSection(
+    '728. Sprint 642 — 10,000+ Permanent Open Chinese Classics Archive on GitHub Releases (13 Volumes, 10,195 Tracks & README Index)',
+    async () => {
+      const rootDir = path.resolve(__dirname, '..');
+      const reg = JSON.parse(
+        fs.readFileSync(path.join(rootDir, 'classics-registry/master-index.json'), 'utf8')
+      ) as RemoteMasterRegistry;
+      const readme = fs.readFileSync(path.join(rootDir, 'classics-registry/README.md'), 'utf8');
+
+      assert.ok(Array.isArray(reg.volumes) && reg.volumes.length >= 13, `Expected >=13 volumes, got ${reg.volumes?.length}`);
+      const tags = new Set<string>();
+      let totalTracks = 0;
+      for (const v of reg.volumes) {
+        assert.ok(v.tag && !tags.has(v.tag), `Duplicate or empty volume tag: ${v.tag}`);
+        tags.add(v.tag);
+        assert.ok(isTrustedArchiveUrl(v.manifestUrl), `Untrusted manifestUrl: ${v.manifestUrl}`);
+        if (v.textsUrl) assert.ok(isTrustedArchiveUrl(v.textsUrl), `Untrusted textsUrl: ${v.textsUrl}`);
+        assert.ok(typeof v.trackCount === 'number' && v.trackCount > 0, `Invalid trackCount for ${v.tag}`);
+        totalTracks += v.trackCount;
+        assert.ok(readme.includes(v.tag), `README.md missing release tag: ${v.tag}`);
+      }
+      assert.ok(totalTracks >= 10000, `Expected >=10,000 total tracks, got ${totalTracks}`);
+      assert.ok(
+        readme.includes('10,195') && readme.includes('https://github.com/lijingmt/guowubushi-fasting/releases'),
+        'README.md missing 10,195 milestone or permanent GitHub Releases URL'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
