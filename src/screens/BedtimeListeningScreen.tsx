@@ -17,6 +17,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Audio, type AVPlaybackSource } from 'expo-av';
+import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import {
@@ -112,6 +113,19 @@ import {
   type ClassicResumeEntry,
   type ZenAmbientMode,
 } from '../utils/listeningState';
+import {
+  EMPTY_AB_LOOP,
+  LISTENING_PLAYBACK_RATES,
+  advanceAbLoop,
+  computeRelativeSeekMs,
+  formatVerseQuoteCopy,
+  localizeListeningInteractionCopy,
+  pickSerendipityClassic,
+  sanitizeListeningRate,
+  shouldWrapAbLoop,
+  type AbLoopState,
+  type ListeningPlaybackRate,
+} from '../utils/listeningInteractions';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 const EMPTY_SYNCED_SET: ReadonlySet<string> = new Set();
@@ -128,6 +142,7 @@ const AMBIENT_MODE_KEY = 'guowu_classics_ambient_mode_v1';
 const WOODEN_FISH_KEY = '@guowu_listening_wooden_fish_v1';
 const WOODEN_FISH_TEMPO_KEY = '@guowu_listening_wooden_fish_tempo_v1';
 const SINGLE_LOOP_KEY = '@guowu_listening_single_loop_v1';
+const LISTENING_RATE_KEY = '@guowu_listening_rate_v1';
 const SYNC_OFFSET_MAP_KEY = '@guowu_listening_sync_offset_v1';
 const READER_FONT_SCALE_KEY = '@guowu_listening_reader_font_scale_v1';
 const READER_FONT_SCALES = [0.85, 1, 1.15, 1.3, 1.45] as const;
@@ -310,7 +325,6 @@ type FilterTab =
   | 'bedtime'
   | 'offline_ready';
 
-const RATES = [0.8, 1.0, 1.25] as const;
 const SLEEP_MINUTES = [0, 15, 30, 60] as const;
 const extractClassicItemId = (item: ClassicCatalogEntry) => item.id;
 
@@ -349,6 +363,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const intlLang = useMemo(() => normalizeIntlAudioLang(language), [language]);
   const intlUi = useMemo(() => getIntlListeningUiCopy(language), [language]);
+  const interactionCopy = useMemo(() => localizeListeningInteractionCopy(language), [language]);
   const mokugyoActiveTextColor = isDarkMode ? '#FBBF24' : '#B45309';
 
   const [filter, setFilter] = useState<FilterTab>(isZh ? 'featured' : 'all');
@@ -361,7 +376,9 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
   const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
   const [loadingPct, setLoadingPct] = useState<number | null>(null);
-  const [rate, setRate] = useState<0.8 | 1.0 | 1.25>(1.0);
+  const [rate, setRate] = useState<ListeningPlaybackRate>(1.0);
+  const [abLoop, setAbLoop] = useState<AbLoopState>(EMPTY_AB_LOOP);
+  const [quoteCopiedToast, setQuoteCopiedToast] = useState<string | null>(null);
   const [sleepMin, setSleepMin] = useState<number>(30);
   const [sleepRemSec, setSleepRemSec] = useState<number | null>(null);
   const [ambientMode, setAmbientMode] = useState<ZenAmbientMode>('none');
@@ -411,6 +428,10 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
   woodenFishTempoRef.current = woodenFishTempo;
   const singleLoopRef = useRef<boolean>(true);
   singleLoopRef.current = singleLoop;
+  const abLoopRef = useRef<AbLoopState>(EMPTY_AB_LOOP);
+  abLoopRef.current = abLoop;
+  const lastAbSeekAtRef = useRef<number>(0);
+  const quoteToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncOffsetMapRef = useRef<Record<string, number>>(Object.create(null));
   syncOffsetMapRef.current = syncOffsetMap;
   const woodenFishSoundRef = useRef<Audio.Sound | null>(null);
@@ -453,7 +474,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
   const reopenReaderAfterPosterRef = useRef(false);
   const sharingAudioRef = useRef(false);
   const mountedRef = useRef(true);
-  const rateRef = useRef<0.8 | 1.0 | 1.25>(rate);
+  const rateRef = useRef<ListeningPlaybackRate>(rate);
   rateRef.current = rate;
   const sleepMinRef = useRef<number>(sleepMin);
   sleepMinRef.current = sleepMin;
@@ -805,6 +826,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       WOODEN_FISH_KEY,
       WOODEN_FISH_TEMPO_KEY,
       SINGLE_LOOP_KEY,
+      LISTENING_RATE_KEY,
       SYNC_OFFSET_MAP_KEY,
       READER_FONT_SCALE_KEY,
     ])
@@ -891,6 +913,12 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
           setSingleLoop(true);
           singleLoopRef.current = true;
         }
+        const savedRateRaw = map.get(LISTENING_RATE_KEY);
+        if (savedRateRaw) {
+          const parsedRate = sanitizeListeningRate(savedRateRaw);
+          setRate(parsedRate);
+          rateRef.current = parsedRate;
+        }
         const rawSyncMap = map.get(SYNC_OFFSET_MAP_KEY);
         if (rawSyncMap) {
           try {
@@ -950,6 +978,10 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       if (posterTimerRef.current) {
         clearTimeout(posterTimerRef.current);
         posterTimerRef.current = null;
+      }
+      if (quoteToastTimerRef.current) {
+        clearTimeout(quoteToastTimerRef.current);
+        quoteToastTimerRef.current = null;
       }
       const meta = activePlayMetaRef.current;
       if (meta) {
@@ -1143,6 +1175,49 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
     if (mainSoundRef.current) {
       await mainSoundRef.current.setIsLoopingAsync(next).catch(() => {});
     }
+  };
+
+  const handleRelativeSeek = async (deltaMs: number) => {
+    void Haptics.selectionAsync().catch(() => {});
+    const targetDur = effectiveDurMs > 0 ? effectiveDurMs : selectedItem.durationSec * 1000;
+    const nextPos = computeRelativeSeekMs(positionMs, deltaMs, targetDur);
+    setPositionMs(nextPos);
+    lastUiPosUpdateRef.current = nextPos;
+    if (mainSoundRef.current) {
+      await mainSoundRef.current.setPositionAsync(nextPos).catch(() => {});
+    }
+  };
+
+  const handleCycleAbLoop = () => {
+    void Haptics.selectionAsync().catch(() => {});
+    const targetDur = effectiveDurMs > 0 ? effectiveDurMs : selectedItem.durationSec * 1000;
+    const next = advanceAbLoop(abLoopRef.current, positionMs, targetDur);
+    abLoopRef.current = next;
+    setAbLoop(next);
+  };
+
+  const handleSerendipityPick = () => {
+    const picked = pickSerendipityClassic(allClassicsRef.current, new Date(), selectedItem.id);
+    if (!picked) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    void playItem(picked, undefined, true);
+  };
+
+  const handleCopyVerseLine = async (line: TimedClassicLine) => {
+    if (line.isEditorial) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    const titleStr = isZh ? selectedItem.titleZh : selectedItem.titleEn;
+    const formatted = formatVerseQuoteCopy(line.text, titleStr, isZh);
+    await Clipboard.setStringAsync(formatted).catch(() => {});
+    if (!mountedRef.current) return;
+    setQuoteCopiedToast(interactionCopy.verseCopiedToast);
+    if (quoteToastTimerRef.current) {
+      clearTimeout(quoteToastTimerRef.current);
+    }
+    quoteToastTimerRef.current = setTimeout(() => {
+      quoteToastTimerRef.current = null;
+      if (mountedRef.current) setQuoteCopiedToast(null);
+    }, 2200);
   };
 
   const adjustSyncOffset = (deltaMs: number | 'reset') => {
@@ -1529,6 +1604,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       return;
     }
     setSelectedItem(item);
+    abLoopRef.current = EMPTY_AB_LOOP;
+    setAbLoop(EMPTY_AB_LOOP);
     lineYMapRef.current = Object.create(null);
     lastScrolledLineRef.current = -1;
     readerAutoFollowPausedRef.current = false;
@@ -1786,6 +1863,19 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         const pos = status.positionMillis || 0;
         const dur = status.durationMillis || item.durationSec * 1000;
         const now = Date.now();
+        if (
+          status.isPlaying &&
+          abLoopRef.current.aMs !== null &&
+          shouldWrapAbLoop(abLoopRef.current, pos) &&
+          now - lastAbSeekAtRef.current >= 400
+        ) {
+          lastAbSeekAtRef.current = now;
+          const jumpTo = abLoopRef.current.aMs;
+          lastUiPosUpdateRef.current = jumpTo;
+          setPositionMs(jumpTo);
+          void sound.setPositionAsync(jumpTo).catch(() => {});
+          return;
+        }
         if (
           Math.abs(pos - lastUiPosUpdateRef.current) >= 150 ||
           status.didJustFinish ||
@@ -3367,6 +3457,31 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                 : `🔁 ${tx(language, 'All')}`}
             </Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={interactionCopy.serendipityA11y}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            onPress={handleSerendipityPick}
+            style={{
+              paddingHorizontal: rs(8),
+              paddingVertical: vs(3),
+              borderRadius: rs(8),
+              borderWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: colors.backgroundSecondary,
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                fontSize: fs(10.5),
+                fontWeight: '800',
+                color: colors.textSecondary,
+              }}
+            >
+              {interactionCopy.serendipityBtn}
+            </Text>
+          </TouchableOpacity>
           {LISTENING_MOKUGYO_TEMPOS.map((opt) => {
             const activeTempo = woodenFishOn && woodenFishTempo === opt.id;
             const tempoLabel = getMokugyoTempoLabel(opt, language);
@@ -3638,6 +3753,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                     }
                   }}
                   onPress={() => void handleTapSentenceLine(line)}
+                  onLongPress={() => void handleCopyVerseLine(line)}
                   activeOpacity={0.78}
                   style={{
                     paddingVertical: vs(8),
@@ -3730,6 +3846,23 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
               alignSelf: 'center',
             }}
           >
+            {quoteCopiedToast && (
+              <View
+                style={{
+                  alignSelf: 'center',
+                  paddingHorizontal: rs(12),
+                  paddingVertical: vs(4),
+                  borderRadius: 999,
+                  backgroundColor: safeHexAlpha(colors.primary, '1E'),
+                  borderWidth: 1,
+                  borderColor: safeHexAlpha(colors.primary, '55'),
+                }}
+              >
+                <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                  {quoteCopiedToast}
+                </Text>
+              </View>
+            )}
             <Pressable
               accessibilityRole="adjustable"
               accessibilityLabel={`${formatMmSs(positionMs)} / ${formatMmSs(effectiveDurMs)}`}
@@ -3775,40 +3908,49 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                     : ''
                 }`}
               </Text>
-              <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(5), alignItems: 'center' }}>
-                {RATES.map((r) => (
-                  <TouchableOpacity
-                    key={r}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: rate === r }}
-                    accessibilityLabel={`${r}x`}
-                    onPress={async () => {
-                      void Haptics.selectionAsync().catch(() => {});
-                      setRate(r);
-                      if (mainSoundRef.current) {
-                        await mainSoundRef.current.setRateAsync(r, true).catch(() => {});
-                      }
-                    }}
-                    style={{
-                      paddingHorizontal: rs(7),
-                      paddingVertical: vs(3),
-                      borderRadius: rs(8),
-                      backgroundColor: rate === r ? colors.primary : colors.backgroundSecondary,
-                    }}
-                  >
-                    <Text
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ flexShrink: 1, marginLeft: rs(8) }}
+                contentContainerStyle={{ gap: rs(5), alignItems: 'center' }}
+              >
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(5), alignItems: 'center' }}>
+                  {LISTENING_PLAYBACK_RATES.map((r) => (
+                    <TouchableOpacity
+                      key={r}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: rate === r }}
+                      accessibilityLabel={`${r}x`}
+                      onPress={async () => {
+                        void Haptics.selectionAsync().catch(() => {});
+                        setRate(r);
+                        rateRef.current = r;
+                        void AsyncStorage.setItem(LISTENING_RATE_KEY, String(r)).catch(() => {});
+                        if (mainSoundRef.current) {
+                          await mainSoundRef.current.setRateAsync(r, true).catch(() => {});
+                        }
+                      }}
                       style={{
-                        fontSize: fs(10.5),
-                        fontWeight: '700',
-                        fontVariant: ['tabular-nums'],
-                        color: rate === r ? '#FFF' : colors.textSecondary,
+                        paddingHorizontal: rs(7),
+                        paddingVertical: vs(3),
+                        borderRadius: rs(8),
+                        backgroundColor: rate === r ? colors.primary : colors.backgroundSecondary,
                       }}
                     >
-                      {r}x
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                      <Text
+                        style={{
+                          fontSize: fs(10.5),
+                          fontWeight: '700',
+                          fontVariant: ['tabular-nums'],
+                          color: rate === r ? '#FFF' : colors.textSecondary,
+                        }}
+                      >
+                        {r}x
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
             </View>
 
             {/* Live Text-Audio Sync Calibration + Single-Track Infinite Loop Row */}
@@ -3862,6 +4004,78 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                     : isZh
                     ? '🔁 顺序连播全部'
                     : `🔁 ${tx(language, 'All')}`}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={interactionCopy.skipBack15Label}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => void handleRelativeSeek(-15000)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
+                  {`⏪ ${interactionCopy.skipBack15Label}`}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={interactionCopy.skipFwd15Label}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={() => void handleRelativeSeek(15000)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
+                  {`${interactionCopy.skipFwd15Label} ⏩`}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: abLoop.aMs !== null && abLoop.bMs !== null }}
+                accessibilityLabel={
+                  abLoop.aMs !== null && abLoop.bMs !== null
+                    ? interactionCopy.abLoopClearA11y
+                    : abLoop.aMs !== null
+                    ? interactionCopy.abLoopSetB
+                    : interactionCopy.abLoopIdle
+                }
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                onPress={handleCycleAbLoop}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  borderWidth: 1,
+                  borderColor: abLoop.aMs !== null ? colors.primary : colors.border,
+                  backgroundColor:
+                    abLoop.aMs !== null ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: fs(10.5),
+                    fontWeight: '800',
+                    color: abLoop.aMs !== null ? colors.primary : colors.textSecondary,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {abLoop.aMs !== null && abLoop.bMs !== null
+                    ? `🔁 ${interactionCopy.abLoopActivePrefix} ${formatMmSs(abLoop.aMs)}–${formatMmSs(abLoop.bMs)}`
+                    : abLoop.aMs !== null
+                    ? `📍 ${interactionCopy.abLoopSetB} (${formatMmSs(abLoop.aMs)}–)`
+                    : `🔁 ${interactionCopy.abLoopIdle}`}
                 </Text>
               </TouchableOpacity>
 

@@ -5067,7 +5067,10 @@ async function main() {
     assert.ok(bedtimeSrc.includes('splitClassicIntoTimedLines') && bedtimeSrc.includes('getActiveTimedLineIndex'));
     assert.ok(bedtimeSrc.includes('setPositionAsync') && bedtimeSrc.includes('classics1200Texts.json'));
     assert.ok(bedtimeSrc.includes('if (!isZh) return;'));
-    assert.ok(bedtimeSrc.includes('useState<0.8 | 1.0 | 1.25>(1.0)'));
+    assert.ok(
+      bedtimeSrc.includes('useState<0.8 | 1.0 | 1.25>(1.0)') ||
+        bedtimeSrc.includes('useState<ListeningPlaybackRate>(1.0)')
+    );
     assert.ok(
       bedtimeSrc.includes('FEATURED_CLASSIC_IDS') &&
         bedtimeSrc.includes('diamond_sutra') &&
@@ -5556,7 +5559,11 @@ async function main() {
 
     assert.ok(tabsSrc.includes('getIntlListeningTabLabel(language)'));
     assert.ok(listeningSrc.includes('loadIntlClassicsForLanguage') && listeningSrc.includes('getOrDownloadIntlClassicUri'));
-    assert.ok(listeningSrc.includes('isZh={isZh}') && listeningSrc.includes('useState<0.8 | 1.0 | 1.25>(1.0)'));
+    assert.ok(
+      listeningSrc.includes('isZh={isZh}') &&
+        (listeningSrc.includes('useState<0.8 | 1.0 | 1.25>(1.0)') ||
+          listeningSrc.includes('useState<ListeningPlaybackRate>(1.0)'))
+    );
     assert.ok(intlSyncSrc.includes('DOWNLOAD_TIMEOUT_MS = 25_000') && intlSyncSrc.includes('readDirectoryAsync'));
     assert.ok(intlSyncSrc.includes('hasStaleCachedSize'), 'Missing remastered audio byte-size cache invalidation');
 
@@ -39121,6 +39128,137 @@ async function main() {
       assert.strictEqual(/\bas\s+any\b/.test(sundialSrc) || /:\s*any\b/.test(sundialSrc), false, 'SundialCompassCard contains any');
       assert.strictEqual(/\bas\s+any\b/.test(timerSrc) || /:\s*any\b/.test(timerSrc), false, 'FastingTimerCard contains any');
       assert.strictEqual(/\bas\s+any\b/.test(welcomeSrc) || /:\s*any\b/.test(welcomeSrc), false, 'WelcomeScreen contains any');
+    }
+  );
+
+  await runSection(
+    '727. Sprint 637 — Listening Interactive Upgrades: A-B Loop, 6-Speed Persistence, +-15s Seek, Shichen Serendipity Picker & Verse Quote Copy Across 16 Locales',
+    async () => {
+      const {
+        LISTENING_PLAYBACK_RATES,
+        EMPTY_AB_LOOP,
+        sanitizeListeningRate,
+        advanceAbLoop,
+        shouldWrapAbLoop,
+        computeRelativeSeekMs,
+        pickSerendipityClassic,
+        formatVerseQuoteCopy,
+        localizeListeningInteractionCopy,
+      } = await import('../src/utils/listeningInteractions');
+
+      // 1) 6-speed playback rates & sanitizer
+      assert.deepStrictEqual([...LISTENING_PLAYBACK_RATES], [0.75, 0.85, 1.0, 1.15, 1.25, 1.5]);
+      assert.strictEqual(sanitizeListeningRate('1.15'), 1.15);
+      assert.strictEqual(sanitizeListeningRate(0.75), 0.75);
+      assert.strictEqual(sanitizeListeningRate(99), 1.0);
+      assert.strictEqual(sanitizeListeningRate(Number.NaN), 1.0);
+
+      // 2) A-B loop state machine
+      const stepA = advanceAbLoop(EMPTY_AB_LOOP, 12000, 60000);
+      assert.deepStrictEqual(stepA, { aMs: 12000, bMs: null });
+      assert.strictEqual(shouldWrapAbLoop(stepA, 50000), false);
+      const stepB = advanceAbLoop(stepA, 28000, 60000);
+      assert.deepStrictEqual(stepB, { aMs: 12000, bMs: 28000 });
+      assert.strictEqual(shouldWrapAbLoop(stepB, 27999), false);
+      assert.strictEqual(shouldWrapAbLoop(stepB, 28000), true);
+      assert.deepStrictEqual(advanceAbLoop(stepB, 15000, 60000), EMPTY_AB_LOOP);
+      assert.deepStrictEqual(advanceAbLoop(stepA, 12500, 60000), { aMs: 12000, bMs: 17000 });
+      assert.deepStrictEqual(advanceAbLoop(EMPTY_AB_LOOP, 500, 2000), EMPTY_AB_LOOP);
+
+      // 3) Relative seek safety
+      assert.strictEqual(computeRelativeSeekMs(10000, 15000, 60000), 25000);
+      assert.strictEqual(computeRelativeSeekMs(5000, -15000, 60000), 0);
+      assert.strictEqual(computeRelativeSeekMs(55000, 15000, 60000), 59750);
+      assert.strictEqual(computeRelativeSeekMs(Number.NaN, 15000, 0), 0);
+
+      // 4) Shichen-aware serendipity picker
+      const sample = [
+        { id: 'c1', pillar: 'confucian' },
+        { id: 'b1', pillar: 'buddhist' },
+        { id: 'z1', pillar: 'zen_night' },
+      ];
+      assert.strictEqual(pickSerendipityClassic([], new Date()), null);
+      assert.strictEqual(
+        pickSerendipityClassic(sample, new Date(2026, 11, 23, 8, 0), 'b1', () => 0.1)?.id,
+        'c1'
+      );
+      assert.strictEqual(
+        pickSerendipityClassic(sample, new Date(2026, 11, 23, 22, 0), 'c1', () => 0.6)?.id,
+        'z1'
+      );
+      assert.notStrictEqual(
+        pickSerendipityClassic(sample, new Date(2026, 11, 23, 14, 0), 'b1', () => 0.9)?.id,
+        'b1'
+      );
+
+      // 5) Quote formatter
+      assert.strictEqual(formatVerseQuoteCopy('观自在菩萨', '心经', true), '「观自在菩萨」——心经');
+      assert.strictEqual(formatVerseQuoteCopy('Form is emptiness', 'Heart Sutra', false), '“Form is emptiness” — Heart Sutra');
+
+      // 6) 16-locale + alias script & leak audit
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+        'in-ID',
+        'zh-Hans-TW',
+      ];
+      for (const loc of locales) {
+        const c = localizeListeningInteractionCopy(loc);
+        const fields = [
+          c.serendipityBtn,
+          c.serendipityA11y,
+          c.abLoopIdle,
+          c.abLoopSetB,
+          c.abLoopActivePrefix,
+          c.abLoopClearA11y,
+          c.skipBack15Label,
+          c.skipFwd15Label,
+          c.verseCopiedToast,
+          c.longPressQuoteHint,
+        ];
+        for (const text of fields) {
+          assert.ok(text.trim().length > 0, `Empty listeningInteraction copy for ${loc}`);
+          assert.strictEqual(/guowu/i.test(text), false, `Guowu leak for ${loc}: ${text}`);
+          if (loc === 'zh-Hant') assert.strictEqual(/[\u3040-\u30ff]/.test(text), false, `zh-Hant stray Kana: ${text}`);
+          else if (loc === 'ja') assert.ok(/[\u3040-\u30ff]/.test(text), `ja missing Kana: ${text}`);
+          else if (loc === 'ko') assert.ok(/[\uac00-\ud7af]/.test(text) && !/[\u4e00-\u9fff]/.test(text), `ko invalid script: ${text}`);
+          else if (loc === 'ru') assert.ok(/[\u0400-\u04ff]/.test(text), `ru missing Cyrillic: ${text}`);
+          else if (loc === 'ar') assert.ok(/[\u0600-\u06ff]/.test(text), `ar missing Arabic: ${text}`);
+          else if (loc === 'hi') assert.ok(/[\u0900-\u097f]/.test(text), `hi missing Devanagari: ${text}`);
+          else if (loc === 'th') assert.ok(/[\u0e00-\u0e7f]/.test(text) && !/[\u4e00-\u9fff]/.test(text), `th invalid script: ${text}`);
+        }
+      }
+      assert.strictEqual(localizeListeningInteractionCopy('in-ID').serendipityBtn, localizeListeningInteractionCopy('id').serendipityBtn);
+      assert.strictEqual(localizeListeningInteractionCopy('zh-Hans-TW').serendipityBtn, localizeListeningInteractionCopy('zh').serendipityBtn);
+
+      // 7) Static wiring in BedtimeListeningScreen
+      const src = fs.readFileSync(path.resolve(__dirname, '../src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      assert.ok(
+        src.includes('LISTENING_PLAYBACK_RATES') &&
+          src.includes('LISTENING_RATE_KEY') &&
+          src.includes('advanceAbLoop') &&
+          src.includes('shouldWrapAbLoop') &&
+          src.includes('pickSerendipityClassic') &&
+          src.includes('handleRelativeSeek') &&
+          src.includes('handleCopyVerseLine') &&
+          src.includes('onLongPress={() => void handleCopyVerseLine(line)}'),
+        'BedtimeListeningScreen missing Sprint 637 interactive upgrades'
+      );
+      assert.strictEqual(/\bas\s+any\b/.test(src) || /:\s*any\b/.test(src), false, 'BedtimeListeningScreen contains any');
     }
   );
 
