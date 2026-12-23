@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-06T08:15:00Z",
+  "updatedAt": "2026-12-23T11:56:35Z",
   "maintainer": "lijingmt",
   "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "copyrightNoticeZh": "《过午不食》原创出品：全部经典原典均取材自全球公有领域古籍；导读文稿、多音字正音与立体声音频均由《过午不食》原创制作并享有完整版权，永久免费。",
@@ -85,6 +85,14 @@
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol7-grand-finale/texts-vol7-grand-finale.json",
       "trackCount": 900,
       "updatedAt": "2026-12-06T00:10:00Z"
+    },
+    {
+      "tag": "classics-audio-vol8-canon-supplement",
+      "titleZh": "第八卷：120 集道藏定观丹道、中医针灸脉学、陆王心学、观息禅法与世界公版灵修补遗",
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol8-canon-supplement/manifest-vol8-canon-supplement.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol8-canon-supplement/texts-vol8-canon-supplement.json",
+      "trackCount": 120,
+      "updatedAt": "2026-12-23T11:56:35Z"
     }
   ]
 }
