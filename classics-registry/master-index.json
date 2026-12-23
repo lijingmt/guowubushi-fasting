@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23T13:41:16Z",
+  "updatedAt": "2026-12-23T14:04:06Z",
   "maintainer": "lijingmt",
   "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "copyrightNoticeZh": "《过午不食》原创出品：全部经典原典均取材自全球公有领域古籍；导读文稿、多音字正音与立体声音频均由《过午不食》原创制作并享有完整版权，永久免费。",
@@ -117,6 +117,14 @@
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol11-confucian-masters/texts-vol11-confucian-masters.json",
       "trackCount": 900,
       "updatedAt": "2026-12-23T13:41:16Z"
+    },
+    {
+      "tag": "classics-audio-vol12-tcm-arts-canon",
+      "titleZh": "第十二卷：900 集中医经方本草针灸脉学与琴棋书画茶道艺藏原典",
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol12-tcm-arts-canon/manifest-vol12-tcm-arts-canon.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol12-tcm-arts-canon/texts-vol12-tcm-arts-canon.json",
+      "trackCount": 900,
+      "updatedAt": "2026-12-23T14:04:06Z"
     }
   ]
 }
