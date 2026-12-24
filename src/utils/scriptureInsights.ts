@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { CORE_PARAGRAPH_START_RATIOS } from '../data/classicLineTimings';
 import type { ScriptureTrackId } from './meditationScriptures';
 
 const VERSE_NOTES_STORAGE_KEY = '@guowu_scripture_verse_notes_v1';
@@ -153,10 +154,23 @@ export const SCRIPTURE_DAILY_VERSES: Record<ScriptureTrackId, ScriptureDailyVers
  */
 export function estimateActiveParagraphIndex(
   progressRatio: number,
-  paragraphs: readonly string[]
+  paragraphs: readonly string[],
+  trackId?: string
 ): number {
   if (!Array.isArray(paragraphs) || paragraphs.length === 0) return 0;
   const clamped = Math.max(0, Math.min(1, Number.isFinite(progressRatio) ? progressRatio : 0));
+  const exactRatios =
+    trackId && Object.prototype.hasOwnProperty.call(CORE_PARAGRAPH_START_RATIOS, trackId)
+      ? CORE_PARAGRAPH_START_RATIOS[trackId]
+      : undefined;
+  if (exactRatios && exactRatios.length === paragraphs.length) {
+    let idx = 0;
+    for (let i = 0; i < exactRatios.length; i += 1) {
+      if (clamped >= exactRatios[i]) idx = i;
+      else break;
+    }
+    return idx;
+  }
   const weights = paragraphs.map((p) =>
     Math.max(1, (typeof p === 'string' ? p : '').replace(/\[[^\]]+\]/g, '').trim().length)
   );
@@ -176,12 +190,20 @@ export function estimateActiveParagraphIndex(
  */
 export function estimateParagraphSeekRatio(
   paragraphIndex: number,
-  paragraphs: readonly string[]
+  paragraphs: readonly string[],
+  trackId?: string
 ): number {
   if (!Array.isArray(paragraphs) || paragraphs.length <= 1 || !Number.isFinite(paragraphIndex) || paragraphIndex <= 0) {
     return 0;
   }
   const idx = Math.min(Math.floor(paragraphIndex), paragraphs.length - 1);
+  const exactRatios =
+    trackId && Object.prototype.hasOwnProperty.call(CORE_PARAGRAPH_START_RATIOS, trackId)
+      ? CORE_PARAGRAPH_START_RATIOS[trackId]
+      : undefined;
+  if (exactRatios && exactRatios.length === paragraphs.length) {
+    return Math.max(0, Math.min(0.96, Number(exactRatios[idx].toFixed(4))));
+  }
   const weights = paragraphs.map((p) =>
     Math.max(1, (typeof p === 'string' ? p : '').replace(/\[[^\]]+\]/g, '').trim().length)
   );

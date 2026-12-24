@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23T14:38:41Z",
+  "updatedAt": "2026-12-24T11:30:00Z",
   "maintainer": "lijingmt",
-  "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
+  "copyrightPolicy": "Owner-curated public domain Eastern classics & AI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "copyrightNoticeZh": "《过午不食》原创出品：全部经典原典均取材自全球公有领域古籍；导读文稿、多音字正音与立体声音频均由《过午不食》原创制作并享有完整版权，永久免费。",
   "revokedIds": [
     "bud_xuyun_kaishi",
@@ -37,7 +37,7 @@
       "titleZh": "第一卷：949 集佛道儒医诗词总集",
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-950-stereo/manifest-950-stereo.json",
       "trackCount": 949,
-      "updatedAt": "2026-12-06T07:50:00Z"
+      "updatedAt": "2026-12-24T11:30:00Z"
     },
     {
       "tag": "classics-audio-vol2-buddhist-daoist",
@@ -60,7 +60,7 @@
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol4-history-masters/manifest-vol4-history-masters.json",
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol4-history-masters/texts-vol4-history-masters.json",
       "trackCount": 900,
-      "updatedAt": "2026-12-05T23:03:00Z"
+      "updatedAt": "2026-12-24T11:30:00Z"
     },
     {
       "tag": "classics-audio-vol5-canon-deep",
@@ -68,7 +68,7 @@
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol5-canon-deep/manifest-vol5-canon-deep.json",
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol5-canon-deep/texts-vol5-canon-deep.json",
       "trackCount": 900,
-      "updatedAt": "2026-12-05T23:19:00Z"
+      "updatedAt": "2026-12-24T11:30:00Z"
     },
     {
       "tag": "classics-audio-vol6-medicine-arts",
@@ -76,7 +76,7 @@
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol6-medicine-arts/manifest-vol6-medicine-arts.json",
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol6-medicine-arts/texts-vol6-medicine-arts.json",
       "trackCount": 900,
-      "updatedAt": "2026-12-05T23:57:30Z"
+      "updatedAt": "2026-12-24T11:30:00Z"
     },
     {
       "tag": "classics-audio-vol7-grand-finale",

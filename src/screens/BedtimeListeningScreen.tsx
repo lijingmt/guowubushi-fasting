@@ -532,7 +532,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       CLASSICS_1200_TEXTS[selectedItem.id] ||
       selectedItem.subtitleZh ||
       '';
-    return splitClassicIntoTimedLines(raw);
+    return splitClassicIntoTimedLines(raw, isZh ? selectedItem.id : undefined);
   }, [intlTexts, isZh, remoteTexts, selectedItem.id, selectedItem.subtitleZh]);
 
   const currentSyncOffsetMs = Object.prototype.hasOwnProperty.call(syncOffsetMap, selectedItem.id)
@@ -541,12 +541,12 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
 
   const activeLineIndex = useMemo(() => {
     const dur = durationMs > 0 ? durationMs : selectedItem.durationSec * 1000;
-    const margins = getDefaultAcousticMargins(dur);
+    const margins = getDefaultAcousticMargins(dur, isZh ? selectedItem.id : undefined);
     return getActiveTimedLineIndex(timedLines, positionMs, dur, {
       ...margins,
       syncOffsetMs: currentSyncOffsetMs,
     });
-  }, [timedLines, positionMs, durationMs, selectedItem.durationSec, currentSyncOffsetMs]);
+  }, [timedLines, positionMs, durationMs, selectedItem.durationSec, selectedItem.id, isZh, currentSyncOffsetMs]);
 
   // Smooth auto-scroll synced reader to keep spoken sentence centered inside the modal
   useEffect(() => {
@@ -1749,7 +1749,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       }
 
       const estDurMs = item.durationSec > 0 ? item.durationSec * 1000 : 0;
-      const seekMargins = getDefaultAcousticMargins(estDurMs);
+      const itemTimingId = isZhRef.current ? item.id : undefined;
+      const seekMargins = getDefaultAcousticMargins(estDurMs, itemTimingId);
       const trackSyncOffsetMs = Object.prototype.hasOwnProperty.call(
         syncOffsetMapRef.current,
         item.id
@@ -1855,7 +1856,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         CLASSICS_1200_TEXTS[item.id] ||
         item.subtitleZh ||
         '';
-      const itemLines = splitClassicIntoTimedLines(rawClassicText);
+      const itemLines = splitClassicIntoTimedLines(rawClassicText, itemTimingId);
 
       sound.setOnPlaybackStatusUpdate((status) => {
         if (reqId !== playRequestIdRef.current || !status.isLoaded) return;
@@ -1901,7 +1902,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         if (status.isPlaying) {
           persistResumePosition(item.id, pos, dur, false);
         }
-        const liveMargins = getDefaultAcousticMargins(dur);
+        const liveMargins = getDefaultAcousticMargins(dur, itemTimingId);
         const liveOffset = Object.prototype.hasOwnProperty.call(syncOffsetMapRef.current, item.id)
           ? syncOffsetMapRef.current[item.id]
           : 0;
@@ -2016,7 +2017,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         return;
       }
       const totalMs = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
-      const seekMargins = getDefaultAcousticMargins(totalMs);
+      const seekMargins = getDefaultAcousticMargins(totalMs, isZh ? selectedItem.id : undefined);
       const targetMs = getTimedLineSeekPositionMs(line, totalMs, {
         ...seekMargins,
         syncOffsetMs: currentSyncOffsetMs,

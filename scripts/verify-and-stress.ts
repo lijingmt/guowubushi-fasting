@@ -39291,6 +39291,123 @@ async function main() {
     }
   );
 
+  await runSection(
+    '729. Sprint 643 — Exact ASR Forced-Aligned Subtitle Timings, Heading Pause Weights, Chant 24x Parity & Classical Pronunciation Fixes',
+    async () => {
+      const rootDir = path.resolve(__dirname, '..');
+      const { CLASSIC_LINE_TIMINGS, CORE_PARAGRAPH_START_RATIOS } = await import(
+        '../src/data/classicLineTimings'
+      );
+      const {
+        getDefaultAcousticMargins,
+        isHeadingLine,
+        splitClassicIntoTimedLines,
+      } = await import('../src/utils/syncedClassicReader');
+      const {
+        estimateActiveParagraphIndex,
+        estimateParagraphSeekRatio,
+      } = await import('../src/utils/scriptureInsights');
+      const { calibrateClassicalTextForTts } = await import('../src/utils/classicalPolyphoneTts');
+      const { SCRIPTURE_ANNOTATED_TEXTS } = await import('../src/data/scriptureAnnotatedTexts');
+      const c1200 = JSON.parse(
+        fs.readFileSync(path.join(rootDir, 'src/data/classics1200Texts.json'), 'utf8')
+      ) as Record<string, string>;
+
+      // 1) Coverage & strict monotonic parity across all 72 flagship Chinese tracks
+      const timingIds = Object.keys(CLASSIC_LINE_TIMINGS);
+      assert.ok(timingIds.length >= 72, `Expected >= 72 aligned tracks, got ${timingIds.length}`);
+      for (const tid of timingIds) {
+        const entry = CLASSIC_LINE_TIMINGS[tid];
+        const rawText = c1200[tid];
+        assert.ok(rawText && rawText.length > 0, `Missing text in classics1200Texts.json for ${tid}`);
+        const lines = splitClassicIntoTimedLines(rawText, tid);
+        assert.strictEqual(
+          entry.lineStartDs.length,
+          lines.length,
+          `lineStartDs length mismatch for ${tid}: ${entry.lineStartDs.length} vs ${lines.length}`
+        );
+        for (let i = 1; i < entry.lineStartDs.length; i++) {
+          assert.ok(
+            entry.lineStartDs[i] >= entry.lineStartDs[i - 1],
+            `Non-monotonic timestamp in ${tid} at line ${i}`
+          );
+        }
+        assert.ok(
+          entry.lineStartDs[entry.lineStartDs.length - 1] <= Math.ceil(entry.durationSec * 10),
+          `Timestamp overflows duration in ${tid}`
+        );
+        // Zero double-margin shift for aligned tracks
+        const alignedMargins = getDefaultAcousticMargins(entry.durationSec * 1000, tid);
+        assert.strictEqual(alignedMargins.leadSilenceMs, 0);
+        assert.strictEqual(alignedMargins.tailSilenceMs, 0);
+      }
+
+      // 2) Core 18 paragraph maps match SCRIPTURE_ANNOTATED_TEXTS 1:1
+      const coreIds = Object.keys(SCRIPTURE_ANNOTATED_TEXTS);
+      assert.strictEqual(Object.keys(CORE_PARAGRAPH_START_RATIOS).length, coreIds.length);
+      for (const cid of coreIds) {
+        const paras = SCRIPTURE_ANNOTATED_TEXTS[cid as keyof typeof SCRIPTURE_ANNOTATED_TEXTS].paragraphs;
+        const ratios = CORE_PARAGRAPH_START_RATIOS[cid];
+        assert.ok(Array.isArray(ratios) && ratios.length === paras.length, `Paragraph ratio mismatch for ${cid}`);
+        assert.strictEqual(estimateActiveParagraphIndex(0, paras, cid), 0);
+        assert.ok(estimateParagraphSeekRatio(paras.length - 1, paras, cid) >= 0);
+      }
+
+      // 3) Diamond Sutra orthodox 1x repeats (Ch 9 & Ch 17) & Daode Jing Ch 5 aligned within <=1.5s
+      const dsText = c1200.diamond_sutra;
+      assert.strictEqual((dsText.match(/我是离欲阿罗汉/g) || []).length, 1, 'diamond_sutra Ch 9 should appear 1x');
+      assert.strictEqual(
+        (dsText.match(/汝于来世，当得作佛，号释迦牟尼。/g) || []).length,
+        2,
+        'diamond_sutra Ch 17 prediction should appear 2x total (not 8x)'
+      );
+      const ddLines = splitClassicIntoTimedLines(c1200.daode_jing, 'daode_jing');
+      const ch5 = ddLines.find((l) => l.text.startsWith('第五章'));
+      assert.ok(ch5, 'daode_jing missing Ch 5');
+      const ch5Sec = ch5.startRatio * CLASSIC_LINE_TIMINGS.daode_jing.durationSec;
+      assert.ok(
+        Math.abs(ch5Sec - 109.3) <= 1.5,
+        `daode_jing Ch 5 timing drifted: ${ch5Sec.toFixed(1)}s vs expected 109.3s`
+      );
+
+      // 4) Classical pronunciation fixes: 刍狗 -> 除狗, 飂兮 -> 辽兮, 儽儽兮 -> 雷雷兮, 虺蛇 -> 毁蛇, 不龟手 -> 不军手, 以说吴王 -> 以税吴王
+      assert.strictEqual(calibrateClassicalTextForTts('以万物为刍狗'), '以万物为除狗');
+      assert.strictEqual(calibrateClassicalTextForTts('飂兮若无止'), '辽兮若无止');
+      assert.strictEqual(calibrateClassicalTextForTts('儽儽兮若无所归'), '雷雷兮若无所归');
+      assert.strictEqual(calibrateClassicalTextForTts('蜂虿虺蛇不螫'), '蜂菜毁蛇不试');
+      assert.strictEqual(calibrateClassicalTextForTts('宋人有善为不龟手之药者'), '宋人有善为不军手之药者');
+      assert.strictEqual(calibrateClassicalTextForTts('客得之，以说吴王'), '客得之，以税吴王');
+      const ddPara5 = SCRIPTURE_ANNOTATED_TEXTS.daode_jing.paragraphs.find((p) => p.includes('第五章')) || '';
+      assert.ok(ddPara5.includes('刍[chú]狗'), 'daode_jing Ch 5 missing 刍[chú]狗 ruby annotation');
+
+      // 5) Chant 24x spoken repetition parity + silent editorial notes preserved
+      for (const chantId of ['amitabha_chant', 'guanyin_chant'] as const) {
+        const lines = splitClassicIntoTimedLines(c1200[chantId], chantId);
+        const spoken = lines.filter((l) => !l.isEditorial);
+        const editorial = lines.filter((l) => l.isEditorial);
+        assert.strictEqual(spoken.length, 24, `${chantId} expected 24 spoken lines, got ${spoken.length}`);
+        assert.strictEqual(editorial.length, 3, `${chantId} expected 3 editorial lines, got ${editorial.length}`);
+      }
+
+      // 6) Heading-aware fallback weighting & cross-screen wiring
+      assert.strictEqual(isHeadingLine('善现启请分第二。'), true);
+      assert.strictEqual(isHeadingLine('第五章。'), true);
+      assert.strictEqual(isHeadingLine('Section Four. The Wondrous Practice.'), true);
+      assert.strictEqual(isHeadingLine('如是我闻，一时佛在舍卫国。'), false);
+      const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      assert.ok(
+        medSrc.includes('getDefaultAcousticMargins(info.durationSec * 1000, timingId)'),
+        'MeditationScreen missing aligned margins in Now Playing sync'
+      );
+      const readerSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+      assert.ok(
+        readerSrc.includes('estimateActiveParagraphIndex(liveProgressRatio, safeParagraphs, trackId)') &&
+          readerSrc.includes('estimateParagraphSeekRatio(pIdx, safeParagraphs, trackId)'),
+        'ScriptureReaderModal missing trackId forwarding to paragraph sync'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

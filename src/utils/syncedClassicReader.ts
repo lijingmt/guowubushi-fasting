@@ -1,3 +1,5 @@
+import { CLASSIC_LINE_TIMINGS } from '../data/classicLineTimings';
+
 export interface TimedClassicLine {
   index: number;
   text: string;
@@ -40,8 +42,21 @@ function detectEditorialLine(
   return { isEditorial: false, nextInBlock: false };
 }
 
+export function isHeadingLine(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 48) return false;
+  if (/^第[一二三四五六七八九十百千0-9]+[章分篇回卷节品讲]/.test(trimmed)) return true;
+  if (/分第[一二三四五六七八九十百千0-9]+[。.]?$/.test(trimmed)) return true;
+  if (/^(上|中|下)篇\b/.test(trimmed)) return true;
+  if (/^《[^》]{1,28}》[。.]?$/.test(trimmed)) return true;
+  if (/^(Chapter|Section|Part|Book)\s+[0-9A-Za-z]+/i.test(trimmed)) return true;
+  if (/^(첫째|둘째|셋째|넷째|다섯째|제[0-9]+[장편분])/.test(trimmed)) return true;
+  return false;
+}
+
 function estimateSpokenUnits(line: string, endsParagraph: boolean, isEditorial = false): number {
   if (isEditorial) return 0;
+  const heading = isHeadingLine(line);
   const hasCjk = /[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff]/.test(line);
   if (hasCjk) {
     const spokenChars = (
@@ -55,6 +70,7 @@ function estimateSpokenUnits(line: string, endsParagraph: boolean, isEditorial =
     }
     if (endsParagraph) w += 2.0;
     if (spokenChars > 0 && spokenChars <= 12 && endsParagraph) w += 1.4;
+    if (heading) w += 4.2;
     return w;
   }
 
@@ -87,6 +103,7 @@ function estimateSpokenUnits(line: string, endsParagraph: boolean, isEditorial =
 
   if (endsParagraph) spokenUnits += 5.5;
   if (line.trim().length <= 52 && endsParagraph) spokenUnits += 3.5;
+  if (heading) spokenUnits += 9.0;
   return Math.max(4, spokenUnits);
 }
 
@@ -94,10 +111,16 @@ function estimateSpokenUnits(line: string, endsParagraph: boolean, isEditorial =
  * Estimates standard TTS/studio leading intro breath and trailing room-tail silence
  * measured across bundled classics (`heart_sutra`, `diamond_sutra`, `qingjing_jing`, `daode_jing`).
  */
-export function getDefaultAcousticMargins(durationMs: number): {
+export function getDefaultAcousticMargins(durationMs: number, trackId?: string): {
   leadSilenceMs: number;
   tailSilenceMs: number;
 } {
+  if (
+    trackId &&
+    Object.prototype.hasOwnProperty.call(CLASSIC_LINE_TIMINGS, trackId)
+  ) {
+    return { leadSilenceMs: 0, tailSilenceMs: 0 };
+  }
   if (!Number.isFinite(durationMs) || durationMs <= 5000) {
     return { leadSilenceMs: 0, tailSilenceMs: 0 };
   }
@@ -111,8 +134,10 @@ export function getDefaultAcousticMargins(durationMs: number): {
  * Splits a full classic text into readable lines/sentences with pause- and
  * syllable-weighted cumulative `[startRatio, endRatio]` intervals in `[0, 1]`
  * while assigning zero acoustic span to silent editorial pronunciation notes.
+ * When `trackId` has an exact ASR forced-alignment entry in `CLASSIC_LINE_TIMINGS`,
+ * exact measured audio timestamps are used directly.
  */
-export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] {
+export function splitClassicIntoTimedLines(rawText: string, trackId?: string): TimedClassicLine[] {
   const cleaned = cleanClassicText(rawText);
   if (!cleaned) return [];
 
@@ -155,6 +180,39 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
         isEditorial: det.isEditorial,
       });
     }
+  }
+
+  const exactEntry =
+    trackId && Object.prototype.hasOwnProperty.call(CLASSIC_LINE_TIMINGS, trackId)
+      ? CLASSIC_LINE_TIMINGS[trackId]
+      : undefined;
+  if (
+    exactEntry &&
+    exactEntry.durationSec > 0 &&
+    exactEntry.lineStartDs.length === merged.length
+  ) {
+    const durDs = exactEntry.durationSec * 10;
+    const spokenIndices: number[] = [];
+    for (let i = 0; i < merged.length; i += 1) {
+      if (!merged[i].isEditorial) spokenIndices.push(i);
+    }
+    const nextSpokenMap = new Map<number, number>();
+    for (let k = 0; k < spokenIndices.length - 1; k += 1) {
+      nextSpokenMap.set(spokenIndices[k], spokenIndices[k + 1]);
+    }
+    const lastSpokenIdx = spokenIndices.length > 0 ? spokenIndices[spokenIndices.length - 1] : -1;
+    return merged.map((entry, index) => {
+      const startRatio = Math.max(0, Math.min(0.999, exactEntry.lineStartDs[index] / durDs));
+      if (entry.isEditorial) {
+        return { index, text: entry.text, startRatio, endRatio: startRatio, isEditorial: true };
+      }
+      const nextIdx = nextSpokenMap.get(index);
+      const endRatio =
+        index === lastSpokenIdx || nextIdx === undefined
+          ? 1
+          : Math.max(startRatio, Math.min(0.9995, exactEntry.lineStartDs[nextIdx] / durDs));
+      return { index, text: entry.text, startRatio, endRatio };
+    });
   }
 
   const weights = merged.map((entry) =>

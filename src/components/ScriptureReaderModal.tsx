@@ -125,7 +125,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
     if (!isPlayingThisTrack || typeof liveProgressRatio !== 'number' || !Number.isFinite(liveProgressRatio)) {
       return -1;
     }
-    return estimateActiveParagraphIndex(liveProgressRatio, safeParagraphs);
+    return estimateActiveParagraphIndex(liveProgressRatio, safeParagraphs, trackId);
   }, [safeParagraphs, isPlayingThisTrack, liveProgressRatio]);
 
   useEffect(() => {
@@ -442,7 +442,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
                   onPress={() => {
                     if (!onSeekParagraphRatio || !isPlayingThisTrack) return;
                     Haptics.selectionAsync().catch(() => {});
-                    onSeekParagraphRatio(estimateParagraphSeekRatio(pIdx, safeParagraphs));
+                    onSeekParagraphRatio(estimateParagraphSeekRatio(pIdx, safeParagraphs, trackId));
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isCurrent ? colors.primary : colors.textLight }}>

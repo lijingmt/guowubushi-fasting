@@ -176,7 +176,11 @@ import {
   releaseAudioChannel,
 } from '../services/audioCoordinator';
 import { syncMeditationLiveActivity } from '../services/widgetBridge';
-import { getActiveTimedLineIndex, splitClassicIntoTimedLines } from '../utils/syncedClassicReader';
+import {
+  getActiveTimedLineIndex,
+  getDefaultAcousticMargins,
+  splitClassicIntoTimedLines,
+} from '../utils/syncedClassicReader';
 import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -1167,9 +1171,15 @@ export const MeditationScreen: React.FC = React.memo(() => {
           ? `${meta.tradition === 'daoist' ? '道家经典' : '佛法经典'} · 过午不食`
           : `${meta.tradition === 'daoist' ? 'Daoist Classic' : 'Buddhist Classic'} · NoonFast`;
       const rawText = zhLoc ? MEDITATION_CLASSICS_TEXTS[info.trackId] : '';
-      const timed = rawText ? splitClassicIntoTimedLines(rawText) : [];
+      const timingId = zhLoc ? info.trackId : undefined;
+      const timed = rawText ? splitClassicIntoTimedLines(rawText, timingId) : [];
       const activeIdx = timed.length > 0
-        ? getActiveTimedLineIndex(timed, info.elapsedSec * 1000, info.durationSec * 1000)
+        ? getActiveTimedLineIndex(
+            timed,
+            info.elapsedSec * 1000,
+            info.durationSec * 1000,
+            getDefaultAcousticMargins(info.durationSec * 1000, timingId)
+          )
         : -1;
       const activeLine = activeIdx >= 0 ? timed[activeIdx]?.text?.trim() : '';
       const artist = activeLine ? `♪ ${activeLine}` : traditionLabel;
