@@ -39366,8 +39366,8 @@ async function main() {
       assert.ok(ch5, 'daode_jing missing Ch 5');
       const ch5Sec = ch5.startRatio * CLASSIC_LINE_TIMINGS.daode_jing.durationSec;
       assert.ok(
-        Math.abs(ch5Sec - 109.3) <= 1.5,
-        `daode_jing Ch 5 timing drifted: ${ch5Sec.toFixed(1)}s vs expected 109.3s`
+        Math.abs(ch5Sec - 105.6) <= 1.5,
+        `daode_jing Ch 5 timing drifted: ${ch5Sec.toFixed(1)}s vs expected 105.6s`
       );
 
       // 4) Classical pronunciation fixes: 刍狗 -> 除狗, 飂兮 -> 辽兮, 儽儽兮 -> 雷雷兮, 虺蛇 -> 毁蛇, 不龟手 -> 不军手, 以说吴王 -> 以税吴王
@@ -39405,6 +39405,135 @@ async function main() {
           readerSrc.includes('estimateParagraphSeekRatio(pIdx, safeParagraphs, trackId)'),
         'ScriptureReaderModal missing trackId forwarding to paragraph sync'
       );
+    }
+  );
+
+  await runSection(
+    '730. Sprint 644 — Meditation Guided Voice & Scripture Pitch/Loudness/Volume Parity',
+    async () => {
+      const rootDir = path.resolve(__dirname, '..');
+      const {
+        DEFAULT_GUIDED_VOICE_VOLUME,
+        resolveMeditationGuidedVoiceVolume,
+      } = await import('../src/utils/meditationVoiceScript');
+      const { DEFAULT_SCRIPTURE_VOLUME } = await import('../src/utils/meditationScriptures');
+
+      // 1) Volume resolver parity: scripture active -> exact 1:1 match clamped to [0.25, 0.90]
+      assert.strictEqual(DEFAULT_GUIDED_VOICE_VOLUME, DEFAULT_SCRIPTURE_VOLUME);
+      for (const sv of [0.3, 0.45, 0.65, 0.85]) {
+        assert.strictEqual(
+          resolveMeditationGuidedVoiceVolume({ scriptureId: 'daode_jing', scriptureVolume: sv }),
+          sv
+        );
+      }
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'daode_jing', scriptureVolume: 0.05 }),
+        0.25
+      );
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'daode_jing', scriptureVolume: 1.5 }),
+        0.9
+      );
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'heart_sutra', scriptureVolume: Number.NaN }),
+        0.45
+      );
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'heart_sutra', scriptureVolume: null }),
+        0.45
+      );
+
+      // 2) Ambient-only mode scales with primaryVolume * 0.9 clamped to [0.25, 0.90]
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'none', backgroundSound: 'rain', primaryVolume: 0.25 }),
+        0.25
+      );
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'none', backgroundSound: 'rain', primaryVolume: 0.5 }),
+        0.45
+      );
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'none', backgroundSound: 'rain', primaryVolume: 0.75 }),
+        0.675
+      );
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'none', backgroundSound: 'rain', primaryVolume: 1.0 }),
+        0.9
+      );
+      assert.strictEqual(
+        resolveMeditationGuidedVoiceVolume({ scriptureId: 'none', backgroundSound: 'none', primaryVolume: 1.0 }),
+        0.45
+      );
+
+      // 3) MeditationScreen wires getGuidedVoiceVolume() into both triggerVoiceOutline & triggerStageVoiceCue
+      const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      assert.ok(medSrc.includes('resolveMeditationGuidedVoiceVolume'), 'Missing resolver import in MeditationScreen');
+      assert.strictEqual(
+        (medSrc.match(/volume:\s*getGuidedVoiceVolume\(\)/g) || []).length,
+        2,
+        'Expected exactly 2 getGuidedVoiceVolume() call sites in MeditationScreen'
+      );
+      assert.ok(!/volume:\s*0\.4[46]\b/.test(medSrc), 'Found leftover hardcoded 0.44/0.46 guided voice volume');
+
+      // 4) Fallback TTS volume/pitch unified in meditationVoice.ts
+      const voiceSvcSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationVoice.ts'), 'utf8');
+      assert.ok(voiceSvcSrc.includes('DEFAULT_GUIDED_VOICE_VOLUME'), 'meditationVoice.ts missing DEFAULT_GUIDED_VOICE_VOLUME');
+      assert.ok(voiceSvcSrc.includes('pitch: 0.98'), 'meditationVoice.ts fallback Speech pitch should be 0.98');
+      assert.ok(voiceSvcSrc.includes('Math.max(0.15, Math.min(0.85, vol * 0.92))'), 'meditationVoice.ts fallbackVol scaling missing');
+
+      // 5) Cache-busting voice_v2 directory & CDN query param (verified without importing React Native)
+      const cacheSrc = fs.readFileSync(path.join(rootDir, 'src/services/audioAssetCache.ts'), 'utf8');
+      assert.ok(cacheSrc.includes('voice_v2/'), 'audioAssetCache.ts missing voice_v2/ cache dir bump');
+      assert.ok(
+        cacheSrc.includes("export const VOICE_ASSET_CACHE_VERSION = 'v2';"),
+        'audioAssetCache.ts missing VOICE_ASSET_CACHE_VERSION = v2'
+      );
+      assert.ok(
+        cacheSrc.includes('.mp3?v=${VOICE_ASSET_CACHE_VERSION}'),
+        'getVoiceCdnUrl missing ?v=${VOICE_ASSET_CACHE_VERSION} cache buster'
+      );
+      assert.ok(
+        cacheSrc.includes('legacyVoiceCachePurged'),
+        'audioAssetCache.ts missing one-time legacy voice/ cache cleanup'
+      );
+
+      // 6) Acoustic integrated loudness (LUFS) parity check via ffmpeg when available
+      const { spawnSync } = await import('node:child_process');
+      const hasFfmpeg = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+      if (hasFfmpeg) {
+        const measureLufs = (relPath: string): number => {
+          const fullPath = path.join(rootDir, relPath);
+          assert.ok(fs.existsSync(fullPath), `Missing audio asset ${relPath}`);
+          const res = spawnSync(
+            'ffmpeg',
+            ['-hide_banner', '-nostats', '-t', '45', '-i', fullPath, '-af', 'ebur128', '-f', 'null', '-'],
+            { encoding: 'utf8' }
+          );
+          const matches = (res.stderr || '').match(/I:\s*([-\d.]+)\s*LUFS/g) || [];
+          assert.ok(matches.length > 0, `Could not parse LUFS for ${relPath}`);
+          const last = matches[matches.length - 1];
+          const num = Number((last.match(/([-\d.]+)/) || [])[1]);
+          assert.ok(Number.isFinite(num), `Invalid LUFS number for ${relPath}: ${last}`);
+          return num;
+        };
+        const voiceLufs = [
+          measureLufs('assets/voice/zh/standard_s1.mp3'),
+          measureLufs('assets/voice/zh/cantongqi_alchemy_h00_s1.mp3'),
+          measureLufs('assets/voice/en/standard_s1.mp3'),
+        ];
+        const scriptureLufs = [
+          measureLufs('assets/classics_bundled_m4a/heart_sutra.m4a'),
+          measureLufs('assets/classics_bundled_m4a/daode_jing.m4a'),
+          measureLufs('assets/classics_bundled_m4a/diamond_sutra.m4a'),
+          measureLufs('assets/classics_bundled_m4a/zhuangzi_xiaoyaoyou.m4a'),
+        ];
+        const allLufs = [...voiceLufs, ...scriptureLufs];
+        const spread = Math.max(...allLufs) - Math.min(...allLufs);
+        assert.ok(
+          spread <= 1.5,
+          `Voice/scripture LUFS spread too wide: ${spread.toFixed(2)} LU (voice=${voiceLufs}, scripture=${scriptureLufs})`
+        );
+      }
     }
   );
 

@@ -68,6 +68,7 @@ import {
   buildStageTransitionVoiceCue,
   getDefaultChineseVoiceDialect,
   getVoiceGuideUiStrings,
+  resolveMeditationGuidedVoiceVolume,
   resolveVoiceAssetLanguageKey,
   type ChineseVoiceDialect,
 } from '../utils/meditationVoiceScript';
@@ -391,6 +392,16 @@ export const MeditationScreen: React.FC = React.memo(() => {
   const standbySoundRef = useRef<Audio.Sound | null>(null);
   const secondaryAudioRef = useRef<Audio.Sound | null>(null);
   const primaryVolumeRef = useRef(0.5);
+  primaryVolumeRef.current = primaryVolume;
+  const backgroundSoundRef = useRef<BackgroundSound>('none');
+  backgroundSoundRef.current = backgroundSound;
+  const getGuidedVoiceVolume = () =>
+    resolveMeditationGuidedVoiceVolume({
+      scriptureId: scriptureIdRef.current,
+      scriptureVolume: scriptureVolumeRef.current,
+      backgroundSound: backgroundSoundRef.current,
+      primaryVolume: primaryVolumeRef.current,
+    });
   const hapticTickRef = useRef(0);
   const sessionStartMsRef = useRef(0);
   const fadeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -790,7 +801,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
         clipKey: script.clipKey,
         language: assetLangKey,
         clipUrl: script.clipUrl,
-        volume: 0.46,
+        volume: getGuidedVoiceVolume(),
         onStart: () => {
           if (isMountedRef.current) setIsSpeakingIntro(true);
         },
@@ -856,7 +867,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
         clipKey: cue.clipKey,
         language: assetLangKey,
         clipUrl: cue.clipUrl,
-        volume: 0.44,
+        volume: getGuidedVoiceVolume(),
         onStart: () => {
           if (isMountedRef.current) setIsSpeakingIntro(true);
         },

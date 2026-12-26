@@ -225,8 +225,8 @@ export const CLASSICS_950_CATALOG: readonly ClassicCatalogEntry[] = [
     "subtitleEn": "Diamond Sutra · Stereo Mastered Edition",
     "filename": "diamond_sutra.m4a",
     "releaseTag": "classics-audio-950-stereo",
-    "bytes": 7483468,
-    "durationSec": 1976,
+    "bytes": 7593230,
+    "durationSec": 1971,
     "sha256": "b7f1f767a068cf3ca49c3e573b245398ff4e0a93b4fa67baa116f1622b641471",
     "bundled": true,
     "isFreeForever": true
@@ -327,8 +327,8 @@ export const CLASSICS_950_CATALOG: readonly ClassicCatalogEntry[] = [
     "subtitleEn": "Zhuangzi Free & Easy Wandering · Stereo Mastered Edition",
     "filename": "zhuangzi_xiaoyaoyou.m4a",
     "releaseTag": "classics-audio-950-stereo",
-    "bytes": 1938490,
-    "durationSec": 487,
+    "bytes": 1934922,
+    "durationSec": 481,
     "sha256": "ba6a0d5d27de394615c9af8f4960d7fe565420a6fc09bc4e380aa434b0cb1734",
     "bundled": true,
     "isFreeForever": true
@@ -344,8 +344,8 @@ export const CLASSICS_950_CATALOG: readonly ClassicCatalogEntry[] = [
     "subtitleEn": "Dao De Jing Full Text · Stereo Mastered Edition",
     "filename": "daode_jing.m4a",
     "releaseTag": "classics-audio-950-stereo",
-    "bytes": 8163048,
-    "durationSec": 2223,
+    "bytes": 8043543,
+    "durationSec": 2148,
     "sha256": "c4177c548e0484d9984cda46643abaf9c0389c7a3675eead08f2949b62741371",
     "bundled": true,
     "isFreeForever": true

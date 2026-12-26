@@ -23,6 +23,8 @@ import { SCRIPTURE_AUDIO_GUIDES } from '../data/scriptureAudioGuides';
 import { isAcceptableAudioDownloadHeaders } from '../utils/audioDownloadGuard';
 
 export const AUDIO_CDN_BASE = 'https://guowubushi.net/audio';
+export const VOICE_ASSET_CACHE_VERSION = 'v2';
+let legacyVoiceCachePurged = false;
 const MIRROR_DOWNLOAD_TIMEOUT_MS = 25_000;
 const MIN_SCRIPTURE_CACHE_BYTES = 10_000;
 
@@ -53,7 +55,7 @@ const CACHE_ROOT =
     ? ''
     : `${FileSystem.documentDirectory}guowu_audio_cache/`;
 
-const VOICE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}voice/` : '';
+const VOICE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}voice_v2/` : '';
 const SCRIPTURE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}scriptures/` : '';
 const GUIDE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}guides/` : '';
 
@@ -80,7 +82,7 @@ function notifyProgressListeners(
 }
 
 export function getVoiceCdnUrl(language: string, clipKey: string): string {
-  return `${AUDIO_CDN_BASE}/voice/${encodeURIComponent(language)}/${encodeURIComponent(clipKey)}.mp3`;
+  return `${AUDIO_CDN_BASE}/voice/${encodeURIComponent(language)}/${encodeURIComponent(clipKey)}.mp3?v=${VOICE_ASSET_CACHE_VERSION}`;
 }
 
 export function getScriptureCdnUrl(assetFile: string): string {
@@ -134,6 +136,10 @@ export async function getCachedOrDownloadVoiceUri(
 ): Promise<string | null> {
   if (Platform.OS === 'web' || !VOICE_CACHE_DIR) {
     return getVoiceCdnUrl(language, clipKey);
+  }
+  if (!legacyVoiceCachePurged && CACHE_ROOT) {
+    legacyVoiceCachePurged = true;
+    void FileSystem.deleteAsync(`${CACHE_ROOT}voice/`, { idempotent: true }).catch(() => {});
   }
 
   const localPath = getLocalVoicePath(language, clipKey);

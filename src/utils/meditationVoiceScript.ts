@@ -311,6 +311,43 @@ export function resolveVoiceAssetLanguageKey(
 
 export const VOICE_CDN_BASE_URL = 'https://guowubushi.net/voice/v1';
 
+export const DEFAULT_GUIDED_VOICE_VOLUME = 0.45;
+export const MIN_GUIDED_VOICE_VOLUME = 0.25;
+export const MAX_GUIDED_VOICE_VOLUME = 0.9;
+
+export function resolveMeditationGuidedVoiceVolume(params: {
+  scriptureId?: string | null;
+  scriptureVolume?: number | null;
+  backgroundSound?: string | null;
+  primaryVolume?: number | null;
+}): number {
+  const clamp = (v: number) =>
+    Math.round(Math.min(MAX_GUIDED_VOICE_VOLUME, Math.max(MIN_GUIDED_VOICE_VOLUME, v)) * 1000) / 1000;
+  const hasScripture =
+    typeof params.scriptureId === 'string' &&
+    params.scriptureId.trim() !== '' &&
+    params.scriptureId !== 'none';
+  if (hasScripture) {
+    const sv =
+      typeof params.scriptureVolume === 'number' && Number.isFinite(params.scriptureVolume)
+        ? params.scriptureVolume
+        : DEFAULT_GUIDED_VOICE_VOLUME;
+    return clamp(sv);
+  }
+  const hasAmbient =
+    typeof params.backgroundSound === 'string' &&
+    params.backgroundSound.trim() !== '' &&
+    params.backgroundSound !== 'none';
+  if (hasAmbient) {
+    const pv =
+      typeof params.primaryVolume === 'number' && Number.isFinite(params.primaryVolume)
+        ? params.primaryVolume
+        : 0.5;
+    return clamp(pv * 0.9);
+  }
+  return DEFAULT_GUIDED_VOICE_VOLUME;
+}
+
 export function getMeditationVoiceClipKey(params: {
   mode: MeditationModeId;
   stageIndex: number;

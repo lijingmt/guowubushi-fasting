@@ -42,9 +42,9 @@ export const SCRIPTURE_FILE_SIZES_MB: Record<ScriptureTrackId, number> = {
   yinfu_jing: 0.5,
   taishang_ganying: 1.5,
   cantongqi_classic: 1.6,
-  zhuangzi_xiaoyaoyou: 1.6,
-  daode_jing: 6.3,
-  diamond_sutra: 5.8,
+  zhuangzi_xiaoyaoyou: 1.8,
+  daode_jing: 7.7,
+  diamond_sutra: 7.2,
 };
 
 const BUNDLED_SCRIPTURE_ASSETS: Partial<Record<ScriptureTrackId, number>> = {

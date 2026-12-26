@@ -4,7 +4,10 @@ import { NativeModules, Platform } from 'react-native';
 import { getBundledMeditationVoiceAsset } from '../utils/meditationVoiceAssets';
 import { evictCachedVoice, getCachedOrDownloadVoiceUri } from './audioAssetCache';
 import { getActiveAudioChannel } from './audioCoordinator';
-import { pickBestVoiceFromList } from '../utils/meditationVoiceScript';
+import {
+  DEFAULT_GUIDED_VOICE_VOLUME,
+  pickBestVoiceFromList,
+} from '../utils/meditationVoiceScript';
 import { isLocalFileUri } from '../utils/audioDownloadGuard';
 
 function isAudioChannelPreempted(): boolean {
@@ -155,7 +158,7 @@ export async function speakMeditationOutline(params: {
   const vol =
     typeof params.volume === 'number' && Number.isFinite(params.volume)
       ? Math.max(0.08, Math.min(1, params.volume))
-      : 0.44;
+      : DEFAULT_GUIDED_VOICE_VOLUME;
 
   // 1. Resolve bundled offline core asset OR cached/downloaded CDN asset
   let soundSource: number | { uri: string } | null = null;
@@ -238,7 +241,7 @@ export async function speakMeditationOutline(params: {
   }
 
   // 2. Fallback to native soft-volume TTS when completely offline and uncached
-  const fallbackVol = Math.max(0.08, Math.min(0.45, vol * 0.8));
+  const fallbackVol = Math.max(0.15, Math.min(0.85, vol * 0.92));
   if (Platform.OS !== 'web' && nativeSoftSpeech?.speak) {
     try {
       safeOnStart();
@@ -247,7 +250,7 @@ export async function speakMeditationOutline(params: {
         params.bcp47Locale,
         fallbackVol,
         0.86,
-        0.96
+        0.98
       );
       if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) return;
       if (spoken) {
@@ -270,8 +273,8 @@ export async function speakMeditationOutline(params: {
     Speech.speak(params.text, {
       language: params.bcp47Locale,
       ...(voice ? { voice } : {}),
-      rate: 0.78,
-      pitch: 0.94,
+      rate: 0.8,
+      pitch: 0.98,
       volume: fallbackVol,
       onDone: () => tryDoneOnce(() => {
         if (seq === voicePlaybackSeq) params.onDone?.();
